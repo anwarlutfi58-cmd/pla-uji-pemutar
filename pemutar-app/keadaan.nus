@@ -1,31 +1,39 @@
-// PlaUjiPemutar: aplikasi uji pemutar Bahasa Nusantara
-// terpisah, paket id.pla.ujipemutar. BUKAN PLA Player
-// resmi, tidak masuk katalog. Lagu uji adalah nada buatan
-// sendiri dari jembatan Android, bukan lagu Bos.
-// Logika pemutar dari Pustaka Nusantara Bersama:
-// pemutar.nus dan pemutar-lengkap.nus.
+// PlaUjiPemutar: pemutar YouTube Bahasa Nusantara,
+// paket id.pla.ujipemutar. BUKAN PLA Player resmi, tidak
+// masuk katalog. Isi pemutar lama adalah YouTube dan
+// tidak berubah: Beranda, Cari, Favorit, Terakhir
+// Didengar, lagu YouTube sungguhan dicari dan diputar
+// alirannya. Nada uji dibuang seluruhnya.
+// Logika antrian, acak, ulang, favorit, terakhir, dan
+// label TalkBack dari Pustaka Nusantara Bersama
+// (pemutar.nus, pemutar-lengkap.nus, menu.nus). Cari dan
+// alamat aliran di mesin-pemutar utas latar; suara lewat
+// MediaPlayer jembatan.
+//
+// Satu lagu: [id, judul, channel, durasi_detik].
+// Favorit dan terakhir di pustaka pemutar berisi id lagu;
+// rincian lagu di peta_lagu dan berkas simpanan.
 
 isi pesan = "PlaUjiPemutar siap"
 isi tombol = []
-isi layar = "daftar"
+isi layar = "beranda"
+isi layar_daftar_terakhir = "beranda"
 isi pemutar = pustaka_pemutar_baru()
 pustaka_pemutar_siapkan_lengkap(pemutar)
 
-// Judul, durasi detik, jenis nada DTMF jembatan suara.
-isi lagu_uji = [
-    ["Nada Uji 1", 24, 1],
-    ["Nada Uji 2", 26, 2],
-    ["Nada Uji 3", 28, 3],
-    ["Nada Uji 4", 24, 4],
-    ["Nada Uji 5", 26, 5],
-    ["Nada Uji 6", 30, 6]
-]
-
-fungsi nada_sekarang() {
-    isi i = pemutar["indeks"]
-    jika i < 0 atau i >= panjang(lagu_uji) { kembali 1 }
-    kembali lagu_uji[i][2]
-}
+isi daftar_lagu = []
+isi daftar_tampil = []
+isi halaman = 0
+isi peta_lagu = kamus()
+isi kata_cari_terakhir = ""
+isi sedang_kerja = ""
+isi niat_putar = salah
+isi id_diminta = ""
+isi posisi_diminta = 0
+isi id_termuat = ""
+isi id_siap_url = ""
+isi url_siap = ""
+isi perlu_fokus_kolom = salah
 
 fungsi jalur_simpan(nama) {
     isi folder = folder_aplikasi()
@@ -33,50 +41,158 @@ fungsi jalur_simpan(nama) {
     kembali pustaka_gabung_jalur(folder, nama)
 }
 
-fungsi simpan_semua() {
-    isi jalur_posisi = jalur_simpan("posisi.txt")
-    jika jalur_posisi != "" {
-        pustaka_pemutar_simpan_posisi(pemutar, jalur_posisi)
+fungsi lagu_sekarang() {
+    isi i = pemutar["indeks"]
+    jika i < 0 atau i >= panjang(daftar_lagu) {
+        kembali kosong
     }
-    isi jalur_fav = jalur_simpan("favorit.txt")
-    jika jalur_fav != "" dan panjang(pemutar["favorit"]) > 0 {
-        pustaka_simpan_aman(jalur_fav,
-            gabung_teks(pemutar["favorit"], "\n"))
-    }
-    isi jalur_terakhir = jalur_simpan("terakhir.txt")
-    jika jalur_terakhir != "" dan
-            panjang(pemutar["terakhir"]) > 0 {
-        pustaka_simpan_aman(jalur_terakhir,
-            gabung_teks(pemutar["terakhir"], "\n"))
-    }
+    kembali daftar_lagu[i]
+}
+
+fungsi id_sekarang() {
+    isi lagu = lagu_sekarang()
+    jika lagu == kosong { kembali "" }
+    kembali lagu[0]
+}
+
+fungsi catat_peta(lagu) {
+    peta_lagu[lagu[0]] = lagu
     kembali kosong
 }
 
-fungsi muat_daftar(jalur) {
+// Daftar lagu dari daftar id favorit/terakhir.
+fungsi lagu_dari_id(daftar_id) {
     isi hasil = []
-    jika jalur == "" { kembali hasil }
-    isi isi_teks = pustaka_baca_aman(jalur)
-    jika isi_teks == "" { kembali hasil }
-    untuk baris dalam pisah_teks(isi_teks, "\n") {
-        isi bersih = rapikan_teks(baris)
-        jika bersih != "" { tambah(hasil, bersih) }
+    untuk id dalam daftar_id {
+        jika ada(peta_lagu, id) {
+            tambah(hasil, peta_lagu[id])
+        }
     }
     kembali hasil
 }
 
-fungsi siapkan_pemutar() {
-    pustaka_pemutar_kosongkan(pemutar)
-    untuk lagu dalam lagu_uji {
-        pustaka_pemutar_tambah(pemutar, lagu[0], lagu[1])
+fungsi baris_simpanan(daftar_id) {
+    isi baris = []
+    untuk lagu dalam lagu_dari_id(daftar_id) {
+        tambah(baris, lagu[0] + "\t" + lagu[1] + "\t" +
+            lagu[2] + "\t" + teks(lagu[3]))
     }
-    pemutar["favorit"] =
-        muat_daftar(jalur_simpan("favorit.txt"))
-    pemutar["terakhir"] =
-        muat_daftar(jalur_simpan("terakhir.txt"))
+    jika panjang(baris) == 0 { kembali "\n" }
+    kembali gabung_teks(baris, "\n")
+}
+
+fungsi simpan_semua() {
+    isi jalur_fav = jalur_simpan("favorit.txt")
+    jika jalur_fav != "" {
+        pustaka_simpan_aman(jalur_fav,
+            baris_simpanan(pemutar["favorit"]))
+    }
+    isi jalur_terakhir = jalur_simpan("terakhir.txt")
+    jika jalur_terakhir != "" {
+        pustaka_simpan_aman(jalur_terakhir,
+            baris_simpanan(pemutar["terakhir"]))
+    }
     isi jalur_posisi = jalur_simpan("posisi.txt")
-    jika jalur_posisi != "" {
-        pustaka_pemutar_muat_posisi(pemutar, jalur_posisi)
+    jika jalur_posisi != "" dan id_sekarang() != "" {
+        isi pengaturan = kamus()
+        pengaturan["id"] = id_sekarang()
+        pengaturan["posisi_detik"] =
+            teks(lantai(pustaka_pemutar_posisi(pemutar)))
+        pengaturan["mode_ulang"] = pemutar["mode_ulang"]
+        pustaka_simpan_aman(jalur_posisi,
+            pustaka_teks_pengaturan(pengaturan))
     }
     kembali kosong
 }
 
+// Muat berkas daftar lagu; kembali daftar id-nya dan
+// rincian masuk peta_lagu.
+fungsi muat_daftar_lagu(jalur) {
+    isi hasil_id = []
+    jika jalur == "" { kembali hasil_id }
+    isi isi_teks = pustaka_baca_aman(jalur)
+    jika isi_teks == "" { kembali hasil_id }
+    untuk baris dalam pisah_teks(isi_teks, "\n") {
+        isi bagian = pisah_teks(baris, "\t")
+        jika panjang(bagian) >= 2 dan
+                rapikan_teks(bagian[0]) != "" {
+            isi channel = ""
+            isi durasi = 0
+            jika panjang(bagian) >= 3 {
+                channel = bagian[2]
+            }
+            jika panjang(bagian) >= 4 {
+                durasi = angka(bagian[3])
+            }
+            isi lagu = [rapikan_teks(bagian[0]),
+                        bagian[1], channel, lantai(durasi)]
+            catat_peta(lagu)
+            tambah(hasil_id, lagu[0])
+        }
+    }
+    kembali hasil_id
+}
+
+// Jadikan daftar ini antrian pemutar pustaka.
+fungsi atur_antrian(daftar) {
+    daftar_lagu = daftar
+    pustaka_pemutar_kosongkan(pemutar)
+    untuk lagu dalam daftar {
+        catat_peta(lagu)
+        pustaka_pemutar_tambah(pemutar, lagu[1], lagu[3])
+    }
+    kembali kosong
+}
+
+fungsi siapkan_pemutar() {
+    pemutar["favorit"] =
+        muat_daftar_lagu(jalur_simpan("favorit.txt"))
+    pemutar["terakhir"] =
+        muat_daftar_lagu(jalur_simpan("terakhir.txt"))
+    // Antrian awal lagu terakhir didengar, supaya Putar
+    // langsung bisa dan posisi lama kembali.
+    atur_antrian(lagu_dari_id(pemutar["terakhir"]))
+    isi jalur_posisi = jalur_simpan("posisi.txt")
+    jika jalur_posisi != "" {
+        isi tersimpan = pustaka_baca_aman(jalur_posisi)
+        jika tersimpan != "" {
+            isi pengaturan =
+                pustaka_urai_pengaturan(tersimpan)
+            pustaka_pemutar_atur_ulang(pemutar,
+                pustaka_nilai_pengaturan(pengaturan,
+                    "mode_ulang", "mati"))
+            isi id_tersimpan = pustaka_nilai_pengaturan(
+                pengaturan, "id", "")
+            isi i = 0
+            selama i < panjang(daftar_lagu) {
+                jika daftar_lagu[i][0] == id_tersimpan {
+                    pemutar["indeks"] = i
+                    pustaka_pemutar_atur_posisi(pemutar,
+                        angka(pustaka_nilai_pengaturan(
+                            pengaturan, "posisi_detik",
+                            "0")))
+                }
+                i = i + 1
+            }
+        }
+    }
+    daftar_tampil = daftar_beranda()
+    kembali kosong
+}
+
+// Beranda seperti pemutar lama: lagu dari yang pernah
+// didengar dan favorit berkumpul di Beranda.
+fungsi daftar_beranda() {
+    isi hasil = []
+    isi sudah = kamus()
+    untuk lagu dalam lagu_dari_id(pemutar["terakhir"]) {
+        tambah(hasil, lagu)
+        sudah[lagu[0]] = benar
+    }
+    untuk lagu dalam lagu_dari_id(pemutar["favorit"]) {
+        jika bukan ada(sudah, lagu[0]) {
+            tambah(hasil, lagu)
+        }
+    }
+    kembali hasil
+}

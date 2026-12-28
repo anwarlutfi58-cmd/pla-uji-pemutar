@@ -1,13 +1,16 @@
 // Jembatan Android Bahasa Nusantara PlaUjiPemutar.
-// Hanya bagian layar, tombol, folder, aktivitas, dan
-// suara; isi toko (unduhan, pasang, notifikasi, internet)
-// dibuang. kelas-android.nus dipakai penyusun DEX saat
-// membangun APK, tidak dimasukkan di sini.
+// Bagian layar, tombol, folder, aktivitas, kolom cari,
+// internet mentah, dan suara MediaPlayer aliran YouTube.
+// Isi toko (unduhan, pasang, notifikasi) tidak ada.
+// kelas-android.nus dipakai penyusun DEX saat membangun
+// APK, tidak dimasukkan di sini.
 masukkan "keadaan.nus"
 masukkan "huruf.nus"
 masukkan "bungkus.nus"
 masukkan "layar.nus"
 masukkan "tombol.nus"
+masukkan "kolom.nus"
 masukkan "paket.nus"
+masukkan "internet.nus"
 masukkan "suara.nus"
 masukkan "aktivitas.nus"

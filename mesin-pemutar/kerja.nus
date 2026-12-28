@@ -1,0 +1,118 @@
+// Kerja latar PlaUjiPemutar: cari lagu dan ambil alamat
+// aliran YouTube di utas latar supaya layar dan TalkBack
+// tidak membeku. Program tamu meminta kerja, langsung
+// kembali dengan pesan "Mencari...", lalu mengambil hasil
+// saat gambar berikutnya. Selesai kerja diumumkan ke
+// TalkBack dan layar digambar ulang dari sini.
+// Satu kerja pada satu waktu; permintaan kedua saat kerja
+// jalan ditolak jujur (kembali 0), bukan ditumpuk diam-diam.
+
+isi KERJA_JENIS = ""
+isi KERJA_ARG = ""
+isi KERJA_JALAN = salah
+isi KERJA_SELESAI = salah
+isi KERJA_HASIL = ""
+isi KERJA_PESAN = ""
+
+// Mulai kerja "cari" (arg kata pencarian) atau "putar"
+// (arg id video). Kembali 1 bila dimulai.
+fungsi mesin_kerja_mulai(jenis, arg) {
+    jika KERJA_JALAN { kembali 0 }
+    KERJA_JENIS = jenis
+    KERJA_ARG = arg
+    KERJA_SELESAI = salah
+    KERJA_HASIL = ""
+    KERJA_PESAN = ""
+    isi pendengar = jb_buat_objek("PendengarKerja")
+    jika pendengar == kosong { kembali 0 }
+    KERJA_JALAN = benar
+    isi utas = jb_utas_baru(pendengar, "kerja-pemutar")
+    jika utas == kosong {
+        KERJA_JALAN = salah
+        kembali 0
+    }
+    kembali 1
+}
+
+fungsi mesin_kerja_status() {
+    jika KERJA_JALAN { kembali "jalan" }
+    jika KERJA_SELESAI { kembali "selesai" }
+    kembali "kosong"
+}
+
+// Ambil hasil sekali; sesudah diambil status kosong lagi.
+fungsi mesin_kerja_ambil() {
+    isi hasil = KERJA_HASIL
+    KERJA_HASIL = ""
+    KERJA_SELESAI = salah
+    KERJA_JENIS = ""
+    kembali hasil
+}
+
+fungsi mesin_kerja_hasil_cari(kata) {
+    isi hasil = mesin_cari_youtube(kata)
+    isi daftar = hasil[0]
+    isi sumber = hasil[1]
+    jika panjang(daftar) == 0 {
+        KERJA_PESAN = "Tidak ada hasil untuk " + kata +
+            ". Periksa internet lalu coba kata lain."
+        kembali "GAGAL\t" + KERJA_PESAN
+    }
+    isi baris = ["OK\t" + teks(panjang(daftar)) + "\t" +
+                 sumber]
+    untuk lagu dalam daftar {
+        tambah(baris, lagu[0] + "\t" + lagu[1] + "\t" +
+            lagu[2] + "\t" + teks(lagu[3]))
+    }
+    KERJA_PESAN = "Hasil pencarian " + kata + ", " +
+        teks(panjang(daftar)) + " lagu. Ketuk lagu " +
+        "untuk memutar."
+    kembali gabung_teks(baris, "\n")
+}
+
+fungsi mesin_kerja_hasil_putar(id_video) {
+    isi aliran = mesin_aliran_youtube(id_video)
+    jika aliran == kosong {
+        KERJA_PESAN = "Aliran lagu ini tidak bisa diambil " +
+            "sekarang. Coba lagu lain atau ulangi sebentar " +
+            "lagi."
+        kembali "GAGAL\t" + KERJA_PESAN
+    }
+    KERJA_PESAN = ""
+    kembali "OK\t" + aliran[0] + "\t" + aliran[1] + "\t" +
+        teks(lantai(aliran[2])) + "\t" + aliran[3] +
+        "\t" + id_video
+}
+
+// Pintu utas latar (PendengarKerja). Kerja jaringan dan
+// penguraian jalan tanpa kunci utama supaya gambar dan
+// ketukan tetap hidup; kunci hanya untuk menyimpan hasil.
+fungsi jb_kerja_jalan() {
+    isi jenis = KERJA_JENIS
+    isi arg = KERJA_ARG
+    isi hasil = ""
+    coba {
+        jika jenis == "cari" {
+            hasil = mesin_kerja_hasil_cari(arg)
+        } kalau tidak jika jenis == "putar" {
+            hasil = mesin_kerja_hasil_putar(arg)
+        } kalau tidak {
+            hasil = "GAGAL\tKerja tidak dikenal"
+        }
+    } tangkap galat {
+        KERJA_PESAN = "Kerja latar gagal. Periksa " +
+            "internet lalu coba lagi."
+        hasil = "GAGAL\t" + KERJA_PESAN
+    }
+    jb_kunci()
+    KERJA_HASIL = hasil
+    KERJA_JALAN = salah
+    KERJA_SELESAI = benar
+    isi pesan = KERJA_PESAN
+    jb_lepas_kunci()
+    jika panjang(pesan) > 0 {
+        mentah_umumkan(pesan)
+    }
+    mentah_gambar_ulang()
+    kembali kosong
+}

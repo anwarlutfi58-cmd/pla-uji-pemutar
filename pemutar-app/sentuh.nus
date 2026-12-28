@@ -11,56 +11,47 @@ fungsi sentuh(x, y, jenis) {
         jika x >= t[0] dan x <= t[0] + t[2] dan
            y >= t[1] dan y <= t[1] + t[3] {
             isi label = t[4]
-            jika layar == "daftar" {
-                isi indeks = cari_indeks(label)
-                jika indeks >= 0 { putar_indeks(indeks) }
-                jika label == "Favorit" {
-                    layar = "favorit"
-                    pesan = "Favorit, " +
-                        teks(panjang(pemutar["favorit"])) +
-                        " lagu"
-                }
-                jika label == "Terakhir Didengar" {
-                    layar = "terakhir"
-                    pesan = "Terakhir Didengar, " +
-                        teks(panjang(pemutar["terakhir"])) +
-                        " lagu"
-                }
-                jika label == "Putar Acak" { aksi_acak() }
-            } kalau tidak jika layar == "putar" {
-                jika label == "Putar" atau label == "Jeda" {
-                    aksi_putar_jeda()
-                }
-                jika label == "Berikutnya" {
-                    aksi_berikutnya()
-                }
-                jika label == "Sebelumnya" {
-                    aksi_sebelumnya()
-                }
-                jika label == "Favorit lagu ini" {
-                    aksi_favorit()
-                }
-                jika label == "Putar Acak" { aksi_acak() }
-                jika label == "Ulang" { aksi_ulang() }
-                jika label == "Posisi" {
-                    samakan_posisi()
-                    pesan = pustaka_label_posisi(
-                        pustaka_pemutar_posisi(pemutar),
-                        pustaka_pemutar_durasi_sekarang(
-                            pemutar))
-                }
-                jika label == "Daftar Lagu" {
-                    layar = "daftar"
-                    pesan = "Daftar lagu nada uji"
-                }
-            } kalau tidak {
-                isi indeks = cari_indeks(label)
-                jika indeks >= 0 { putar_indeks(indeks) }
-                jika label == "Daftar Lagu" {
-                    layar = "daftar"
-                    pesan = "Daftar lagu nada uji"
-                }
+            // Tombol lagu membawa id di unsur keenam.
+            jika panjang(t) >= 6 {
+                putar_dari_daftar(t[5])
+                kembali kosong
             }
+            jika label == "Beranda" {
+                buka_beranda()
+            } kalau tidak jika label == "Cari Lagu" {
+                buka_cari()
+            } kalau tidak jika label == "Favorit" {
+                buka_favorit()
+            } kalau tidak jika label == "Terakhir Didengar" {
+                buka_terakhir()
+            } kalau tidak jika label == "Cari" {
+                aksi_cari()
+            } kalau tidak jika label == "Lagu Berikutnya" {
+                halaman = halaman + 1
+                pesan = "Halaman " + teks(halaman + 1)
+            } kalau tidak jika label == "Lagu Sebelumnya" {
+                halaman = halaman - 1
+                pesan = "Halaman " + teks(halaman + 1)
+            } kalau tidak jika label == "Putar" atau
+                    label == "Jeda" {
+                aksi_putar_jeda()
+            } kalau tidak jika label == "Berikutnya" {
+                aksi_berikutnya()
+            } kalau tidak jika label == "Sebelumnya" {
+                aksi_sebelumnya()
+            } kalau tidak jika label == "Favorit lagu ini" {
+                aksi_favorit()
+            } kalau tidak jika label == "Putar Acak" {
+                aksi_acak()
+            } kalau tidak jika label == "Ulang" {
+                aksi_ulang()
+            } kalau tidak jika label == "Posisi" {
+                samakan_posisi()
+                pesan = pustaka_label_posisi(
+                    pustaka_pemutar_posisi(pemutar),
+                    pustaka_pemutar_durasi_sekarang(pemutar))
+            }
+            kembali kosong
         }
     }
     kembali kosong

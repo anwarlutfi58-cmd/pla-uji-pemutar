@@ -1,7 +1,11 @@
 // Uji logika PlaUjiPemutar di komputer: jembatan tiruan
-// mencatat suara, skenario Bos diketuk berurutan:
-// ketuk lagu, Jeda, Putar, Berikutnya, Sebelumnya,
-// Favorit, Acak, Ulang, selesai lanjut otomatis.
+// mencatat kolom, suara, dan pengumuman; jaringan tiruan
+// menjawab bentuk jawaban YouTube sungguhan (cari musik
+// InnerTube, player ANDROID gagal lalu WEB berhasil)
+// supaya mesin YouTube Nusantara ikut teruji. Skenario
+// Bos: Beranda, Cari Lagu, ketik, Cari, ketuk hasil,
+// Jeda, Putar, Berikutnya, Sebelumnya, Favorit, Acak,
+// Ulang, selesai lanjut otomatis, Favorit, Beranda.
 masukkan "pustaka/berkas.nus"
 masukkan "pustaka/waktu.nus"
 masukkan "pustaka/menu.nus"
@@ -9,10 +13,14 @@ masukkan "pustaka/pemutar.nus"
 masukkan "pustaka/pemutar-lengkap.nus"
 
 isi catatan_label = []
-isi suara_nada = 0
+isi catatan_umum = []
+isi kolom_isi = ""
+isi kolom_tampil_terakhir = salah
+isi suara_url = ""
 isi suara_pos = 0
-isi suara_dur = 0
 isi suara_jalan = salah
+isi suara_siap_tiruan = salah
+isi suara_selesai_tiruan = salah
 isi jumlah_periksa = 0
 isi jumlah_gagal = 0
 
@@ -30,13 +38,36 @@ fungsi catat_tombol(x, y, l, t, label_akses) {
     kembali kosong
 }
 fungsi catat_status(teks_status) { kembali kosong }
+fungsi umumkan(teks_umum) {
+    tambah(catatan_umum, teks_umum)
+    kembali kosong
+}
 fungsi folder_aplikasi() {
     kembali "/tmp/pla-uji-pemutar-uji"
 }
-fungsi suara_putar(nada, durasi, posisi) {
-    suara_nada = nada
-    suara_dur = durasi
+fungsi kolom_tampil(x, y, l, t, label) {
+    kolom_tampil_terakhir = benar
+    tambah(catatan_label, label)
+    kembali kosong
+}
+fungsi kolom_sembunyi() {
+    kolom_tampil_terakhir = salah
+    kembali kosong
+}
+fungsi kolom_teks() { kembali kolom_isi }
+fungsi kolom_atur_teks(teks_baru) {
+    kolom_isi = teks_baru
+    kembali kosong
+}
+fungsi kolom_fokus() { kembali kosong }
+fungsi suara_putar_url(url, posisi) {
+    suara_url = url
     suara_pos = posisi
+    suara_jalan = benar
+    suara_siap_tiruan = benar
+    kembali 1
+}
+fungsi suara_lanjut() {
     suara_jalan = benar
     kembali 1
 }
@@ -47,15 +78,121 @@ fungsi suara_jeda() {
 fungsi suara_berhenti() {
     suara_jalan = salah
     suara_pos = 0
+    suara_siap_tiruan = salah
     kembali 1
 }
 fungsi suara_posisi() { kembali suara_pos }
+fungsi suara_durasi() { kembali 260 }
 fungsi suara_sedang() {
-    jika suara_jalan dan suara_pos < suara_dur {
+    jika suara_jalan { kembali 1 }
+    kembali 0
+}
+fungsi suara_siap() {
+    jika suara_siap_tiruan { kembali 1 }
+    kembali 0
+}
+fungsi suara_selesai() {
+    jika suara_selesai_tiruan {
+        suara_selesai_tiruan = salah
+        suara_jalan = salah
         kembali 1
     }
     kembali 0
 }
+fungsi suara_galat() { kembali 0 }
+
+// Tiruan pintu kerja latar: utas langsung jalan sinkron.
+fungsi jb_buat_objek(nama) { kembali nama }
+fungsi jb_utas_baru(pendengar, nama) {
+    jb_kerja_jalan()
+    kembali "utas-tiruan"
+}
+fungsi jb_kunci() { kembali kosong }
+fungsi jb_lepas_kunci() { kembali kosong }
+fungsi mentah_umumkan(teks_umum) {
+    tambah(catatan_umum, teks_umum)
+    kembali kosong
+}
+fungsi mentah_gambar_ulang() { kembali kosong }
+
+// kode_byte tiruan untuk huruf ASCII kata pencarian.
+fungsi kode_byte(huruf) {
+    isi tabel = " !\"#$%&'()*+,-./0123456789:;<=>?@" +
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`" +
+        "abcdefghijklmnopqrstuvwxyz{|}~"
+    isi i = 0
+    selama i < panjang(tabel) {
+        jika potong_teks(tabel, i, i + 1) == huruf {
+            kembali 32 + i
+        }
+        i = i + 1
+    }
+    kembali 63
+}
+
+// Jaringan tiruan bentuk jawaban YouTube sungguhan.
+fungsi mentah_http(url, metode, badan, kepala) {
+    jika mengandung(url, "music.youtube.com") {
+        kembali "{\"contents\":{\"daftar\":[" +
+            "{\"musicResponsiveListItemRenderer\":{" +
+            "\"flexColumns\":[" +
+            "{\"musicResponsiveListItemFlexColumnRenderer\":" +
+            "{\"text\":{\"runs\":[{\"text\":\"Separuh Aku\"," +
+            "\"navigationEndpoint\":{\"watchEndpoint\":" +
+            "{\"videoId\":\"idlagu00001\"}}}]}}}," +
+            "{\"musicResponsiveListItemFlexColumnRenderer\":" +
+            "{\"text\":{\"runs\":[{\"text\":\"NOAH\"}," +
+            "{\"text\":\"4:20\"}]}}}]}}" +
+            ",{\"musicResponsiveListItemRenderer\":{" +
+            "\"flexColumns\":[" +
+            "{\"musicResponsiveListItemFlexColumnRenderer\":" +
+            "{\"text\":{\"runs\":[{\"text\":" +
+            "\"Ada Apa Denganmu\",\"navigationEndpoint\":" +
+            "{\"watchEndpoint\":{\"videoId\":" +
+            "\"idlagu00002\"}}}]}}}," +
+            "{\"musicResponsiveListItemFlexColumnRenderer\":" +
+            "{\"text\":{\"runs\":[{\"text\":\"Peterpan\"}," +
+            "{\"text\":\"4:43\"}]}}}]}}" +
+            ",{\"musicResponsiveListItemRenderer\":{" +
+            "\"flexColumns\":[" +
+            "{\"musicResponsiveListItemFlexColumnRenderer\":" +
+            "{\"text\":{\"runs\":[{\"text\":\"Lagu Ketiga\"," +
+            "\"navigationEndpoint\":{\"watchEndpoint\":" +
+            "{\"videoId\":\"idlagu00003\"}}}]}}}," +
+            "{\"musicResponsiveListItemFlexColumnRenderer\":" +
+            "{\"text\":{\"runs\":[{\"text\":\"NOAH\"}," +
+            "{\"text\":\"3:30\"}]}}}]}}" +
+            "]}}"
+    }
+    jika mengandung(url, "/player") {
+        jika mengandung(badan, "ANDROID") {
+            kembali "{\"playabilityStatus\":" +
+                "{\"status\":\"UNPLAYABLE\"}}"
+        }
+        kembali "{\"playabilityStatus\":{\"status\":\"OK\"}," +
+            "\"streamingData\":{\"adaptiveFormats\":[" +
+            "{\"mimeType\":\"audio/webm; codecs=opus\"," +
+            "\"url\":\"https://contoh.invalid/aliran.webm\"," +
+            "\"bitrate\":160000}," +
+            "{\"mimeType\":\"audio/mp4; codecs=mp4a\"," +
+            "\"url\":\"https://contoh.invalid/aliran.m4a\"," +
+            "\"bitrate\":128000}," +
+            "{\"mimeType\":\"video/mp4\"," +
+            "\"url\":\"https://contoh.invalid/video.mp4\"," +
+            "\"bitrate\":500000}]}}"
+    }
+    kembali ""
+}
+
+masukkan "mesin-pemutar/youtube.nus"
+masukkan "mesin-pemutar/kerja.nus"
+
+// Pintu kerja untuk program tamu, sama mesin_kerja_*.
+fungsi kerja_mulai(jenis, arg) {
+    kembali mesin_kerja_mulai(jenis, arg)
+}
+fungsi kerja_status() { kembali mesin_kerja_status() }
+fungsi kerja_ambil() { kembali mesin_kerja_ambil() }
 
 masukkan "pemutar-app/keadaan.nus"
 masukkan "pemutar-app/aksi.nus"
@@ -91,70 +228,109 @@ fungsi utama() {
     hapus_berkas("/tmp/pla-uji-pemutar-uji/posisi.txt")
     hapus_berkas("/tmp/pla-uji-pemutar-uji/favorit.txt")
     hapus_berkas("/tmp/pla-uji-pemutar-uji/terakhir.txt")
-    siapkan_pemutar()
-    periksa("jumlah lagu", pustaka_pemutar_jumlah(pemutar), 6)
+    hapus_berkas(
+        "/tmp/pla-uji-pemutar-uji/posisi.txt.cadangan")
+    hapus_berkas(
+        "/tmp/pla-uji-pemutar-uji/favorit.txt.cadangan")
+    hapus_berkas(
+        "/tmp/pla-uji-pemutar-uji/terakhir.txt.cadangan")
+    utama_aplikasi_tiruan()
+    periksa("layar awal beranda", layar, "beranda")
     gambar()
-    periksa("tombol daftar", panjang(tombol), 9)
-    periksa("ketuk lagu 2", ketuk("Nada Uji 2"), benar)
+    periksa("menu beranda ada",
+            mengandung(gabung_teks(catatan_label, "|"),
+                       "Cari Lagu di YouTube"), benar)
+    periksa("ketuk Cari Lagu", ketuk("Cari Lagu"), benar)
+    periksa("layar cari", layar, "cari")
+    periksa("kolom tampil", kolom_tampil_terakhir, benar)
+    kolom_isi = "Separuh Aku"
+    periksa("ketuk Cari", ketuk("Cari"), benar)
+    periksa("layar hasil", layar, "hasil")
+    periksa("hasil tiga lagu", panjang(daftar_tampil), 3)
+    periksa("judul hasil pertama", daftar_tampil[0][1],
+            "Separuh Aku")
+    periksa("channel hasil pertama", daftar_tampil[0][2],
+            "NOAH")
+    periksa("durasi hasil pertama", daftar_tampil[0][3],
+            260)
+    periksa("ketuk lagu pertama", ketuk("Separuh Aku"),
+            benar)
     periksa("layar putar", layar, "putar")
     periksa("sedang putar",
             pustaka_pemutar_sedang_putar(pemutar), benar)
-    periksa("nada suara", suara_nada, 2)
-    periksa("judul", pustaka_pemutar_judul_sekarang(pemutar),
-            "Nada Uji 2")
-    periksa("terakhir depan", pemutar["terakhir"][0],
-            "Nada Uji 2")
+    periksa("aliran mp4 dipilih", suara_url,
+            "https://contoh.invalid/aliran.m4a")
+    periksa("terakhir depan id", pemutar["terakhir"][0],
+            "idlagu00001")
     suara_pos = 5
     periksa("ketuk Jeda", ketuk("Jeda"), benar)
     periksa("jeda", pustaka_pemutar_sedang_putar(pemutar),
             salah)
-    periksa("posisi jeda", pustaka_pemutar_posisi(pemutar), 5)
+    periksa("posisi jeda", pustaka_pemutar_posisi(pemutar),
+            5)
     periksa("ketuk Putar", ketuk("Putar"), benar)
-    periksa("putar lagi posisi lanjut", suara_pos, 5)
+    periksa("putar lagi jalan", suara_jalan, benar)
     periksa("ketuk Berikutnya", ketuk("Berikutnya"), benar)
     periksa("judul berikutnya",
             pustaka_pemutar_judul_sekarang(pemutar),
-            "Nada Uji 3")
+            "Ada Apa Denganmu")
     suara_pos = 1
     periksa("ketuk Sebelumnya", ketuk("Sebelumnya"), benar)
     periksa("judul sebelumnya",
             pustaka_pemutar_judul_sekarang(pemutar),
-            "Nada Uji 2")
-    periksa("ketuk Favorit", ketuk("Favorit lagu ini"), benar)
+            "Separuh Aku")
+    periksa("ketuk Favorit", ketuk("Favorit lagu ini"),
+            benar)
     periksa("favorit masuk",
             pustaka_pemutar_adalah_favorit(pemutar,
-                "Nada Uji 2"), benar)
-    isi sebelum_acak =
-        pustaka_pemutar_judul_sekarang(pemutar)
+                "idlagu00001"), benar)
+    isi sebelum_acak = id_sekarang()
     periksa("ketuk Acak", ketuk("Putar Acak"), benar)
     periksa("acak tidak sama",
-            pustaka_pemutar_judul_sekarang(pemutar) !=
-                sebelum_acak, benar)
+            id_sekarang() != sebelum_acak, benar)
     periksa("ketuk Ulang", ketuk("Ulang"), benar)
     periksa("ulang semua", pemutar["mode_ulang"], "semua")
-    // Nada habis: gambar berikutnya lanjut otomatis.
-    isi judul_habis =
-        pustaka_pemutar_judul_sekarang(pemutar)
-    suara_pos = suara_dur
-    suara_jalan = salah
+    isi id_habis = id_sekarang()
+    suara_selesai_tiruan = benar
     gambar()
-    periksa("selesai lanjut judul berubah",
-            pustaka_pemutar_judul_sekarang(pemutar) !=
-                judul_habis, benar)
+    periksa("selesai lanjut lagu berubah",
+            id_sekarang() != id_habis, benar)
     periksa("selesai lanjut tetap putar",
             pustaka_pemutar_sedang_putar(pemutar), benar)
-    periksa("ketuk Daftar Lagu", ketuk("Daftar Lagu"), benar)
-    periksa("ketuk Favorit daftar", ketuk("Favorit"), benar)
+    periksa("ketuk Beranda", ketuk("Beranda"), benar)
+    periksa("beranda berisi terakhir",
+            panjang(daftar_tampil) > 0, benar)
+    periksa("ketuk Favorit menu", ketuk("Favorit"), benar)
     periksa("layar favorit", layar, "favorit")
-    periksa("ketuk lagu favorit", ketuk("Nada Uji 2"), benar)
-    periksa("putar dari favorit",
-            pustaka_pemutar_judul_sekarang(pemutar),
-            "Nada Uji 2")
+    periksa("ketuk lagu favorit", ketuk("Separuh Aku"),
+            benar)
+    periksa("putar dari favorit", id_sekarang(),
+            "idlagu00001")
+    periksa("ketuk Terakhir menu dari putar tidak ada",
+            layar, "putar")
+    periksa("berkas favorit tersimpan",
+            mengandung(baca_berkas(
+                "/tmp/pla-uji-pemutar-uji/favorit.txt"),
+                "idlagu00001"), benar)
+    periksa("berkas terakhir tersimpan",
+            mengandung(baca_berkas(
+                "/tmp/pla-uji-pemutar-uji/terakhir.txt"),
+                "idlagu00001"), benar)
     periksa("label posisi ada",
             mengandung(gabung_teks(catatan_label, "|"),
                        "Posisi"), benar)
+    periksa("pengumuman memutar ada",
+            mengandung(gabung_teks(catatan_umum, "|"),
+                       "Memutar"), benar)
     cetak("PERIKSA", jumlah_periksa, "GAGAL", jumlah_gagal)
     jika jumlah_gagal == 0 {
         cetak("SEMUA LULUS")
     }
+}
+
+fungsi utama_aplikasi_tiruan() {
+    siapkan_pemutar()
+    layar = "beranda"
+    daftar_tampil = daftar_beranda()
+    kembali kosong
 }

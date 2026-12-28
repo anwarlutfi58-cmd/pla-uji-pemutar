@@ -1,0 +1,151 @@
+// Jembatan kolom cari PlaUjiPemutar: satu EditText asli
+// Android di atas lapisan gambar, supaya Bos mengetik kata
+// pencarian dengan papan ketik dan TalkBack membaca satu
+// label utuh. Di sini hanya panggilan mentah; kata yang
+// dicari dan hasil pencarian keputusan program tamu dan
+// mesin YouTube. Kolom dibuat di jb_buat_lapisan
+// (tombol.nus), tampil/sembunyi diatur program tamu tiap
+// gambar sesuai layar yang aktif.
+
+fungsi jb_kolom_siapkan(aktivitas) {
+    JB_KOLOM = kosong
+    coba {
+        JB_KOLOM = dex_baru("Landroid/widget/EditText;",
+            ["Landroid/content/Context;"], aktivitas)
+        // Satu baris, jenis teks, tombol Cari papan ketik
+        // (IME_ACTION_SEARCH = 3), petunjuk seperti lama.
+        dex_panggil(JB_KOLOM, "Landroid/widget/TextView;",
+            "setSingleLine", "V", ["Z"], benar)
+        dex_panggil(JB_KOLOM, "Landroid/widget/TextView;",
+            "setInputType", "V", ["I"], 1)
+        dex_panggil(JB_KOLOM, "Landroid/widget/TextView;",
+            "setImeOptions", "V", ["I"], 3)
+        dex_panggil(JB_KOLOM, "Landroid/widget/TextView;",
+            "setHint", "V", ["Ljava/lang/CharSequence;"],
+            dex_teks_java("Cari lagu di YouTube"))
+        dex_panggil(JB_KOLOM, "Landroid/view/View;",
+            "setContentDescription", "V",
+            ["Ljava/lang/CharSequence;"],
+            dex_teks_java("Kolom cari lagu YouTube"))
+        jb_view_int(JB_KOLOM, "setImportantForAccessibility",
+                    1)
+        jb_view_bool(JB_KOLOM, "setFocusable", benar)
+        jb_view_int(JB_KOLOM, "setVisibility", 8)
+        JB_PENDENGAR_KOLOM = jb_buat_objek("PendengarKolom")
+        jika JB_PENDENGAR_KOLOM != kosong {
+            dex_panggil(JB_KOLOM, "Landroid/widget/TextView;",
+                "setOnEditorActionListener", "V",
+                ["Landroid/widget/TextView$OnEditorActionListener;"],
+                JB_PENDENGAR_KOLOM)
+        }
+    } tangkap galat {
+        JB_KOLOM = kosong
+    }
+    kembali JB_KOLOM
+}
+
+// Tampil kolom pada kotak tertentu dengan label utuh.
+// Teks yang sudah diketik tidak disentuh gambar ulang.
+fungsi mentah_kolom_tampil(x, y, lebar, tinggi, label) {
+    jika JB_KOLOM == kosong { kembali kosong }
+    isi params = jb_buat_params(jb_int(x), jb_int(y),
+                                jb_int(lebar), jb_int(tinggi))
+    coba {
+        jika params != kosong {
+            dex_panggil(JB_KOLOM, "Landroid/view/View;",
+                "setLayoutParams", "V",
+                ["Landroid/view/ViewGroup$LayoutParams;"],
+                params)
+        }
+        dex_panggil(JB_KOLOM, "Landroid/view/View;",
+            "setContentDescription", "V",
+            ["Ljava/lang/CharSequence;"],
+            dex_teks_java(label))
+    } tangkap galat {
+        x = x
+    }
+    jb_view_int(JB_KOLOM, "setVisibility", 0)
+    kembali kosong
+}
+
+fungsi mentah_kolom_sembunyi() {
+    jika JB_KOLOM == kosong { kembali kosong }
+    jb_view_int(JB_KOLOM, "setVisibility", 8)
+    kembali kosong
+}
+
+fungsi mentah_kolom_teks() {
+    jika JB_KOLOM == kosong { kembali "" }
+    isi hasil = ""
+    coba {
+        isi teks_java = dex_panggil(JB_KOLOM,
+            "Landroid/widget/EditText;", "getText",
+            "Landroid/text/Editable;", [])
+        jika teks_java != kosong {
+            isi sebagai_teks = dex_panggil(teks_java,
+                "Ljava/lang/Object;", "toString",
+                "Ljava/lang/String;", [])
+            hasil = dex_dari_java(sebagai_teks)
+        }
+    } tangkap galat {
+        hasil = ""
+    }
+    kembali hasil
+}
+
+fungsi mentah_kolom_atur_teks(teks_baru) {
+    jika JB_KOLOM == kosong { kembali kosong }
+    coba {
+        dex_panggil(JB_KOLOM, "Landroid/widget/TextView;",
+            "setText", "V", ["Ljava/lang/CharSequence;"],
+            dex_teks_java(teks_baru))
+        dex_panggil(JB_KOLOM, "Landroid/widget/EditText;",
+            "setSelection", "V", ["I"], panjang(teks_baru))
+    } tangkap galat {
+        teks_baru = teks_baru
+    }
+    kembali kosong
+}
+
+// Fokus ke kolom dan buka papan ketik, dipanggil program
+// tamu saat layar Cari dibuka dari ketukan Bos.
+fungsi mentah_kolom_fokus() {
+    jika JB_KOLOM == kosong { kembali kosong }
+    coba {
+        dex_panggil(JB_KOLOM, "Landroid/view/View;",
+            "requestFocus", "Z", [])
+        isi pengelola = jb_layanan("input_method")
+        jika pengelola != kosong {
+            dex_panggil(pengelola,
+                "Landroid/view/inputmethod/InputMethodManager;",
+                "showSoftInput", "Z",
+                ["Landroid/view/View;", "I"], JB_KOLOM, 1)
+        }
+    } tangkap galat {
+        JB_KOLOM = JB_KOLOM
+    }
+    kembali kosong
+}
+
+// Tombol Cari papan ketik diketuk: teruskan ke program
+// tamu aksi_cari_dari_kolom, gambar ulang, umumkan status,
+// sama pola klik tombol. Kembali benar bila ditangani.
+fungsi jb_kolom_aksi(view, id_aksi, peristiwa) {
+    jb_kunci()
+    isi status = ""
+    isi jalan = salah
+    jika JB_VM_SIAP dan JB_UTAMA_SUDAH dan
+            cari_fungsi("aksi_cari_dari_kolom") >= 0 {
+        jalan = benar
+        coba {
+            panggil_vm("aksi_cari_dari_kolom", [])
+        } tangkap galat {
+            VM_GAGAL = benar
+        }
+        jb_gambar_ulang_dalam()
+        status = JB_STATUS_AKSES
+    }
+    jb_lepas_kunci()
+    jika jalan { jb_umumkan_sekarang(status) }
+    kembali jalan
+}

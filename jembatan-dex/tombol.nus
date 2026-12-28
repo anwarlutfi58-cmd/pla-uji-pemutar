@@ -173,6 +173,12 @@ fungsi jb_buat_lapisan(aktivitas, permukaan) {
         }
         i = i + 1
     }
+    // Kolom cari asli paling atas lapisan; program tamu
+    // menampilkannya hanya di layar Cari.
+    isi kolom = jb_kolom_siapkan(aktivitas)
+    jika kolom != kosong {
+        jb_tambah_ke_akar(kolom, 0, 0, 1, 1)
+    }
     JB_SINKRON_TERTUNDA = salah
     JB_GAMBAR_TERTUNDA = salah
     kembali akar

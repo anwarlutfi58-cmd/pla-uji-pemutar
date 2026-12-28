@@ -2,7 +2,7 @@
 """Bangun PlaUjiPemutar dengan pengemas Bahasa Nusantara.
 
 Penyusun Nusantara mengompilasi program pemutar dan
-pengemas; pengemas membuat manifest biner tanpa izin,
+pengemas; pengemas membuat manifest biner izin INTERNET saja,
 ZIP sejajar, tanda tangan v1+v2 kunci PLA resmi. APK
 tanpa pustaka asli (.so): DEX dari bangun-dex-apk.py,
 program bytecode assets/program.nbc dijalankan VM
@@ -18,7 +18,7 @@ APK tidak dibangun.
 
 Contoh:
   python3 bangun-dex-apk.py
-  python3 bangun-pengemas-nusantara.py 1 0.1-uji \\
+  python3 bangun-pengemas-nusantara.py 2 0.2-uji \\
       --dex dist/classes-ujipemutar.dex \\
       --keluaran PlaUjiPemutar-uji-v0.1.apk
 """
@@ -82,9 +82,9 @@ def main():
     keluar_pilihan = ambil_opsi(argumen, "--keluaran")
     keluar = os.path.abspath(keluar_pilihan) if \
         keluar_pilihan else os.path.join(
-            AKAR, "PlaUjiPemutar-uji-v0.1.apk")
+            AKAR, "PlaUjiPemutar-uji-v0.2.apk")
     versi_code = int(argumen[0]) if argumen else 1
-    versi_nama = argumen[1] if len(argumen) > 1 else "0.1-uji"
+    versi_nama = argumen[1] if len(argumen) > 1 else "0.2-uji"
     if not os.path.isfile(dex):
         raise SystemExit("DEX tidak ditemukan: %s "
                          "(jalankan bangun-dex-apk.py dulu)"

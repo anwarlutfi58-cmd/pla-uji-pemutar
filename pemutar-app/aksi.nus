@@ -1,57 +1,229 @@
-// Aksi pemutar: putar, jeda, berikutnya, sebelumnya,
-// acak, ulang, favorit. Suara sungguhan lewat jembatan
-// suara_putar dan kawan-kawannya di HP.
+// Aksi PlaUjiPemutar: cari lagu YouTube, ketuk hasil
+// memutar aliran sungguhan, Putar/Jeda satu tombol,
+// Berikutnya, Sebelumnya, Favorit, Acak tanpa mengulang,
+// Ulang mati/semua/satu. Cari dan ambil alamat aliran di
+// utas latar mesin; layar tidak membeku.
 
-fungsi mulai_suara() {
-    isi ok = suara_putar(nada_sekarang(),
-        pustaka_pemutar_durasi_sekarang(pemutar),
-        pustaka_pemutar_posisi(pemutar))
-    jika ok == 1 {
-        pustaka_pemutar_putar(pemutar)
-        pustaka_pemutar_catat_terakhir(pemutar,
-            pustaka_pemutar_judul_sekarang(pemutar))
-        pesan = "Sedang diputar, " +
-            pustaka_pemutar_judul_sekarang(pemutar)
-    } kalau tidak {
-        pustaka_pemutar_jeda(pemutar)
-        pesan = "Suara gagal jalan di HP ini"
-    }
-    simpan_semua()
-    kembali ok
-}
-
-fungsi putar_indeks(indeks) {
-    jika bukan pustaka_pemutar_pindah(pemutar, indeks) {
+fungsi minta_aliran(posisi) {
+    isi lagu = lagu_sekarang()
+    jika lagu == kosong {
+        pesan = "Belum ada lagu. Cari lagu dulu."
         kembali salah
     }
-    layar = "putar"
-    mulai_suara()
+    niat_putar = benar
+    pustaka_pemutar_putar(pemutar)
+    // Aliran lagu ini sudah siap dari permintaan sebelum
+    // jeda: langsung putar tanpa mengambil lagi.
+    jika id_siap_url == lagu[0] dan url_siap != "" {
+        isi url = url_siap
+        url_siap = ""
+        id_siap_url = ""
+        mulai_aliran(url, posisi)
+        kembali benar
+    }
+    id_diminta = lagu[0]
+    posisi_diminta = posisi
+    pesan = "Mengambil aliran, " + lagu[1]
+    jika sedang_kerja == "putar" dan
+            kerja_status() == "jalan" {
+        // Aliran lagu sebelumnya masih diambil; permintaan
+        // lagu ini menunggu dan diteruskan terima_kerja,
+        // ketukan Bos tidak hilang.
+        kembali benar
+    }
+    sedang_kerja = "putar"
+    jika kerja_mulai("putar", lagu[0]) != 1 {
+        sedang_kerja = ""
+        pesan = "Masih ada kerja berjalan. Tunggu " +
+            "sebentar lalu ketuk Putar lagi."
+        pustaka_pemutar_jeda(pemutar)
+        niat_putar = salah
+        kembali salah
+    }
     kembali benar
 }
 
-fungsi cari_indeks(judul) {
+fungsi mulai_aliran(url, posisi) {
+    isi lagu = lagu_sekarang()
+    jika suara_putar_url(url, posisi) == 1 {
+        id_termuat = lagu[0]
+        pustaka_pemutar_putar(pemutar)
+        pustaka_pemutar_catat_terakhir(pemutar, lagu[0])
+        pesan = "Memutar, " + lagu[1]
+        umumkan(pesan)
+    } kalau tidak {
+        pustaka_pemutar_jeda(pemutar)
+        niat_putar = salah
+        pesan = "Aliran gagal diputar di HP ini. " +
+            "Ketuk Putar untuk mencoba lagi."
+        umumkan(pesan)
+    }
+    simpan_semua()
+    kembali kosong
+}
+
+// Ambil hasil kerja latar bila selesai. Dipanggil tiap
+// gambar; pengumuman hasil cari dari mesin, hasil putar
+// diumumkan di sini saat aliran mulai.
+fungsi terima_kerja() {
+    jika kerja_status() != "selesai" {
+        kembali kosong
+    }
+    isi hasil = kerja_ambil()
+    isi jenis = sedang_kerja
+    sedang_kerja = ""
+    isi baris = pisah_teks(hasil, "\n")
+    jika panjang(baris) == 0 { kembali kosong }
+    isi kepala = pisah_teks(baris[0], "\t")
+    jika kepala[0] == "GAGAL" {
+        isi sebab = "Kerja gagal. Coba lagi."
+        jika panjang(kepala) >= 2 { sebab = kepala[1] }
+        pesan = sebab
+        jika jenis == "putar" {
+            pustaka_pemutar_jeda(pemutar)
+            niat_putar = salah
+        }
+        jika jenis == "cari" {
+            layar = "cari"
+        }
+        kembali kosong
+    }
+    jika jenis == "cari" {
+        isi daftar = []
+        isi i = 1
+        selama i < panjang(baris) {
+            isi bagian = pisah_teks(baris[i], "\t")
+            jika panjang(bagian) >= 2 {
+                isi channel = ""
+                isi durasi = 0
+                jika panjang(bagian) >= 3 {
+                    channel = bagian[2]
+                }
+                jika panjang(bagian) >= 4 {
+                    durasi = angka(bagian[3])
+                }
+                isi lagu = [bagian[0], bagian[1],
+                            channel, lantai(durasi)]
+                catat_peta(lagu)
+                tambah(daftar, lagu)
+            }
+            i = i + 1
+        }
+        daftar_tampil = daftar
+        halaman = 0
+        layar = "hasil"
+        layar_daftar_terakhir = "hasil"
+        pesan = "Hasil pencarian " + kata_cari_terakhir +
+            ", " + teks(panjang(daftar)) +
+            " lagu. Ketuk lagu untuk memutar."
+        kembali kosong
+    }
+    jika jenis == "putar" {
+        // OK, url, mime, bitrate, sumber
+        jika panjang(kepala) < 2 { kembali kosong }
+        isi url = kepala[1]
+        isi id_hasil = ""
+        jika panjang(kepala) >= 6 { id_hasil = kepala[5] }
+        jika id_hasil != id_sekarang() {
+            // Bos sudah pindah lagu saat aliran diambil;
+            // aliran lama dibuang, lagu sekarang diminta.
+            jika niat_putar {
+                minta_aliran(posisi_diminta)
+            }
+            kembali kosong
+        }
+        jika niat_putar {
+            mulai_aliran(url, posisi_diminta)
+        } kalau tidak {
+            id_siap_url = id_diminta
+            url_siap = url
+            pesan = "Aliran siap, " +
+                pustaka_pemutar_judul_sekarang(pemutar) +
+                ". Ketuk Putar untuk mendengar."
+        }
+        kembali kosong
+    }
+    kembali kosong
+}
+
+fungsi aksi_cari() {
+    isi kata = rapikan_teks(kolom_teks())
+    jika kata == "" {
+        pesan = "Ketik judul lagu dulu di kolom cari, " +
+            "lalu ketuk Cari."
+        kembali kosong
+    }
+    kata_cari_terakhir = kata
+    sedang_kerja = "cari"
+    jika kerja_mulai("cari", kata) != 1 {
+        sedang_kerja = ""
+        pesan = "Masih ada kerja berjalan. Tunggu " +
+            "sebentar lalu ketuk Cari lagi."
+        kembali kosong
+    }
+    daftar_tampil = []
+    halaman = 0
+    layar = "hasil"
+    layar_daftar_terakhir = "hasil"
+    pesan = "Mencari lagu " + kata + " di YouTube"
+    kembali kosong
+}
+
+// Tombol Cari papan ketik dari jembatan kolom.
+fungsi aksi_cari_dari_kolom() {
+    aksi_cari()
+    kembali kosong
+}
+
+// Ketuk lagu di daftar tampil: jadikan daftar itu antrian
+// lalu putar lagu tersebut.
+fungsi putar_dari_daftar(id) {
+    isi indeks = 0 - 1
     isi i = 0
-    selama i < panjang(lagu_uji) {
-        jika lagu_uji[i][0] == judul { kembali i }
+    selama i < panjang(daftar_tampil) {
+        jika daftar_tampil[i][0] == id { indeks = i }
         i = i + 1
     }
-    kembali 0 - 1
+    jika indeks < 0 { kembali salah }
+    atur_antrian(daftar_tampil)
+    pustaka_pemutar_pindah(pemutar, indeks)
+    layar = "putar"
+    minta_aliran(0)
+    kembali benar
 }
 
 fungsi aksi_putar_jeda() {
+    isi lagu = lagu_sekarang()
+    jika lagu == kosong {
+        pesan = "Belum ada lagu. Cari lagu dulu."
+        layar = "cari"
+        perlu_fokus_kolom = benar
+        kembali kosong
+    }
     jika pustaka_pemutar_sedang_putar(pemutar) {
+        niat_putar = salah
         isi posisi = suara_jeda()
         pustaka_pemutar_atur_posisi(pemutar, posisi)
         pustaka_pemutar_jeda(pemutar)
-        pesan = "Jeda, " +
-            pustaka_pemutar_judul_sekarang(pemutar) +
-            ", " + pustaka_label_posisi(
+        pesan = "Jeda, " + lagu[1] + ", " +
+            pustaka_label_posisi(
                 pustaka_pemutar_posisi(pemutar),
                 pustaka_pemutar_durasi_sekarang(pemutar))
         simpan_semua()
     } kalau tidak {
         layar = "putar"
-        mulai_suara()
+        jika id_termuat == lagu[0] dan suara_siap() == 1 {
+            jika suara_lanjut() == 1 {
+                niat_putar = benar
+                pustaka_pemutar_putar(pemutar)
+                pesan = "Memutar, " + lagu[1]
+            } kalau tidak {
+                minta_aliran(
+                    pustaka_pemutar_posisi(pemutar))
+            }
+        } kalau tidak {
+            minta_aliran(pustaka_pemutar_posisi(pemutar))
+        }
     }
     kembali kosong
 }
@@ -63,9 +235,10 @@ fungsi aksi_pindah(berhasil, kata_gagal) {
     }
     layar = "putar"
     jika pustaka_pemutar_sedang_putar(pemutar) {
-        mulai_suara()
+        minta_aliran(0)
     } kalau tidak {
         suara_berhenti()
+        id_termuat = ""
         pesan = "Dipilih, " +
             pustaka_pemutar_judul_sekarang(pemutar) +
             ". Ketuk Putar untuk mendengar."
@@ -75,8 +248,6 @@ fungsi aksi_pindah(berhasil, kata_gagal) {
 }
 
 fungsi aksi_berikutnya() {
-    // Samakan posisi dulu supaya sebelumnya/berikutnya
-    // membaca keadaan yang benar.
     samakan_posisi()
     kembali aksi_pindah(
         pustaka_pemutar_berikutnya(pemutar),
@@ -89,11 +260,11 @@ fungsi aksi_sebelumnya() {
     isi indeks_lama = pemutar["indeks"]
     isi berhasil = pustaka_pemutar_sebelumnya(pemutar)
     jika berhasil dan pemutar["indeks"] == indeks_lama {
-        // Sudah jalan lebih dari 3 detik: ulangi dari awal.
         jika pustaka_pemutar_sedang_putar(pemutar) {
-            mulai_suara()
+            minta_aliran(0)
         } kalau tidak {
             suara_berhenti()
+            id_termuat = ""
             pesan = "Kembali ke awal, " +
                 pustaka_pemutar_judul_sekarang(pemutar)
         }
@@ -103,14 +274,21 @@ fungsi aksi_sebelumnya() {
 }
 
 fungsi aksi_acak() {
+    jika panjang(daftar_lagu) == 0 {
+        // Acak dari daftar tampil bila antrian kosong.
+        jika panjang(daftar_tampil) > 0 {
+            atur_antrian(daftar_tampil)
+        }
+    }
     isi berhasil =
         pustaka_pemutar_acak_berikutnya(pemutar)
     jika bukan berhasil {
-        pesan = "Tidak ada lagu untuk diacak"
+        pesan = "Tidak ada lagu untuk diacak. " +
+            "Cari lagu dulu."
         kembali kosong
     }
     layar = "putar"
-    mulai_suara()
+    minta_aliran(0)
     kembali kosong
 }
 
@@ -129,39 +307,106 @@ fungsi aksi_ulang() {
 }
 
 fungsi aksi_favorit() {
-    isi judul = pustaka_pemutar_judul_sekarang(pemutar)
-    isi masuk = pustaka_pemutar_balik_favorit(pemutar, judul)
+    isi lagu = lagu_sekarang()
+    jika lagu == kosong { kembali kosong }
+    catat_peta(lagu)
+    isi masuk = pustaka_pemutar_balik_favorit(pemutar,
+                                              lagu[0])
     jika masuk {
-        pesan = judul + " masuk favorit"
+        pesan = lagu[1] + " masuk favorit"
     } kalau tidak {
-        pesan = judul + " keluar dari favorit"
+        pesan = lagu[1] + " keluar dari favorit"
     }
     simpan_semua()
     kembali kosong
 }
 
-// Samakan posisi pustaka dengan suara di HP. Bila nada
-// habis, lanjut sesuai mode ulang pustaka.
+// Samakan posisi pustaka dengan MediaPlayer. Lagu selesai
+// sendiri lanjut sesuai mode ulang; galat aliran
+// diberitahukan jujur, tidak diam.
 fungsi samakan_posisi() {
-    jika bukan pustaka_pemutar_sedang_putar(pemutar) {
+    jika suara_galat() == 1 {
+        jika pustaka_pemutar_sedang_putar(pemutar) {
+            pustaka_pemutar_jeda(pemutar)
+            niat_putar = salah
+            id_termuat = ""
+            pesan = "Aliran lagu terputus atau gagal " +
+                "diputar. Ketuk Putar untuk mencoba lagi."
+            umumkan(pesan)
+            simpan_semua()
+        }
         kembali kosong
     }
-    isi posisi = suara_posisi()
-    pustaka_pemutar_atur_posisi(pemutar, posisi)
-    isi durasi = pustaka_pemutar_durasi_sekarang(pemutar)
-    jika durasi > 0 dan posisi >= durasi dan
-            suara_sedang() == 0 {
+    jika suara_siap() == 1 dan id_termuat != "" {
+        pustaka_pemutar_atur_posisi(pemutar,
+                                    suara_posisi())
+        isi durasi_aliran = suara_durasi()
+        isi lagu = lagu_sekarang()
+        jika durasi_aliran > 0 dan lagu != kosong dan
+                lagu[3] == 0 {
+            lagu[3] = durasi_aliran
+            pemutar["antrian"][pemutar["indeks"]][1] =
+                durasi_aliran
+        }
+    }
+    jika suara_selesai() == 1 {
         isi lanjut = pustaka_pemutar_selesai(pemutar)
         jika lanjut {
-            mulai_suara()
+            minta_aliran(0)
         } kalau tidak {
-            suara_berhenti()
+            niat_putar = salah
+            id_termuat = ""
             pesan = "Selesai, " +
                 pustaka_pemutar_judul_sekarang(pemutar) +
                 ". Ketuk Putar untuk mengulang dari awal."
+            umumkan(pesan)
             pustaka_pemutar_atur_posisi(pemutar, 0)
             simpan_semua()
         }
     }
+    kembali kosong
+}
+
+// Buka layar-layar menu seperti pemutar lama.
+fungsi buka_beranda() {
+    layar = "beranda"
+    layar_daftar_terakhir = "beranda"
+    daftar_tampil = daftar_beranda()
+    halaman = 0
+    jika panjang(daftar_tampil) == 0 {
+        pesan = "Beranda kosong. Ketuk Cari Lagu, ketik " +
+            "judul lagu, lalu ketuk Cari."
+    } kalau tidak {
+        pesan = "Beranda, " +
+            teks(panjang(daftar_tampil)) + " lagu"
+    }
+    kembali kosong
+}
+
+fungsi buka_cari() {
+    layar = "cari"
+    perlu_fokus_kolom = benar
+    pesan = "Cari lagu di YouTube. Ketik judul lagu " +
+        "di kolom cari, lalu ketuk Cari."
+    kembali kosong
+}
+
+fungsi buka_favorit() {
+    layar = "favorit"
+    layar_daftar_terakhir = "favorit"
+    daftar_tampil = lagu_dari_id(pemutar["favorit"])
+    halaman = 0
+    pesan = "Favorit, " + teks(panjang(daftar_tampil)) +
+        " lagu"
+    kembali kosong
+}
+
+fungsi buka_terakhir() {
+    layar = "terakhir"
+    layar_daftar_terakhir = "terakhir"
+    daftar_tampil = lagu_dari_id(pemutar["terakhir"])
+    halaman = 0
+    pesan = "Terakhir Didengar, " +
+        teks(panjang(daftar_tampil)) + " lagu"
     kembali kosong
 }

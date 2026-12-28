@@ -3,7 +3,7 @@
 # uji logika komputer, lalu pengemas Nusantara menandatangani
 # APK dengan kunci PLA resmi dari secrets repo. Artefak
 # PlaUjiPemutar untuk menu 7 pengelola repo Bos, dan
-# prerelease uji-v0.1.
+# prerelease uji-v0.2.
 name: Build APK
 on:
   push:
@@ -26,6 +26,9 @@ jobs:
             uji-logika-pemutar.nus dist/uji-logika.nbc
           /tmp/uji_host dist/uji-logika.nbc | tee /tmp/uji-logika.txt
           grep -q "SEMUA LULUS" /tmp/uji-logika.txt
+          # Nada uji wajib sudah dibuang seluruhnya.
+          ! grep -rn "startTone\|mentah_suara_putar(" \
+            jembatan-dex pemutar-app mesin-pemutar
       - name: Bangun DEX Nusantara
         run: python3 bangun-dex-apk.py
       - name: Periksa verifier DEX
@@ -50,16 +53,16 @@ jobs:
           PLA_KEYSTORE_FILE: /tmp/kunci.p12
           PLA_KEYSTORE_PASSWORD: ${{ secrets.PLA_KEYSTORE_PASSWORD }}
         run: |
-          python3 bangun-pengemas-nusantara.py 1 0.1-uji \
+          python3 bangun-pengemas-nusantara.py 2 0.2-uji \
             --dex dist/classes-ujipemutar.dex \
-            --keluaran PlaUjiPemutar-uji-v0.1.apk
-          ls -la PlaUjiPemutar-uji-v0.1.apk
-          sha256sum PlaUjiPemutar-uji-v0.1.apk
+            --keluaran PlaUjiPemutar-uji-v0.2.apk
+          ls -la PlaUjiPemutar-uji-v0.2.apk
+          sha256sum PlaUjiPemutar-uji-v0.2.apk
       - name: Unggah artefak APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: PlaUjiPemutar
-          path: PlaUjiPemutar-uji-v0.1.apk
+          path: PlaUjiPemutar-uji-v0.2.apk
           if-no-files-found: error
           retention-days: 90
       - name: Unggah ke Release prerelease
@@ -67,5 +70,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: anwarlutfi58-cmd/pla-uji-pemutar
         run: |
-          gh release view uji-v0.1 >/dev/null 2>&1 || gh release create uji-v0.1 --prerelease --title "PlaUjiPemutar uji v0.1 (pemutar nada uji Nusantara)" --notes "Aplikasi uji pemutar terpisah Bahasa Nusantara, paket id.pla.ujipemutar. BUKAN PLA Player resmi, tidak masuk katalog. Enam lagu nada uji buatan sendiri lewat jembatan suara Android ToneGenerator, tanpa izin dan tanpa unduhan. Putar/Jeda satu tombol, Berikutnya, Sebelumnya, Favorit, Terakhir Didengar, Putar Acak tanpa mengulang lagu yang sama, mode Ulang mati/semua/satu, posisi terbaca TalkBack. Logika dari Pustaka Nusantara Bersama pemutar dan pemutar-lengkap, menu kepala dan tombol besar satu label TalkBack utuh. APK tanpa pustaka asli, tanda tangan kunci PLA resmi dari secrets repo. Belum selesai sebelum diuji di HP Bos dan dinyatakan beres."
-          gh release upload uji-v0.1 PlaUjiPemutar-uji-v0.1.apk --clobber
+          gh release view uji-v0.2 >/dev/null 2>&1 || gh release create uji-v0.2 --prerelease --title "PlaUjiPemutar uji v0.2 (pemutar YouTube Nusantara)" --notes "Aplikasi uji pemutar YouTube Bahasa Nusantara, paket id.pla.ujipemutar. BUKAN PLA Player resmi, tidak masuk katalog. Nada uji dibuang; isi pemutar lama YouTube tidak berubah: Beranda, Cari Lagu, Favorit, Terakhir Didengar. Cari lagu YouTube sungguhan InnerTube WEB_REMIX lalu WEB lalu Invidious di utas latar, ketuk hasil memutar aliran audio sungguhan InnerTube player ANDROID/WEB lalu Invidious lewat MediaPlayer, Putar/Jeda satu tombol, Berikutnya, Sebelumnya, Favorit, Putar Acak tanpa mengulang lagu yang sama, mode Ulang mati/semua/satu, posisi terbaca TalkBack utuh. Favorit dan terakhir didengar tersimpan. Izin hanya INTERNET. APK tanpa pustaka asli, tanda tangan kunci PLA resmi dari secrets repo. Belum selesai sebelum diuji di HP Bos dan dinyatakan beres."
+          gh release upload uji-v0.2 PlaUjiPemutar-uji-v0.2.apk --clobber

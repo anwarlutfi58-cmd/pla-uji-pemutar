@@ -270,6 +270,9 @@ fungsi jb_aktivitas_lanjut(aktivitas) {
 
 fungsi jb_aktivitas_hancur(aktivitas) {
     jb_kunci()
+    // Aplikasi ditutup: aliran berhenti, tidak bunyi
+    // tanpa kendali. Layanan latar tahap berikutnya.
+    mentah_suara_berhenti()
     JB_AKTIVITAS = kosong
     JB_PERMUKAAN = kosong
     JB_AKAR = kosong
@@ -281,6 +284,8 @@ fungsi jb_aktivitas_hancur(aktivitas) {
     JB_PENDENGAR_KLIK = kosong
     JB_PENDENGAR_SINKRON = kosong
     JB_PENDENGAR_GAMBAR = kosong
+    JB_KOLOM = kosong
+    JB_PENDENGAR_KOLOM = kosong
     JB_FRAME_TERPOSTING = salah
     JB_SINKRON_TERTUNDA = salah
     JB_GAMBAR_TERTUNDA = salah

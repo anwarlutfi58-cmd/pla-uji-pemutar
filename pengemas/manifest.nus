@@ -1,7 +1,8 @@
 // Pengemas APK Bahasa Nusantara sendiri.
 // Bagian: AndroidManifest.xml biner (AXML) mode pemutar,
 // meniru persis keluaran pengemas lama untuk PlaUjiPemutar:
-// tanpa izin apa pun, MainActivity satu-satunya yang
+// izin INTERNET saja (cari dan aliran YouTube),
+// MainActivity satu-satunya yang
 // diekspor, allowBackup=false, usesCleartextTraffic=false.
 // Mode tanpa pustaka asli: komponen sama persis,
 // hanya extractNativeLibs dibuang (atribut dan namanya di
@@ -181,8 +182,10 @@ fungsi buat_manifest_pemutar_dalam(paket, label, versi_code,
         ["targetSdkVersion", JENIS_ANGKA, 34, benar]
     ])
     akhir_elemen("uses-sdk")
-    // Tanpa izin apa pun: nada uji ToneGenerator dan
-    // simpanan folder aplikasi tidak butuh izin.
+    // Izin INTERNET saja: mencari lagu dan memutar aliran
+    // YouTube. Tidak ada izin lain.
+    elemen_nama("uses-permission",
+                "android.permission.INTERNET")
     isi atribut_aplikasi = [
         ["label", JENIS_TEKS, label, benar]
     ]

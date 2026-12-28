@@ -1,7 +1,8 @@
-// PlaUjiPemutar — aplikasi uji pemutar terpisah Bahasa
-// Nusantara, paket id.pla.ujipemutar. BUKAN PLA Player
-// resmi, tidak masuk katalog. Lagu uji nada buatan
-// sendiri lewat jembatan suara Android.
+// PlaUjiPemutar — pemutar YouTube Bahasa Nusantara,
+// paket id.pla.ujipemutar. BUKAN PLA Player resmi, tidak
+// masuk katalog. Beranda, Cari, Favorit, Terakhir
+// Didengar; lagu YouTube sungguhan dicari dan diputar
+// alirannya lewat mesin latar dan MediaPlayer jembatan.
 masukkan "pustaka/berkas.nus"
 masukkan "pustaka/waktu.nus"
 masukkan "pustaka/menu.nus"

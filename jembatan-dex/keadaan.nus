@@ -39,6 +39,23 @@
 isi JB_KUNCI = dex_baru(
     "Ljava/util/concurrent/locks/ReentrantLock;", [])
 
+// Semaphore satu izin untuk tugas HTTP: kunci internet
+// boleh dilepas utas penunggu sesudah batas tunggu lewat,
+// yang tidak boleh pada kunci rekursif milik satu utas.
+isi JB_KUNCI_INTERNET = dex_baru(
+    "Ljava/util/concurrent/Semaphore;", ["I"], 1)
+isi JB_HTTP_URL = ""
+isi JB_HTTP_METODE = "GET"
+isi JB_HTTP_BADAN = ""
+isi JB_HTTP_KEPALA = ""
+isi JB_HTTP_HASIL = ""
+isi JB_HTTP_UTAS_TUNGGU = kosong
+
+// Kolom cari asli (EditText) dan pendengar-pendengarnya.
+isi JB_KOLOM = kosong
+isi JB_PENDENGAR_KOLOM = kosong
+isi JB_PENDENGAR_SUARA = kosong
+
 isi JB_KONTEKS = kosong
 isi JB_AKTIVITAS = kosong
 isi JB_PAKET = ""

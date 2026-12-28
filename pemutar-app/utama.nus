@@ -1,19 +1,39 @@
 // Mulai aplikasi dan navigasi kembali.
 fungsi utama() {
     siapkan_pemutar()
-    pesan = "Pilih lagu nada uji, atau Favorit, " +
-        "Terakhir Didengar, Putar Acak. Ini nada uji " +
-        "buatan sendiri, bukan lagu Bos."
-    cetak(pesan)
-    untuk lagu dalam lagu_uji {
-        cetak(lagu[0], lagu[1])
+    layar = "beranda"
+    layar_daftar_terakhir = "beranda"
+    jika panjang(daftar_tampil) == 0 {
+        pesan = "PlaUjiPemutar, pemutar YouTube. " +
+            "Ketuk Cari Lagu, ketik judul lagu, " +
+            "lalu ketuk Cari."
+    } kalau tidak {
+        pesan = "PlaUjiPemutar, pemutar YouTube. " +
+            "Beranda, Cari Lagu, Favorit, " +
+            "Terakhir Didengar."
     }
+    cetak(pesan)
 }
 
 fungsi kembali_layar() {
-    jika layar != "daftar" {
-        layar = "daftar"
-        pesan = "Daftar lagu nada uji"
+    jika layar == "putar" {
+        jika layar_daftar_terakhir == "hasil" {
+            layar = "hasil"
+            pesan = "Hasil pencarian " +
+                kata_cari_terakhir
+        } kalau tidak jika layar_daftar_terakhir ==
+                "favorit" {
+            buka_favorit()
+        } kalau tidak jika layar_daftar_terakhir ==
+                "terakhir" {
+            buka_terakhir()
+        } kalau tidak {
+            buka_beranda()
+        }
+        kembali 1
+    }
+    jika layar != "beranda" {
+        buka_beranda()
         kembali 1
     }
     kembali 0

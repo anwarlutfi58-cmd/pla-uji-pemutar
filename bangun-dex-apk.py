@@ -9,10 +9,10 @@ dikompilasi penyusun Nusantara sendiri lalu dijalankan di
 VM C desktop sebagai alat bangun; APK-nya sendiri tidak
 memuat pustaka asli. Keluaran bawaan
 dist/classes-ujipemutar.dex, lalu dikemas dengan:
-  python3 bangun-pengemas-nusantara.py 1 0.1-uji \\
+  python3 bangun-pengemas-nusantara.py 2 0.2-uji \\
       --tanpa-pustaka-asli \\
       --dex dist/classes-ujipemutar.dex \\
-      --keluaran PlaUjiPemutar-uji-v0.1.apk
+      --keluaran PlaUjiPemutar-uji-v0.2.apk
 """
 import hashlib
 import os
@@ -75,8 +75,9 @@ def main():
                      "vm", "opcode", "opcode-lanjut"):
             baris.append("unit Program %s -" % os.path.join(
                 AKAR, "runtime-nusantara", nama + ".nus"))
-        baris.append("unit Program %s -" % os.path.join(
-            AKAR, "mesin-pemutar", "pintu.nus"))
+        for nama in ("youtube", "kerja", "pintu"):
+            baris.append("unit Program %s -" % os.path.join(
+                AKAR, "mesin-pemutar", nama + ".nus"))
         baris.append("unit Program %s -" % os.path.join(
             AKAR, "jembatan-dex", "jembatan.nus"))
         baris.append("kelas_android")

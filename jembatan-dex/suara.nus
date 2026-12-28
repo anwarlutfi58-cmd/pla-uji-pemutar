@@ -1,15 +1,19 @@
-// Jembatan suara PlaUjiPemutar: nada uji sungguhan lewat
-// ToneGenerator Android (aliran musik), tanpa izin apa pun
-// dan tanpa unduhan. Posisi dihitung dari jam monoton,
-// jadi Putar/Jeda dan posisi terbaca jujur. Saat nada
-// selesai, gambar ulang dijadwalkan supaya program tamu
-// lanjut ke lagu berikutnya sesuai mode ulang.
+// Jembatan suara PlaUjiPemutar: aliran audio YouTube
+// sungguhan lewat MediaPlayer Android. Nada uji
+// ToneGenerator dibuang seluruhnya atas perintah Bos:
+// isi pemutar lama adalah YouTube dan tidak berubah.
+// Di sini hanya panggilan mentah: putar URL, lanjut,
+// jeda, berhenti, posisi, durasi, siap, selesai, galat.
+// Keputusan lagu berikutnya ada di program tamu dan
+// pustaka pemutar. Izin hanya INTERNET dari manifest.
 
 isi JB_SUARA_ALAT = kosong
-isi JB_SUARA_MULAI_MS = 0
-isi JB_SUARA_POSISI_MS = 0
-isi JB_SUARA_DURASI_MS = 0
-isi JB_SUARA_JALAN = salah
+isi JB_SUARA_SIAP = salah
+isi JB_SUARA_MAUKAN = salah
+isi JB_SUARA_SELESAI = salah
+isi JB_SUARA_GALAT = salah
+isi JB_SUARA_POSISI_AWAL_MS = 0
+isi JB_SUARA_URL = ""
 
 fungsi mentah_sekarang_ms() {
     isi hasil = 0
@@ -22,123 +26,269 @@ fungsi mentah_sekarang_ms() {
     kembali hasil
 }
 
-fungsi jb_suara_posisi_ms() {
-    isi posisi = JB_SUARA_POSISI_MS
-    jika JB_SUARA_JALAN {
-        posisi = posisi +
-            (mentah_sekarang_ms() - JB_SUARA_MULAI_MS)
+fungsi jb_suara_buat() {
+    jika JB_SUARA_ALAT != kosong {
+        kembali JB_SUARA_ALAT
     }
-    jika posisi < 0 { posisi = 0 }
-    jika JB_SUARA_DURASI_MS > 0 dan
-            posisi > JB_SUARA_DURASI_MS {
-        posisi = JB_SUARA_DURASI_MS
+    coba {
+        JB_SUARA_ALAT = dex_baru(
+            "Landroid/media/MediaPlayer;", [])
+        // 3 = STREAM_MUSIC.
+        dex_panggil(JB_SUARA_ALAT,
+            "Landroid/media/MediaPlayer;",
+            "setAudioStreamType", "V", ["I"], 3)
+        JB_PENDENGAR_SUARA = jb_buat_objek("PendengarSuara")
+        jika JB_PENDENGAR_SUARA != kosong {
+            dex_panggil(JB_SUARA_ALAT,
+                "Landroid/media/MediaPlayer;",
+                "setOnPreparedListener", "V",
+                ["Landroid/media/MediaPlayer$OnPreparedListener;"],
+                JB_PENDENGAR_SUARA)
+            dex_panggil(JB_SUARA_ALAT,
+                "Landroid/media/MediaPlayer;",
+                "setOnCompletionListener", "V",
+                ["Landroid/media/MediaPlayer$OnCompletionListener;"],
+                JB_PENDENGAR_SUARA)
+            dex_panggil(JB_SUARA_ALAT,
+                "Landroid/media/MediaPlayer;",
+                "setOnErrorListener", "V",
+                ["Landroid/media/MediaPlayer$OnErrorListener;"],
+                JB_PENDENGAR_SUARA)
+        }
+    } tangkap galat {
+        JB_SUARA_ALAT = kosong
     }
-    kembali posisi
+    kembali JB_SUARA_ALAT
 }
 
-// Putar nada jenis tertentu (DTMF 1 sampai 9) selama sisa
-// durasi dari posisi. Kembali 1 bila suara benar jalan.
-fungsi mentah_suara_putar(nada, durasi_detik, posisi_detik) {
-    isi durasi_ms = jb_int(durasi_detik * 1000)
+// Putar aliran dari URL pada posisi detik tertentu.
+// Persiapan asinkron: kembali 1 bila permintaan diterima,
+// suara mulai saat jb_suara_siap_jalan dipanggil Android.
+// Galat persiapan ditandai JB_SUARA_GALAT dan layar
+// digambar ulang supaya program tamu memberi tahu Bos.
+fungsi mentah_suara_putar_url(url, posisi_detik) {
+    isi alat = jb_suara_buat()
+    jika alat == kosong atau panjang(url) == 0 {
+        kembali 0
+    }
     isi posisi_ms = jb_int(posisi_detik * 1000)
     jika posisi_ms < 0 { posisi_ms = 0 }
-    jika durasi_ms > 0 dan posisi_ms >= durasi_ms {
-        posisi_ms = 0
-    }
-    isi sisa_ms = durasi_ms - posisi_ms
-    jika sisa_ms <= 0 { sisa_ms = 1000 }
     isi ok = 0
     coba {
-        jika JB_SUARA_ALAT == kosong {
-            // 3 = STREAM_MUSIC, volume 70 dari 100.
-            JB_SUARA_ALAT = dex_baru(
-                "Landroid/media/ToneGenerator;",
-                ["I", "I"], 3, 70)
-        }
-        dex_panggil(JB_SUARA_ALAT,
-            "Landroid/media/ToneGenerator;", "stopTone",
-            "V", [])
-        isi jalan = dex_panggil(JB_SUARA_ALAT,
-            "Landroid/media/ToneGenerator;", "startTone",
-            "Z", ["I", "I"], jb_int(nada), sisa_ms)
-        jika jalan { ok = 1 }
+        dex_panggil(alat, "Landroid/media/MediaPlayer;",
+            "reset", "V", [])
+        JB_SUARA_SIAP = salah
+        JB_SUARA_MAUKAN = benar
+        JB_SUARA_SELESAI = salah
+        JB_SUARA_GALAT = salah
+        JB_SUARA_POSISI_AWAL_MS = posisi_ms
+        JB_SUARA_URL = url
+        isi konteks = jb_konteks()
+        isi uri = dex_statis("Landroid/net/Uri;", "parse",
+            "Landroid/net/Uri;", ["Ljava/lang/String;"],
+            dex_teks_java(url))
+        isi kepala = dex_baru("Ljava/util/HashMap;", [])
+        dex_panggil(kepala, "Ljava/util/HashMap;", "put",
+            "Ljava/lang/Object;",
+            ["Ljava/lang/Object;", "Ljava/lang/Object;"],
+            dex_teks_java("User-Agent"),
+            dex_teks_java(
+                "com.google.android.youtube/19.02.35 (Linux; U; Android 11) gzip"))
+        dex_panggil(alat, "Landroid/media/MediaPlayer;",
+            "setDataSource", "V",
+            ["Landroid/content/Context;",
+                "Landroid/net/Uri;", "Ljava/util/Map;"],
+            konteks, uri, kepala)
+        dex_panggil(alat, "Landroid/media/MediaPlayer;",
+            "prepareAsync", "V", [])
+        ok = 1
     } tangkap galat {
         ok = 0
-    }
-    JB_SUARA_DURASI_MS = durasi_ms
-    JB_SUARA_POSISI_MS = posisi_ms
-    JB_SUARA_MULAI_MS = mentah_sekarang_ms()
-    JB_SUARA_JALAN = ok == 1
-    // Gambar ulang sesudah nada habis: program tamu yang
-    // memutuskan lanjut, ulang, atau berhenti.
-    jika ok == 1 dan JB_AKAR != kosong dan
-            JB_PENDENGAR_GAMBAR != kosong {
-        coba {
-            dex_panggil(JB_AKAR, "Landroid/view/View;",
-                "postDelayed", "Z",
-                ["Ljava/lang/Runnable;", "J"],
-                JB_PENDENGAR_GAMBAR, sisa_ms + 300)
-        } tangkap galat {
-            ok = ok
-        }
+        JB_SUARA_MAUKAN = salah
+        JB_SUARA_GALAT = benar
     }
     kembali ok
 }
 
-// Jeda: suara berhenti, posisi diingat. Kembali posisi
-// dalam detik.
-fungsi mentah_suara_jeda() {
-    JB_SUARA_POSISI_MS = jb_suara_posisi_ms()
-    JB_SUARA_JALAN = salah
+// Lanjut dari jeda tanpa mengambil aliran lagi.
+fungsi mentah_suara_lanjut() {
+    jika JB_SUARA_ALAT == kosong atau bukan JB_SUARA_SIAP {
+        kembali 0
+    }
+    isi ok = 0
     coba {
-        jika JB_SUARA_ALAT != kosong {
-            dex_panggil(JB_SUARA_ALAT,
-                "Landroid/media/ToneGenerator;",
-                "stopTone", "V", [])
+        dex_panggil(JB_SUARA_ALAT,
+            "Landroid/media/MediaPlayer;", "start", "V", [])
+        JB_SUARA_MAUKAN = benar
+        JB_SUARA_SELESAI = salah
+        ok = 1
+    } tangkap galat {
+        ok = 0
+    }
+    kembali ok
+}
+
+// Jeda: kembali posisi detik sekarang.
+fungsi mentah_suara_jeda() {
+    isi posisi = mentah_suara_posisi()
+    JB_SUARA_MAUKAN = salah
+    coba {
+        jika JB_SUARA_ALAT != kosong dan JB_SUARA_SIAP {
+            isi jalan = dex_panggil(JB_SUARA_ALAT,
+                "Landroid/media/MediaPlayer;", "isPlaying",
+                "Z", [])
+            jika jalan {
+                dex_panggil(JB_SUARA_ALAT,
+                    "Landroid/media/MediaPlayer;", "pause",
+                    "V", [])
+            }
         }
     } tangkap galat {
-        JB_SUARA_JALAN = salah
+        posisi = posisi
     }
-    kembali JB_SUARA_POSISI_MS / 1000
+    kembali posisi
 }
 
 fungsi mentah_suara_berhenti() {
-    JB_SUARA_POSISI_MS = 0
-    JB_SUARA_JALAN = salah
+    JB_SUARA_MAUKAN = salah
+    JB_SUARA_SIAP = salah
+    JB_SUARA_SELESAI = salah
+    JB_SUARA_URL = ""
     coba {
         jika JB_SUARA_ALAT != kosong {
             dex_panggil(JB_SUARA_ALAT,
-                "Landroid/media/ToneGenerator;",
-                "stopTone", "V", [])
+                "Landroid/media/MediaPlayer;", "reset",
+                "V", [])
         }
     } tangkap galat {
-        JB_SUARA_JALAN = salah
+        JB_SUARA_SIAP = salah
     }
     kembali 1
 }
 
 // Posisi sekarang dalam detik.
 fungsi mentah_suara_posisi() {
-    kembali jb_suara_posisi_ms() / 1000
+    jika JB_SUARA_ALAT == kosong atau bukan JB_SUARA_SIAP {
+        kembali JB_SUARA_POSISI_AWAL_MS / 1000
+    }
+    isi hasil = 0
+    coba {
+        hasil = dex_panggil(JB_SUARA_ALAT,
+            "Landroid/media/MediaPlayer;",
+            "getCurrentPosition", "I", []) / 1000
+    } tangkap galat {
+        hasil = JB_SUARA_POSISI_AWAL_MS / 1000
+    }
+    kembali hasil
 }
 
-// 1 bila nada masih bunyi.
-fungsi mentah_suara_sedang() {
-    jika bukan JB_SUARA_JALAN { kembali 0 }
-    jika JB_SUARA_DURASI_MS > 0 dan
-            jb_suara_posisi_ms() >= JB_SUARA_DURASI_MS {
+// Durasi aliran dalam detik; 0 belum diketahui.
+fungsi mentah_suara_durasi() {
+    jika JB_SUARA_ALAT == kosong atau bukan JB_SUARA_SIAP {
         kembali 0
     }
-    kembali 1
+    isi hasil = 0
+    coba {
+        isi ms = dex_panggil(JB_SUARA_ALAT,
+            "Landroid/media/MediaPlayer;", "getDuration",
+            "I", [])
+        jika ms > 0 { hasil = ms / 1000 }
+    } tangkap galat {
+        hasil = 0
+    }
+    kembali hasil
+}
+
+// 1 bila suara benar sedang bunyi.
+fungsi mentah_suara_sedang() {
+    jika JB_SUARA_ALAT == kosong atau bukan JB_SUARA_SIAP {
+        kembali 0
+    }
+    isi hasil = 0
+    coba {
+        jika dex_panggil(JB_SUARA_ALAT,
+                "Landroid/media/MediaPlayer;", "isPlaying",
+                "Z", []) {
+            hasil = 1
+        }
+    } tangkap galat {
+        hasil = 0
+    }
+    kembali hasil
+}
+
+// 1 bila aliran sudah siap (selesai persiapan).
+fungsi mentah_suara_siap() {
+    jika JB_SUARA_SIAP { kembali 1 }
+    kembali 0
+}
+
+// 1 sekali sesudah lagu selesai sendiri; membaca
+// mengosongkan tandanya supaya lanjut otomatis sekali.
+fungsi mentah_suara_selesai() {
+    jika JB_SUARA_SELESAI {
+        JB_SUARA_SELESAI = salah
+        kembali 1
+    }
+    kembali 0
+}
+
+// 1 sekali sesudah galat aliran; membaca mengosongkan.
+fungsi mentah_suara_galat() {
+    jika JB_SUARA_GALAT {
+        JB_SUARA_GALAT = salah
+        kembali 1
+    }
+    kembali 0
+}
+
+// --- Panggilan balik MediaPlayer (kelas PendengarSuara) ---
+
+fungsi jb_suara_siap_jalan(alat) {
+    jb_kunci()
+    JB_SUARA_SIAP = benar
+    coba {
+        jika JB_SUARA_POSISI_AWAL_MS > 0 {
+            dex_panggil(JB_SUARA_ALAT,
+                "Landroid/media/MediaPlayer;", "seekTo",
+                "V", ["I"], JB_SUARA_POSISI_AWAL_MS)
+        }
+        jika JB_SUARA_MAUKAN {
+            dex_panggil(JB_SUARA_ALAT,
+                "Landroid/media/MediaPlayer;", "start",
+                "V", [])
+        }
+    } tangkap galat {
+        JB_SUARA_GALAT = benar
+    }
+    jb_lepas_kunci()
+    mentah_gambar_ulang()
+    kembali kosong
+}
+
+fungsi jb_suara_selesai_jalan(alat) {
+    jb_kunci()
+    JB_SUARA_SELESAI = benar
+    JB_SUARA_MAUKAN = salah
+    jb_lepas_kunci()
+    mentah_gambar_ulang()
+    kembali kosong
+}
+
+fungsi jb_suara_galat_jalan(alat, apa, tambahan) {
+    jb_kunci()
+    JB_SUARA_GALAT = benar
+    JB_SUARA_MAUKAN = salah
+    jb_lepas_kunci()
+    mentah_gambar_ulang()
+    kembali benar
 }
 
 // Pintu kelas Android sisa toko yang tidak dipakai
-// pemutar: penerima dan runnable unduhan/internet tidak
+// pemutar: penerima dan runnable unduhan tidak
 // didaftarkan di manifest pemutar, fungsi ini hanya
 // menjaga rujukan kelas Android tetap sah.
 fungsi jb_penerima(konteks, intent) { kembali kosong }
 fungsi jb_unduhan_jalan() { kembali kosong }
 fungsi jb_periksa_jalan() { kembali kosong }
-fungsi jb_internet_jalan() { kembali kosong }
-fungsi jb_internet_lepas_jalan() { kembali kosong }
 fungsi jb_unduh_buka_jalan() { kembali kosong }

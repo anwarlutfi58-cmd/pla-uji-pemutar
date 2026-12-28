@@ -11,7 +11,7 @@
 // Mode tanpa pustaka asli: ketiga jalur .so diisi "-"
 // (x86_64 boleh juga kosong); APK tanpa entri lib/.../*.so
 // dan manifest tanpa extractNativeLibs/useEmbeddedDex,
-// komponen dan 7 izin pemutar tetap sama. Sebagian .so saja
+// komponen dan izin INTERNET pemutar tetap sama. Sebagian .so saja
 // (mis. arm64 ada, armv7 "-") ditolak agar tidak setengah.
 // Berkas .nbc/.nus boleh "-" bila program sudah di dalam
 // DEX; bila diisi, assets/program.nbc/.nus seperti biasa.

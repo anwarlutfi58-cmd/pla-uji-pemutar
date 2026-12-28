@@ -1,0 +1,240 @@
+// Jembatan internet mentah PlaUjiPemutar: satu panggilan
+// HTTP GET atau POST dengan kepala, badan jawaban teks
+// paling banyak 4 MiB (jawaban cari YouTube bisa ratusan
+// KiB), batas sambung 10 detik, batas baca 25 detik,
+// tunggu total 45 detik. Pekerjaan jaringan di utas
+// pekerja sendiri; pemanggil menunggu terbatas dengan
+// kunci utama dilepas, sama pola internet PlaUjiToko.
+// Keputusan YouTube ada di mesin-pemutar, di sini hanya
+// angkutan mentah. Izin manifest hanya INTERNET.
+
+fungsi jb_url_sah(url) {
+    kembali mulai_dengan(url, "http://") atau
+        mulai_dengan(url, "https://")
+}
+
+// Baca aliran menjadi teks byte-presisi paling banyak
+// 4 MiB. Potongan kosong beruntun lebih 100 berhenti.
+fungsi jb_baca_aliran_teks(aliran) {
+    isi hasil = ""
+    isi penyangga = dex_larik_baru("[B", 16384)
+    isi kosong_berturut = 0
+    isi jalan = benar
+    selama jalan {
+        isi n = 0 - 1
+        coba {
+            n = dex_panggil(aliran, "Ljava/io/InputStream;",
+                "read", "I", ["[B"], penyangga)
+        } tangkap galat {
+            n = 0 - 1
+        }
+        jika n < 0 {
+            jalan = salah
+        } kalau tidak jika n == 0 {
+            kosong_berturut = kosong_berturut + 1
+            jika kosong_berturut > 100 { jalan = salah }
+        } kalau tidak {
+            kosong_berturut = 0
+            jika panjang(hasil) + n > 4194304 {
+                jalan = salah
+            } kalau tidak {
+                isi potong = dex_statis("Ljava/util/Arrays;",
+                    "copyOf", "[B", ["[B", "I"], penyangga, n)
+                hasil = hasil + jb_byte_ke_teks(potong)
+            }
+        }
+    }
+    kembali hasil
+}
+
+fungsi jb_http_kerja() {
+    JB_HTTP_HASIL = ""
+    isi sambungan = kosong
+    isi aliran = kosong
+    coba {
+        isi url_obj = dex_baru("Ljava/net/URL;",
+            ["Ljava/lang/String;"],
+            dex_teks_java(JB_HTTP_URL))
+        sambungan = dex_panggil(url_obj, "Ljava/net/URL;",
+            "openConnection", "Ljava/net/URLConnection;", [])
+        dex_panggil(sambungan, "Ljava/net/URLConnection;",
+            "setConnectTimeout", "V", ["I"], 10000)
+        dex_panggil(sambungan, "Ljava/net/URLConnection;",
+            "setReadTimeout", "V", ["I"], 25000)
+        dex_panggil(sambungan,
+            "Ljava/net/HttpURLConnection;",
+            "setInstanceFollowRedirects", "V", ["Z"], benar)
+        dex_panggil(sambungan,
+            "Ljava/net/HttpURLConnection;",
+            "setRequestMethod", "V", ["Ljava/lang/String;"],
+            dex_teks_java(JB_HTTP_METODE))
+        // Kepala: satu baris "Nama: nilai" per kepala.
+        untuk baris dalam pisah_teks(JB_HTTP_KEPALA, "\n") {
+            isi bersih = rapikan_teks(baris)
+            jika panjang(bersih) > 0 dan
+                    mengandung(bersih, ":") {
+                isi bagian = pisah_teks(bersih, ":")
+                isi nama_kepala = rapikan_teks(bagian[0])
+                isi nilai_kepala = ""
+                isi i = 1
+                selama i < panjang(bagian) {
+                    jika i > 1 {
+                        nilai_kepala = nilai_kepala + ":"
+                    }
+                    nilai_kepala = nilai_kepala + bagian[i]
+                    i = i + 1
+                }
+                dex_panggil(sambungan,
+                    "Ljava/net/URLConnection;",
+                    "setRequestProperty", "V",
+                    ["Ljava/lang/String;",
+                        "Ljava/lang/String;"],
+                    dex_teks_java(nama_kepala),
+                    dex_teks_java(rapikan_teks(nilai_kepala)))
+            }
+        }
+        jika JB_HTTP_METODE == "POST" {
+            dex_panggil(sambungan,
+                "Ljava/net/URLConnection;", "setDoOutput",
+                "V", ["Z"], benar)
+            isi keluar = dex_panggil(sambungan,
+                "Ljava/net/URLConnection;",
+                "getOutputStream", "Ljava/io/OutputStream;",
+                [])
+            dex_panggil(keluar, "Ljava/io/OutputStream;",
+                "write", "V", ["[B"],
+                jb_teks_ke_byte(JB_HTTP_BADAN))
+            dex_panggil(keluar, "Ljava/io/OutputStream;",
+                "flush", "V", [])
+            dex_panggil(keluar, "Ljava/io/OutputStream;",
+                "close", "V", [])
+        }
+        isi kode = dex_panggil(sambungan,
+            "Ljava/net/HttpURLConnection;",
+            "getResponseCode", "I", [])
+        jika kode >= 400 {
+            coba {
+                aliran = dex_panggil(sambungan,
+                    "Ljava/net/HttpURLConnection;",
+                    "getErrorStream", "Ljava/io/InputStream;",
+                    [])
+            } tangkap galat {
+                aliran = kosong
+            }
+        }
+        jika aliran == kosong dan kode < 400 {
+            aliran = dex_panggil(sambungan,
+                "Ljava/net/URLConnection;", "getInputStream",
+                "Ljava/io/InputStream;", [])
+        }
+        jika aliran != kosong {
+            JB_HTTP_HASIL = jb_baca_aliran_teks(aliran)
+        }
+    } tangkap galat {
+        JB_HTTP_HASIL = ""
+    }
+    coba {
+        jika aliran != kosong {
+            dex_panggil(aliran, "Ljava/io/InputStream;",
+                "close", "V", [])
+        }
+        jika sambungan != kosong {
+            dex_panggil(sambungan,
+                "Ljava/net/HttpURLConnection;", "disconnect",
+                "V", [])
+        }
+    } tangkap galat {
+        sambungan = sambungan
+    }
+    kembali kosong
+}
+
+fungsi jb_internet_jalan() {
+    jb_http_kerja()
+    kembali kosong
+}
+
+// Utas penunggu tugas HTTP yang lewat batas: tunggu utas
+// pekerja selesai lalu lepas kunci internet yang masih
+// dipegang atas nama pemanggil pertama.
+fungsi jb_internet_lepas_jalan() {
+    isi utas = JB_HTTP_UTAS_TUNGGU
+    JB_HTTP_UTAS_TUNGGU = kosong
+    coba {
+        jika utas != kosong {
+            dex_panggil(utas, "Ljava/lang/Thread;", "join",
+                "V", [])
+        }
+    } tangkap galat {
+        utas = utas
+    }
+    dex_panggil(JB_KUNCI_INTERNET,
+        "Ljava/util/concurrent/Semaphore;", "release",
+        "V", [])
+    kembali kosong
+}
+
+// HTTP mentah: url, metode GET/POST, badan teks, kepala
+// baris "Nama: nilai". Kembali badan jawaban, "" gagal.
+fungsi mentah_http(url, metode, badan, kepala) {
+    jika bukan jb_url_sah(url) atau panjang(url) > 4095 {
+        kembali ""
+    }
+    isi pegangan = jb_kunci_lepas_sementara()
+    coba {
+        dex_panggil(JB_KUNCI_INTERNET,
+            "Ljava/util/concurrent/Semaphore;", "acquire",
+            "V", [])
+    } tangkap galat {
+        jb_kunci_pasang_lagi(pegangan)
+        kembali ""
+    }
+    JB_HTTP_URL = url
+    JB_HTTP_METODE = metode
+    JB_HTTP_BADAN = badan
+    JB_HTTP_KEPALA = kepala
+    JB_HTTP_HASIL = ""
+    isi pendengar = jb_buat_objek("PendengarInternet")
+    isi utas = kosong
+    jika pendengar != kosong {
+        utas = jb_utas_baru(pendengar, "internet-pemutar")
+    }
+    jika utas == kosong {
+        // Cadangan jalan di utas pemanggil; pemanggil kerja
+        // latar bukan utas UI, jadi jaringan tetap jalan.
+        jb_http_kerja()
+    } kalau tidak {
+        isi selesai = salah
+        coba {
+            dex_panggil(utas, "Ljava/lang/Thread;", "join",
+                "V", ["J"], 45000)
+            selesai = bukan dex_panggil(utas,
+                "Ljava/lang/Thread;", "isAlive", "Z", [])
+        } tangkap galat {
+            selesai = salah
+        }
+        jika bukan selesai {
+            JB_HTTP_UTAS_TUNGGU = utas
+            isi penunggu = jb_buat_objek(
+                "PendengarLepasInternet")
+            isi utas_penunggu = kosong
+            jika penunggu != kosong {
+                utas_penunggu = jb_utas_baru(penunggu,
+                    "internet-tunggu")
+            }
+            jika utas_penunggu == kosong {
+                dex_panggil(JB_KUNCI_INTERNET,
+                    "Ljava/util/concurrent/Semaphore;",
+                    "release", "V", [])
+            }
+            jb_kunci_pasang_lagi(pegangan)
+            kembali ""
+        }
+    }
+    isi hasil = JB_HTTP_HASIL
+    dex_panggil(JB_KUNCI_INTERNET,
+        "Ljava/util/concurrent/Semaphore;", "release",
+        "V", [])
+    jb_kunci_pasang_lagi(pegangan)
+    kembali hasil
+}

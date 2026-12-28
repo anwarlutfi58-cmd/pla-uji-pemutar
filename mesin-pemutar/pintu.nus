@@ -1,6 +1,7 @@
 // Pintu host PlaUjiPemutar: program tamu memanggil layar,
-// gambar, label TalkBack, folder, dan suara; diteruskan ke
-// jembatan mentah Android. Tanpa isi toko.
+// gambar, label TalkBack, folder, kolom cari, kerja latar
+// YouTube, dan suara; diteruskan ke mesin Nusantara dan
+// jembatan mentah Android. Tanpa isi toko, tanpa nada uji.
 
 fungsi panggil_mesin(nama, args) {
     jika nama == "layar_lebar" {
@@ -54,6 +55,10 @@ fungsi panggil_mesin(nama, args) {
                             arg_teks(args, 4))
         kembali nilai_kosong()
     }
+    jika nama == "umumkan" {
+        mentah_umumkan(arg_teks(args, 0))
+        kembali nilai_kosong()
+    }
     jika nama == "catat_status" {
         mentah_catat_status(arg_teks(args, 0))
         kembali nilai_kosong()
@@ -61,10 +66,49 @@ fungsi panggil_mesin(nama, args) {
     jika nama == "folder_aplikasi" {
         kembali nilai_teks(mentah_folder_aplikasi())
     }
-    jika nama == "suara_putar" {
-        kembali nilai_angka(mentah_suara_putar(
-            arg_angka(args, 0), arg_angka(args, 1),
-            arg_angka(args, 2)))
+    // Kolom cari asli Android (EditText) untuk mengetik
+    // kata pencarian dengan papan ketik dan TalkBack.
+    jika nama == "kolom_tampil" {
+        mentah_kolom_tampil(arg_angka(args, 0),
+                            arg_angka(args, 1),
+                            arg_angka(args, 2),
+                            arg_angka(args, 3),
+                            arg_teks(args, 4))
+        kembali nilai_kosong()
+    }
+    jika nama == "kolom_sembunyi" {
+        mentah_kolom_sembunyi()
+        kembali nilai_kosong()
+    }
+    jika nama == "kolom_teks" {
+        kembali nilai_teks(mentah_kolom_teks())
+    }
+    jika nama == "kolom_atur_teks" {
+        mentah_kolom_atur_teks(arg_teks(args, 0))
+        kembali nilai_kosong()
+    }
+    jika nama == "kolom_fokus" {
+        mentah_kolom_fokus()
+        kembali nilai_kosong()
+    }
+    // Kerja latar YouTube di mesin Nusantara.
+    jika nama == "kerja_mulai" {
+        kembali nilai_angka(mesin_kerja_mulai(
+            arg_teks(args, 0), arg_teks(args, 1)))
+    }
+    jika nama == "kerja_status" {
+        kembali nilai_teks(mesin_kerja_status())
+    }
+    jika nama == "kerja_ambil" {
+        kembali nilai_teks(mesin_kerja_ambil())
+    }
+    // Suara aliran YouTube lewat MediaPlayer jembatan.
+    jika nama == "suara_putar_url" {
+        kembali nilai_angka(mentah_suara_putar_url(
+            arg_teks(args, 0), arg_angka(args, 1)))
+    }
+    jika nama == "suara_lanjut" {
+        kembali nilai_angka(mentah_suara_lanjut())
     }
     jika nama == "suara_jeda" {
         kembali nilai_angka(mentah_suara_jeda())
@@ -75,8 +119,20 @@ fungsi panggil_mesin(nama, args) {
     jika nama == "suara_posisi" {
         kembali nilai_angka(mentah_suara_posisi())
     }
+    jika nama == "suara_durasi" {
+        kembali nilai_angka(mentah_suara_durasi())
+    }
     jika nama == "suara_sedang" {
         kembali nilai_angka(mentah_suara_sedang())
+    }
+    jika nama == "suara_siap" {
+        kembali nilai_angka(mentah_suara_siap())
+    }
+    jika nama == "suara_selesai" {
+        kembali nilai_angka(mentah_suara_selesai())
+    }
+    jika nama == "suara_galat" {
+        kembali nilai_angka(mentah_suara_galat())
     }
     kembali nilai_angka(0)
 }
