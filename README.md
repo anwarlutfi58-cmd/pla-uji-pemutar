@@ -5,10 +5,14 @@ PLA Player resmi dan tidak masuk katalog PLA Store.
 
 Perintah Bos 29 Desember 2026: nada uji dibuang, isi
 pemutar lama adalah YouTube dan jangan berubah. Maka
-uji-v0.4 ini pemutar YouTube sungguhan Bahasa Nusantara
-dengan tampilan mengikuti PLA Player lama persis menu
-dan urutannya (Bos 29 Des 2026: tampilan uji-v0.2
-berbeda jauh): Beranda PLA Player, Cari lagu di
+uji-v0.5 ini pemutar YouTube sungguhan Bahasa Nusantara
+dengan tampilan mengikuti PLA Player asli persis semua
+layar (Bos 29 Des 2026 mengirim tangkapan layar:
+uji-v0.4 huruf piksel tombol besar bertumpuk tidak
+mirip aslinya): huruf biasa Android, latar hitam,
+baris polos, Pengaturan sakelar di kanan dan pilihan
+bulat yang benar-benar memilih, navigasi bawah penuh
+tidak kepotong, Beranda PLA Player, Cari lagu di
 YouTube, Pilihan Mood dan Kategori, daftar lagu
 Sukai/titik tiga, mini player tepat di atas navigasi bawah yang
 menempel di bawah layar
@@ -67,11 +71,11 @@ ketuk Cari lagu di YouTube, ketik judul, ketuk Cari,
 ketuk lagu, lalu coba Lagu sebelumnya, Putar/Jeda,
 Lagu berikutnya, Ulang, Mode lanjut.
 
-Uji komputer: `uji-logika-pemutar.nus` 57 pemeriksaan
+Uji komputer: `uji-logika-pemutar.nus` 70 pemeriksaan
 SEMUA LULUS dengan jaringan tiruan bentuk jawaban
 YouTube. `uji-jaringan-youtube.py` membuktikan cari dan
 aliran dari jaringan sungguhan dan pengurai Nusantara
 terhadap jawaban aslinya, tanpa mencetak kunci atau URL
 aliran. DEX diperiksa `uji-dex-program/verifikasi-dex.py`
 wajib 0 kesalahan. Build GitHub Actions dari sumber,
-artefak PlaUjiPemutar, prerelease uji-v0.4.
+artefak PlaUjiPemutar, prerelease uji-v0.5.

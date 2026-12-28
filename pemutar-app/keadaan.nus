@@ -54,6 +54,7 @@ isi atur_kualitas = "Menengah"
 isi atur_folder = "Folder Unduhan"
 isi atur_warna = "Merah"
 isi atur_ukuran_teks = "Sedang"
+isi halaman_atur = 0
 
 fungsi jalur_simpan(nama) {
     isi folder = folder_aplikasi()

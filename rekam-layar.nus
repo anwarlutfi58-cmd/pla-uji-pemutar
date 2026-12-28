@@ -1,0 +1,245 @@
+// Uji logika PlaUjiPemutar di komputer: jembatan tiruan
+// mencatat kolom, suara, dan pengumuman; jaringan tiruan
+// menjawab bentuk jawaban YouTube sungguhan (cari musik
+// InnerTube, player ANDROID gagal lalu WEB berhasil)
+// supaya mesin YouTube Nusantara ikut teruji. Skenario
+// Bos: Beranda, Cari Lagu, ketik, Cari, ketuk hasil,
+// Jeda, Putar, Berikutnya, Sebelumnya, Favorit, Acak,
+// Ulang, selesai lanjut otomatis, Favorit, Beranda.
+masukkan "pustaka/berkas.nus"
+masukkan "pustaka/waktu.nus"
+masukkan "pustaka/menu.nus"
+masukkan "pustaka/pemutar.nus"
+masukkan "pustaka/pemutar-lengkap.nus"
+
+isi catatan_label = []
+isi catatan_umum = []
+isi kolom_isi = ""
+isi kolom_tampil_terakhir = salah
+isi suara_url = ""
+isi suara_pos = 0
+isi suara_jalan = salah
+isi suara_siap_tiruan = salah
+isi suara_selesai_tiruan = salah
+isi jumlah_periksa = 0
+isi jumlah_gagal = 0
+
+fungsi layar_lebar() { kembali 1080 }
+fungsi layar_tinggi() { kembali 2400 }
+fungsi gambar_latar(r, g, b) {
+    cetak("LATAR", teks(r), teks(g), teks(b))
+    kembali kosong
+}
+fungsi gambar_teks(x, y, ukuran, isi_teks, r, g, b) {
+    cetak("TEKS", teks(x), teks(y), teks(ukuran),
+        teks(r), teks(g), teks(b), isi_teks)
+    kembali kosong
+}
+fungsi gambar_kotak_bulat(x, y, l, t, sudut, r, g, b) {
+    cetak("BULAT", teks(x), teks(y), teks(l), teks(t),
+        teks(sudut), teks(r), teks(g), teks(b))
+    kembali kosong
+}
+fungsi gambar_teks_tebal(x, y, ukuran, isi_teks, r, g, b) {
+    cetak("TEBAL", teks(x), teks(y), teks(ukuran),
+        teks(r), teks(g), teks(b), isi_teks)
+    kembali kosong
+}
+fungsi gambar_kotak(x, y, l, t, r, g, b) {
+    cetak("KOTAK", teks(x), teks(y), teks(l), teks(t),
+        teks(r), teks(g), teks(b))
+    kembali kosong
+}
+fungsi catat_tombol(x, y, l, t, label_akses) {
+    tambah(catatan_label, label_akses)
+    kembali kosong
+}
+fungsi catat_status(teks_status) { kembali kosong }
+fungsi umumkan(teks_umum) {
+    tambah(catatan_umum, teks_umum)
+    kembali kosong
+}
+fungsi folder_aplikasi() {
+    kembali "/tmp/pla-uji-pemutar-uji"
+}
+fungsi kolom_tampil(x, y, l, t, label) {
+    kolom_tampil_terakhir = benar
+    tambah(catatan_label, label)
+    kembali kosong
+}
+fungsi kolom_sembunyi() {
+    kolom_tampil_terakhir = salah
+    kembali kosong
+}
+fungsi kolom_teks() { kembali kolom_isi }
+fungsi kolom_atur_teks(teks_baru) {
+    kolom_isi = teks_baru
+    kembali kosong
+}
+fungsi kolom_fokus() { kembali kosong }
+fungsi suara_putar_url(url, posisi) {
+    suara_url = url
+    suara_pos = posisi
+    suara_jalan = benar
+    suara_siap_tiruan = benar
+    kembali 1
+}
+fungsi suara_lanjut() {
+    suara_jalan = benar
+    kembali 1
+}
+fungsi suara_jeda() {
+    suara_jalan = salah
+    kembali suara_pos
+}
+fungsi suara_berhenti() {
+    suara_jalan = salah
+    suara_pos = 0
+    suara_siap_tiruan = salah
+    kembali 1
+}
+fungsi suara_posisi() { kembali suara_pos }
+fungsi suara_durasi() { kembali 260 }
+fungsi suara_sedang() {
+    jika suara_jalan { kembali 1 }
+    kembali 0
+}
+fungsi suara_siap() {
+    jika suara_siap_tiruan { kembali 1 }
+    kembali 0
+}
+fungsi suara_selesai() {
+    jika suara_selesai_tiruan {
+        suara_selesai_tiruan = salah
+        suara_jalan = salah
+        kembali 1
+    }
+    kembali 0
+}
+fungsi suara_galat() { kembali 0 }
+
+// Tiruan pintu kerja latar: utas langsung jalan sinkron.
+fungsi jb_buat_objek(nama) { kembali nama }
+fungsi jb_utas_baru(pendengar, nama) {
+    jb_kerja_jalan()
+    kembali "utas-tiruan"
+}
+fungsi jb_kunci() { kembali kosong }
+fungsi jb_lepas_kunci() { kembali kosong }
+fungsi mentah_umumkan(teks_umum) {
+    tambah(catatan_umum, teks_umum)
+    kembali kosong
+}
+fungsi mentah_gambar_ulang() { kembali kosong }
+
+// kode_byte tiruan untuk huruf ASCII kata pencarian.
+fungsi kode_byte(huruf) {
+    isi tabel = " !\"#$%&'()*+,-./0123456789:;<=>?@" +
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`" +
+        "abcdefghijklmnopqrstuvwxyz{|}~"
+    isi i = 0
+    selama i < panjang(tabel) {
+        jika potong_teks(tabel, i, i + 1) == huruf {
+            kembali 32 + i
+        }
+        i = i + 1
+    }
+    kembali 63
+}
+
+// Jaringan tiruan bentuk jawaban YouTube sungguhan.
+fungsi mentah_http(url, metode, badan, kepala) {
+    jika mengandung(url, "music.youtube.com") {
+        kembali "{\"contents\":{\"daftar\":[" +
+            "{\"musicResponsiveListItemRenderer\":{" +
+            "\"flexColumns\":[" +
+            "{\"musicResponsiveListItemFlexColumnRenderer\":" +
+            "{\"text\":{\"runs\":[{\"text\":\"Separuh Aku\"," +
+            "\"navigationEndpoint\":{\"watchEndpoint\":" +
+            "{\"videoId\":\"idlagu00001\"}}}]}}}," +
+            "{\"musicResponsiveListItemFlexColumnRenderer\":" +
+            "{\"text\":{\"runs\":[{\"text\":\"NOAH\"}," +
+            "{\"text\":\"4:20\"}]}}}]}}" +
+            ",{\"musicResponsiveListItemRenderer\":{" +
+            "\"flexColumns\":[" +
+            "{\"musicResponsiveListItemFlexColumnRenderer\":" +
+            "{\"text\":{\"runs\":[{\"text\":" +
+            "\"Ada Apa Denganmu\",\"navigationEndpoint\":" +
+            "{\"watchEndpoint\":{\"videoId\":" +
+            "\"idlagu00002\"}}}]}}}," +
+            "{\"musicResponsiveListItemFlexColumnRenderer\":" +
+            "{\"text\":{\"runs\":[{\"text\":\"Peterpan\"}," +
+            "{\"text\":\"4:43\"}]}}}]}}" +
+            ",{\"musicResponsiveListItemRenderer\":{" +
+            "\"flexColumns\":[" +
+            "{\"musicResponsiveListItemFlexColumnRenderer\":" +
+            "{\"text\":{\"runs\":[{\"text\":\"Lagu Ketiga\"," +
+            "\"navigationEndpoint\":{\"watchEndpoint\":" +
+            "{\"videoId\":\"idlagu00003\"}}}]}}}," +
+            "{\"musicResponsiveListItemFlexColumnRenderer\":" +
+            "{\"text\":{\"runs\":[{\"text\":\"NOAH\"}," +
+            "{\"text\":\"3:30\"}]}}}]}}" +
+            "]}}"
+    }
+    jika mengandung(url, "/player") {
+        jika mengandung(badan, "ANDROID") {
+            kembali "{\"playabilityStatus\":" +
+                "{\"status\":\"UNPLAYABLE\"}}"
+        }
+        kembali "{\"playabilityStatus\":{\"status\":\"OK\"}," +
+            "\"streamingData\":{\"adaptiveFormats\":[" +
+            "{\"mimeType\":\"audio/webm; codecs=opus\"," +
+            "\"url\":\"https://contoh.invalid/aliran.webm\"," +
+            "\"bitrate\":160000}," +
+            "{\"mimeType\":\"audio/mp4; codecs=mp4a\"," +
+            "\"url\":\"https://contoh.invalid/aliran.m4a\"," +
+            "\"bitrate\":128000}," +
+            "{\"mimeType\":\"video/mp4\"," +
+            "\"url\":\"https://contoh.invalid/video.mp4\"," +
+            "\"bitrate\":500000}]}}"
+    }
+    kembali ""
+}
+
+masukkan "mesin-pemutar/youtube.nus"
+masukkan "mesin-pemutar/kerja.nus"
+
+// Pintu kerja untuk program tamu, sama mesin_kerja_*.
+fungsi kerja_mulai(jenis, arg) {
+    kembali mesin_kerja_mulai(jenis, arg)
+}
+fungsi kerja_status() { kembali mesin_kerja_status() }
+fungsi kerja_ambil() { kembali mesin_kerja_ambil() }
+
+masukkan "pemutar-app/keadaan.nus"
+masukkan "pemutar-app/aksi.nus"
+masukkan "pemutar-app/layar.nus"
+masukkan "pemutar-app/sentuh.nus"
+
+
+fungsi utama() {
+    buat_folder("/tmp/pla-uji-pemutar-uji")
+    siapkan_pemutar()
+    isi lagu1 = ["idlagu00001", "Separuh Aku", "NOAH", 260]
+    isi lagu2 = ["idlagu00002", "Ada Apa Denganmu",
+        "Peterpan", 283]
+    catat_peta(lagu1)
+    catat_peta(lagu2)
+    daftar_tampil = [lagu1, lagu2]
+    atur_antrian([lagu1, lagu2])
+    pustaka_pemutar_putar(pemutar)
+    layar = "beranda"
+    pesan = "Siap. Cari lagu atau pilih dari daftar."
+    cetak("LAYAR beranda")
+    gambar()
+    buka_pengaturan()
+    cetak("LAYAR pengaturan")
+    gambar()
+    halaman_atur = 1
+    cetak("LAYAR pengaturan2")
+    gambar()
+    layar = "putar"
+    pesan = "Memutar, Separuh Aku"
+    cetak("LAYAR putar")
+    gambar()
+}

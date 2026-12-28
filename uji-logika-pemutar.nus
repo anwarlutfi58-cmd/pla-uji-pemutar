@@ -33,6 +33,12 @@ fungsi gambar_teks(x, y, ukuran, isi_teks, r, g, b) {
 fungsi gambar_kotak_bulat(x, y, l, t, sudut, r, g, b) {
     kembali kosong
 }
+fungsi gambar_teks_tebal(x, y, ukuran, isi_teks, r, g, b) {
+    kembali kosong
+}
+fungsi gambar_kotak(x, y, l, t, r, g, b) {
+    kembali kosong
+}
 fungsi catat_tombol(x, y, l, t, label_akses) {
     tambah(catatan_label, label_akses)
     kembali kosong
@@ -360,6 +366,32 @@ fungsi utama() {
     periksa("label posisi ada",
             mengandung(gabung_teks(catatan_label, "|"),
                        "Posisi"), benar)
+    // Pengaturan seperti asli: sakelar beralih,
+    // pilihan bulat memilih, nav tidak kepotong.
+    periksa("ketuk Pengaturan nav",
+            ketuk("Pengaturan"), benar)
+    periksa("layar pengaturan", layar, "pengaturan")
+    periksa("sakelar awal nyala", atur_riwayat_putar,
+            benar)
+    periksa("ketuk sakelar riwayat",
+            ketuk("Ingat riwayat putar"), benar)
+    periksa("sakelar jadi mati", atur_riwayat_putar,
+            salah)
+    periksa("ketuk sakelar lagi",
+            ketuk("Ingat riwayat putar"), benar)
+    periksa("sakelar nyala lagi", atur_riwayat_putar,
+            benar)
+    periksa("ketuk kualitas Tinggi",
+            ketuk("Kualitas: Tinggi"), benar)
+    periksa("kualitas jadi Tinggi", atur_kualitas,
+            "Tinggi")
+    periksa("ketuk pengaturan berikutnya",
+            ketuk("Pengaturan berikutnya"), benar)
+    periksa("ketuk warna Biru", ketuk("Warna: Biru"),
+            benar)
+    periksa("warna jadi Biru", atur_warna, "Biru")
+    periksa("nav pengaturan tidak kepotong",
+            y_tombol("Pengaturan") > 2200, benar)
     periksa("pengumuman memutar ada",
             mengandung(gabung_teks(catatan_umum, "|"),
                        "Memutar"), benar)

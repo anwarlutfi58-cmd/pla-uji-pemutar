@@ -475,6 +475,7 @@ fungsi buka_unduhan() {
 
 fungsi buka_pengaturan() {
     layar = "pengaturan"
+    halaman_atur = 0
     pesan = "Atur aplikasi di halaman ini. Semua " +
         "pilihan langsung tersimpan."
     kembali kosong

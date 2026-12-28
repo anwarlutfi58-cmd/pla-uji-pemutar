@@ -257,7 +257,60 @@ fungsi sentuh(x, y, jenis) {
                 kategori_label = ""
                 cari_kata(label)
             } kalau tidak jika layar == "pengaturan" {
-                pesan = label + " tersimpan."
+                // Sakelar beralih sungguhan dan pilihan
+                // bulat memilih sungguhan, seperti asli.
+                jika label == "Ingat riwayat putar" {
+                    atur_riwayat_putar =
+                        bukan atur_riwayat_putar
+                    pesan = "Ingat riwayat putar " +
+                        "tersimpan."
+                } kalau tidak jika label ==
+                        "Ingat riwayat pencarian" {
+                    atur_riwayat_cari =
+                        bukan atur_riwayat_cari
+                    pesan = "Ingat riwayat pencarian " +
+                        "tersimpan."
+                } kalau tidak jika label ==
+                        "Ingat posisi terakhir lagu" {
+                    atur_posisi = bukan atur_posisi
+                    pesan = "Ingat posisi terakhir lagu " +
+                        "tersimpan."
+                } kalau tidak jika mengandung(label,
+                        "Kualitas: ") {
+                    atur_kualitas = potong_teks(label, 10,
+                        panjang(label))
+                    pesan = "Kualitas Streaming: " +
+                        atur_kualitas + " tersimpan."
+                } kalau tidak jika mengandung(label,
+                        "Folder: ") {
+                    atur_folder = potong_teks(label, 8,
+                        panjang(label))
+                    pesan = atur_folder + " tersimpan."
+                } kalau tidak jika mengandung(label,
+                        "Warna: ") {
+                    atur_warna = potong_teks(label, 7,
+                        panjang(label))
+                    pesan = "Warna Keseluruhan: " +
+                        atur_warna + " tersimpan."
+                } kalau tidak jika mengandung(label,
+                        "Ukuran Teks: ") {
+                    atur_ukuran_teks = potong_teks(label,
+                        13, panjang(label))
+                    pesan = "Ukuran Teks Keseluruhan: " +
+                        atur_ukuran_teks + " tersimpan."
+                } kalau tidak jika label ==
+                        "Pengaturan berikutnya" {
+                    halaman_atur = 1
+                    pesan = "Warna Keseluruhan dan " +
+                        "Ukuran Teks Keseluruhan."
+                } kalau tidak jika label ==
+                        "Pengaturan sebelumnya" {
+                    halaman_atur = 0
+                    pesan = "Mengingat data ketika " +
+                        "memutar."
+                } kalau tidak {
+                    pesan = label + " tersimpan."
+                }
             }
             kembali kosong
         }

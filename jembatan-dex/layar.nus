@@ -4,7 +4,8 @@
 // Button Android asli transparan. Di sini permukaan
 // digambar dulu ke Bitmap seukuran SurfaceView, lalu
 // Bitmap ditempel ke kanvas permukaan sekali jalan;
-// huruf tetap pola piksel 5x7 sendiri.
+// huruf biasa Android (Paint drawText), sama seperti
+// PLA Player asli, bukan huruf piksel.
 
 fungsi mentah_layar_lebar() {
     jika JB_LEBAR > 0 { kembali JB_LEBAR }
@@ -73,51 +74,67 @@ fungsi mentah_gambar_kotak_bulat(x, y, l, t,
     kembali kosong
 }
 
-// Teks dibungkus per kata agar tidak keluar tepi kanan
-// layar: lebar tersedia adalah lebar layar (JB_LEBAR,
-// cadangan 1080 bila belum terisi) dikurangi x dan tepi
-// kanan 4 persen lebar layar, sama dengan tepi kiri yang
-// dipakai kepala layar. Maksimum huruf per baris dihitung
-// dari maju huruf 6 * skala. Tiap baris berikutnya turun
-// sebesar ukuran * 0.85, sama seperti tanda baris baru
-// sebelumnya. Label TalkBack tidak disentuh di sini;
-// label utuh tetap di tombol/status.
-fungsi mentah_gambar_teks(x, y, ukuran, teks_gambar,
-        r, g, b) {
+// Teks huruf biasa Android dibungkus per kata agar
+// tidak keluar tepi kanan layar. ukuran adalah ukuran
+// huruf Paint; lebar huruf rata-rata dihitung setengah
+// ukuran untuk membungkus. y adalah tepi atas baris
+// pertama; garis dasar digeser 0,8 ukuran. Label
+// TalkBack tidak disentuh di sini.
+fungsi jb_gambar_teks_umum(x, y, ukuran, teks_gambar,
+        r, g, b, tebal) {
     jika JB_KANVAS == kosong { kembali kosong }
-    isi skala = ukuran / 10
-    jika bukan (skala >= 1) { skala = 1 }
-    jika skala > 64 { skala = 64 }
+    jika bukan (ukuran >= 8) { ukuran = 8 }
     isi lebar_layar = JB_LEBAR
     jika bukan (lebar_layar > 0) { lebar_layar = 1080 }
     isi lebar_tersedia = lebar_layar - x -
         lebar_layar * 0.04
-    isi maks_huruf = lantai(lebar_tersedia / (6 * skala))
+    isi maks_huruf = lantai(lebar_tersedia /
+        (ukuran * 0.5))
     jika bukan (maks_huruf >= 1) { maks_huruf = 1 }
     isi yy = y
     coba {
         jb_atur_cat(r, g, b)
+        dex_panggil(JB_CAT, "Landroid/graphics/Paint;",
+            "setTextSize", "V", ["F"], ukuran)
+        isi gaya = 0
+        jika tebal { gaya = 1 }
+        isi muka = dex_statis(
+            "Landroid/graphics/Typeface;",
+            "defaultFromStyle",
+            "Landroid/graphics/Typeface;", ["I"], gaya)
+        dex_panggil(JB_CAT, "Landroid/graphics/Paint;",
+            "setTypeface", "Landroid/graphics/Typeface;",
+            ["Landroid/graphics/Typeface;"], muka)
         isi daftar_baris = jb_baris_teks(teks_gambar,
             maks_huruf)
         isi n = 0
         selama n < panjang(daftar_baris) {
-            isi baris = daftar_baris[n]
-            isi kursor = x
-            isi i = 0
-            selama i < panjang(baris) {
-                isi kode = kode_byte(potong_teks(baris, i,
-                    i + 1))
-                jb_gambar_huruf(kursor, yy, skala,
-                    jb_pola_huruf(kode))
-                kursor = kursor + 6 * skala
-                i = i + 1
-            }
-            yy = yy + ukuran * 0.85
+            dex_panggil(JB_KANVAS,
+                "Landroid/graphics/Canvas;", "drawText",
+                "V", ["Ljava/lang/String;", "F", "F",
+                    "Landroid/graphics/Paint;"],
+                dex_teks_java(daftar_baris[n]), x,
+                yy + ukuran * 0.8, JB_CAT)
+            yy = yy + ukuran * 1.2
             n = n + 1
         }
     } tangkap galat {
         x = x
     }
+    kembali kosong
+}
+
+fungsi mentah_gambar_teks(x, y, ukuran, teks_gambar,
+        r, g, b) {
+    jb_gambar_teks_umum(x, y, ukuran, teks_gambar,
+        r, g, b, salah)
+    kembali kosong
+}
+
+fungsi mentah_gambar_teks_tebal(x, y, ukuran,
+        teks_gambar, r, g, b) {
+    jb_gambar_teks_umum(x, y, ukuran, teks_gambar,
+        r, g, b, benar)
     kembali kosong
 }
 
