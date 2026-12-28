@@ -223,6 +223,24 @@ fungsi ketuk(label) {
     kembali salah
 }
 
+fungsi ketuk_mini() {
+    gambar()
+    untuk t dalam tombol {
+        jika panjang(t) >= 7 dan t[6] == "mini" {
+            klik_pada(t[0] + t[2] / 2, t[1] + t[3] / 2)
+            gambar()
+            kembali benar
+        }
+    }
+    kembali salah
+}
+fungsi y_tombol(label) {
+    gambar()
+    untuk t dalam tombol {
+        jika t[4] == label { kembali t[1] }
+    }
+    kembali 0 - 1
+}
 fungsi utama() {
     buat_folder("/tmp/pla-uji-pemutar-uji")
     hapus_berkas("/tmp/pla-uji-pemutar-uji/posisi.txt")
@@ -263,7 +281,9 @@ fungsi utama() {
             260)
     periksa("ketuk lagu pertama", ketuk("Separuh Aku"),
             benar)
-    periksa("layar putar", layar, "putar")
+    periksa("ketuk lagu tetap di hasil", layar, "hasil")
+    periksa("ketuk mini player", ketuk_mini(), benar)
+    periksa("mini membuka sedang diputar", layar, "putar")
     periksa("sedang putar",
             pustaka_pemutar_sedang_putar(pemutar), benar)
     periksa("aliran mp4 dipilih", suara_url,
@@ -306,6 +326,19 @@ fungsi utama() {
             pustaka_pemutar_sedang_putar(pemutar), benar)
     buka_beranda()
     periksa("kembali beranda", layar, "beranda")
+    periksa("nav beranda di bawah",
+            y_tombol("Beranda") > 2200, benar)
+    periksa("nav pengaturan di bawah",
+            y_tombol("Pengaturan") > 2200, benar)
+    periksa("ketuk Jeda mini", ketuk("Jeda"), benar)
+    periksa("jeda mini tetap beranda", layar, "beranda")
+    periksa("ketuk Putar mini", ketuk("Putar"), benar)
+    periksa("putar mini tetap beranda", layar, "beranda")
+    periksa("putar mini jalan", suara_jalan, benar)
+    periksa("ketuk mini dari beranda", ketuk_mini(), benar)
+    periksa("mini beranda ke sedang diputar",
+            layar, "putar")
+    buka_beranda()
     periksa("beranda berisi terakhir",
             panjang(daftar_tampil) > 0, benar)
     periksa("ketuk Playlist nav", ketuk("Playlist"), benar)
@@ -314,8 +347,8 @@ fungsi utama() {
             benar)
     periksa("putar dari playlist", id_sekarang(),
             "idlagu00001")
-    periksa("ketuk Terakhir menu dari putar tidak ada",
-            layar, "putar")
+    periksa("ketuk lagu playlist tetap playlist",
+            layar, "playlist")
     periksa("berkas favorit tersimpan",
             mengandung(baca_berkas(
                 "/tmp/pla-uji-pemutar-uji/favorit.txt"),

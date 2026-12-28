@@ -32,6 +32,13 @@ fungsi sentuh(x, y, jenis) {
                     jika layar == "playlist" { buka_playlist() }
                 } kalau tidak jika t[6] == "menu" {
                     buka_menu_lagu(t[5])
+                } kalau tidak jika t[6] == "mini" {
+                    // Mini player diketuk langsung membuka
+                    // layar lagu penuh, seperti aslinya.
+                    layar = "putar"
+                    pesan = "Sedang Diputar, " +
+                        pustaka_pemutar_judul_sekarang(
+                            pemutar)
                 }
                 kembali kosong
             }

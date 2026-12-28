@@ -207,7 +207,6 @@ fungsi putar_dari_daftar(id) {
     jika indeks < 0 { kembali salah }
     atur_antrian(daftar_tampil)
     pustaka_pemutar_pindah(pemutar, indeks)
-    layar = "putar"
     minta_aliran(0)
     kembali benar
 }
@@ -216,8 +215,6 @@ fungsi aksi_putar_jeda() {
     isi lagu = lagu_sekarang()
     jika lagu == kosong {
         pesan = "Belum ada lagu. Cari lagu dulu."
-        layar = "cari"
-        perlu_fokus_kolom = benar
         kembali kosong
     }
     jika pustaka_pemutar_sedang_putar(pemutar) {
@@ -231,7 +228,8 @@ fungsi aksi_putar_jeda() {
                 pustaka_pemutar_durasi_sekarang(pemutar))
         simpan_semua()
     } kalau tidak {
-        layar = "putar"
+        // Putar hanya memutar, tidak masuk menu pemutar,
+        // seperti PLA Player lama.
         jika id_termuat == lagu[0] dan suara_siap() == 1 {
             jika suara_lanjut() == 1 {
                 niat_putar = benar
@@ -253,7 +251,6 @@ fungsi aksi_pindah(berhasil, kata_gagal) {
         pesan = kata_gagal
         kembali kosong
     }
-    layar = "putar"
     jika pustaka_pemutar_sedang_putar(pemutar) {
         minta_aliran(0)
     } kalau tidak {
@@ -307,7 +304,6 @@ fungsi aksi_acak() {
             "Cari lagu dulu."
         kembali kosong
     }
-    layar = "putar"
     minta_aliran(0)
     kembali kosong
 }
@@ -512,7 +508,6 @@ fungsi putar_semua_playlist() {
     daftar_tampil = daftar
     atur_antrian(daftar)
     pustaka_pemutar_pindah(pemutar, 0)
-    layar = "putar"
     pesan = "Memutar semua Playlist dari lagu pertama: " +
         daftar[0][1]
     minta_aliran(0)

@@ -97,6 +97,8 @@ fungsi gambar_mini(y, t) {
         "Mini player. Sedang diputar: " + lagu[1] +
             ", oleh " + lagu[2] + ". Ketuk dua kali " +
             "untuk membuka layar lagu penuh.")
+    tambah(tombol[panjang(tombol) - 1], lagu[0])
+    tambah(tombol[panjang(tombol) - 1], "mini")
     kecil(tepi + utama + 6, y, sempit, t,
           pustaka_label_putar_jeda(pemutar),
           pustaka_label_putar_jeda(pemutar))
@@ -120,6 +122,18 @@ fungsi gambar_nav(y, t) {
         i = i + 1
     }
     kembali y + t + 8
+}
+// Navigasi dan mini player menempel di bawah layar
+// seperti PLA Player lama (bottomNav di bawah, mini
+// player tepat di atasnya), bukan mengalir di tengah
+// sesudah daftar.
+fungsi gambar_nav_bawah(t) {
+    kembali gambar_nav(layar_tinggi() - t - 16, t)
+}
+fungsi gambar_mini_bawah(t, ada_nav) {
+    isi y = layar_tinggi() - t - 16
+    jika ada_nav { y = y - t - 8 }
+    kembali gambar_mini(y, t)
 }
 fungsi kepala_utama(t) {
     isi y = pustaka_kepala("PLA Player")
@@ -168,8 +182,8 @@ fungsi gambar() {
             kosong_kata = "Playlist Playlist Saya masih kosong."
         }
         y = gambar_daftar(y, t, kosong_kata)
-        y = gambar_mini(y, t)
-        y = gambar_nav(y, t)
+        gambar_mini_bawah(t, benar)
+        gambar_nav_bawah(t)
     }
     jika layar == "mood" {
         isi y = pustaka_kepala("Pilihan Mood dan Kategori")
@@ -220,15 +234,15 @@ fungsi gambar() {
                 "Belum ada hasil. Tunggu pencarian selesai " +
                     "atau cari kata lain.")
         }
-        y = gambar_mini(y, t)
+        gambar_mini_bawah(t, salah)
     }
     jika layar == "unduhan" {
         isi y = pustaka_kepala("Unduhan")
         y = gambar_daftar(y, t,
             "Belum ada unduhan. Unduh lagu dari menu " +
                 "titik tiga di baris lagu.")
-        y = gambar_mini(y, t)
-        y = gambar_nav(y, t)
+        gambar_mini_bawah(t, benar)
+        gambar_nav_bawah(t)
     }
     jika layar == "pengaturan" {
         isi y = pustaka_kepala("Pengaturan")
@@ -255,7 +269,7 @@ fungsi gambar() {
         y = baris_baru(y, t, "Lagu Tidak Disukai",
             "Lagu Tidak Disukai. Ketuk dua kali untuk " +
                 "melihat daftarnya dan membatalkan tanda.")
-        y = gambar_nav(y, t)
+        gambar_nav_bawah(t)
     }
     jika layar == "menu_lagu" {
         isi judul_menu = "Menu lagu"
@@ -293,7 +307,7 @@ fungsi gambar() {
             "Antrean masih kosong. Cari dan putar lagu " +
                 "dulu, antreannya muncul di sini.")
         daftar_tampil = simpan_tampil
-        y = gambar_mini(y, t)
+        gambar_mini_bawah(t, salah)
     }
     jika layar == "putar" {
         isi y = pustaka_kepala("Sedang Diputar")
