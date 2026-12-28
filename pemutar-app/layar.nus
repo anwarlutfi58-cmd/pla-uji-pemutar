@@ -1,0 +1,96 @@
+// Layar PlaUjiPemutar: kepala dan tombol besar satu
+// label TalkBack utuh, bentuk yang Bos sukai dari
+// pustaka menu.nus.
+
+fungsi baris_baru(y, tinggi_baris, label, label_akses) {
+    isi lebar_layar = layar_lebar()
+    isi tepi = lebar_layar * 0.04
+    pustaka_tombol(tepi, y, lebar_layar - tepi * 2,
+                   tinggi_baris, label, label_akses)
+    kembali y + tinggi_baris + 10
+}
+
+fungsi label_lagu(lagu) {
+    isi label = lagu[0] + ", " +
+        pustaka_waktu_terbaca(lagu[1])
+    jika pustaka_pemutar_adalah_favorit(pemutar, lagu[0]) {
+        label = label + ", favorit"
+    }
+    jika lagu[0] ==
+            pustaka_pemutar_judul_sekarang(pemutar) {
+        label = label + ", lagu sekarang"
+    }
+    kembali label
+}
+
+fungsi gambar() {
+    samakan_posisi()
+    tombol = []
+    catat_status(pesan)
+    isi tinggi_baris = layar_tinggi() * 0.062
+    jika layar == "daftar" {
+        isi y = pustaka_kepala("PlaUjiPemutar")
+        untuk lagu dalam lagu_uji {
+            y = baris_baru(y, tinggi_baris, lagu[0],
+                           label_lagu(lagu))
+        }
+        y = baris_baru(y, tinggi_baris, "Favorit",
+            "Favorit, " +
+                teks(panjang(pemutar["favorit"])) + " lagu")
+        y = baris_baru(y, tinggi_baris, "Terakhir Didengar",
+            "Terakhir Didengar, " +
+                teks(panjang(pemutar["terakhir"])) + " lagu")
+        y = baris_baru(y, tinggi_baris, "Putar Acak",
+                       pustaka_label_acak())
+    }
+    jika layar == "putar" {
+        isi y = pustaka_kepala("Sedang Diputar")
+        isi judul = pustaka_pemutar_judul_sekarang(pemutar)
+        isi keadaan = "jeda"
+        jika pustaka_pemutar_sedang_putar(pemutar) {
+            keadaan = "sedang diputar"
+        }
+        y = baris_baru(y, tinggi_baris, judul,
+                       judul + ", " + keadaan)
+        y = baris_baru(y, tinggi_baris, "Posisi",
+            pustaka_label_posisi(
+                pustaka_pemutar_posisi(pemutar),
+                pustaka_pemutar_durasi_sekarang(pemutar)) +
+                ". Ketuk untuk membaca posisi terbaru.")
+        y = baris_baru(y, tinggi_baris,
+            pustaka_label_putar_jeda(pemutar),
+            pustaka_label_putar_jeda(pemutar) + ", " + judul)
+        y = baris_baru(y, tinggi_baris, "Berikutnya",
+                       pustaka_label_berikutnya())
+        y = baris_baru(y, tinggi_baris, "Sebelumnya",
+                       pustaka_label_sebelumnya())
+        y = baris_baru(y, tinggi_baris, "Favorit lagu ini",
+            pustaka_label_favorit(pemutar, judul))
+        y = baris_baru(y, tinggi_baris, "Putar Acak",
+                       pustaka_label_acak() +
+                           ", tanpa mengulang lagu yang sama")
+        y = baris_baru(y, tinggi_baris, "Ulang",
+            pustaka_label_ulang(pemutar) +
+                ". Ketuk untuk mengganti mode ulang.")
+        y = baris_baru(y, tinggi_baris, "Daftar Lagu",
+                       "Daftar Lagu")
+    }
+    jika layar == "favorit" atau layar == "terakhir" {
+        isi judul_layar = "Favorit"
+        isi daftar = pemutar["favorit"]
+        jika layar == "terakhir" {
+            judul_layar = "Terakhir Didengar"
+            daftar = pemutar["terakhir"]
+        }
+        isi y = pustaka_kepala(judul_layar)
+        jika panjang(daftar) == 0 {
+            y = baris_baru(y, tinggi_baris, "Belum ada lagu",
+                "Belum ada lagu di " + judul_layar)
+        }
+        untuk judul dalam daftar {
+            y = baris_baru(y, tinggi_baris, judul, judul)
+        }
+        y = baris_baru(y, tinggi_baris, "Daftar Lagu",
+                       "Daftar Lagu")
+    }
+}

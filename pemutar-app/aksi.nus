@@ -1,0 +1,167 @@
+// Aksi pemutar: putar, jeda, berikutnya, sebelumnya,
+// acak, ulang, favorit. Suara sungguhan lewat jembatan
+// suara_putar dan kawan-kawannya di HP.
+
+fungsi mulai_suara() {
+    isi ok = suara_putar(nada_sekarang(),
+        pustaka_pemutar_durasi_sekarang(pemutar),
+        pustaka_pemutar_posisi(pemutar))
+    jika ok == 1 {
+        pustaka_pemutar_putar(pemutar)
+        pustaka_pemutar_catat_terakhir(pemutar,
+            pustaka_pemutar_judul_sekarang(pemutar))
+        pesan = "Sedang diputar, " +
+            pustaka_pemutar_judul_sekarang(pemutar)
+    } kalau tidak {
+        pustaka_pemutar_jeda(pemutar)
+        pesan = "Suara gagal jalan di HP ini"
+    }
+    simpan_semua()
+    kembali ok
+}
+
+fungsi putar_indeks(indeks) {
+    jika bukan pustaka_pemutar_pindah(pemutar, indeks) {
+        kembali salah
+    }
+    layar = "putar"
+    mulai_suara()
+    kembali benar
+}
+
+fungsi cari_indeks(judul) {
+    isi i = 0
+    selama i < panjang(lagu_uji) {
+        jika lagu_uji[i][0] == judul { kembali i }
+        i = i + 1
+    }
+    kembali 0 - 1
+}
+
+fungsi aksi_putar_jeda() {
+    jika pustaka_pemutar_sedang_putar(pemutar) {
+        isi posisi = suara_jeda()
+        pustaka_pemutar_atur_posisi(pemutar, posisi)
+        pustaka_pemutar_jeda(pemutar)
+        pesan = "Jeda, " +
+            pustaka_pemutar_judul_sekarang(pemutar) +
+            ", " + pustaka_label_posisi(
+                pustaka_pemutar_posisi(pemutar),
+                pustaka_pemutar_durasi_sekarang(pemutar))
+        simpan_semua()
+    } kalau tidak {
+        layar = "putar"
+        mulai_suara()
+    }
+    kembali kosong
+}
+
+fungsi aksi_pindah(berhasil, kata_gagal) {
+    jika bukan berhasil {
+        pesan = kata_gagal
+        kembali kosong
+    }
+    layar = "putar"
+    jika pustaka_pemutar_sedang_putar(pemutar) {
+        mulai_suara()
+    } kalau tidak {
+        suara_berhenti()
+        pesan = "Dipilih, " +
+            pustaka_pemutar_judul_sekarang(pemutar) +
+            ". Ketuk Putar untuk mendengar."
+        simpan_semua()
+    }
+    kembali kosong
+}
+
+fungsi aksi_berikutnya() {
+    // Samakan posisi dulu supaya sebelumnya/berikutnya
+    // membaca keadaan yang benar.
+    samakan_posisi()
+    kembali aksi_pindah(
+        pustaka_pemutar_berikutnya(pemutar),
+        "Sudah lagu terakhir. Nyalakan Ulang semua " +
+            "lagu bila ingin memutar balik ke awal.")
+}
+
+fungsi aksi_sebelumnya() {
+    samakan_posisi()
+    isi indeks_lama = pemutar["indeks"]
+    isi berhasil = pustaka_pemutar_sebelumnya(pemutar)
+    jika berhasil dan pemutar["indeks"] == indeks_lama {
+        // Sudah jalan lebih dari 3 detik: ulangi dari awal.
+        jika pustaka_pemutar_sedang_putar(pemutar) {
+            mulai_suara()
+        } kalau tidak {
+            suara_berhenti()
+            pesan = "Kembali ke awal, " +
+                pustaka_pemutar_judul_sekarang(pemutar)
+        }
+        kembali kosong
+    }
+    kembali aksi_pindah(berhasil, "Sudah lagu pertama")
+}
+
+fungsi aksi_acak() {
+    isi berhasil =
+        pustaka_pemutar_acak_berikutnya(pemutar)
+    jika bukan berhasil {
+        pesan = "Tidak ada lagu untuk diacak"
+        kembali kosong
+    }
+    layar = "putar"
+    mulai_suara()
+    kembali kosong
+}
+
+fungsi aksi_ulang() {
+    isi mode = pemutar["mode_ulang"]
+    jika mode == "mati" {
+        pustaka_pemutar_atur_ulang(pemutar, "semua")
+    } kalau tidak jika mode == "semua" {
+        pustaka_pemutar_atur_ulang(pemutar, "satu")
+    } kalau tidak {
+        pustaka_pemutar_atur_ulang(pemutar, "mati")
+    }
+    pesan = pustaka_label_ulang(pemutar)
+    simpan_semua()
+    kembali kosong
+}
+
+fungsi aksi_favorit() {
+    isi judul = pustaka_pemutar_judul_sekarang(pemutar)
+    isi masuk = pustaka_pemutar_balik_favorit(pemutar, judul)
+    jika masuk {
+        pesan = judul + " masuk favorit"
+    } kalau tidak {
+        pesan = judul + " keluar dari favorit"
+    }
+    simpan_semua()
+    kembali kosong
+}
+
+// Samakan posisi pustaka dengan suara di HP. Bila nada
+// habis, lanjut sesuai mode ulang pustaka.
+fungsi samakan_posisi() {
+    jika bukan pustaka_pemutar_sedang_putar(pemutar) {
+        kembali kosong
+    }
+    isi posisi = suara_posisi()
+    pustaka_pemutar_atur_posisi(pemutar, posisi)
+    isi durasi = pustaka_pemutar_durasi_sekarang(pemutar)
+    jika durasi > 0 dan posisi >= durasi dan
+            suara_sedang() == 0 {
+        isi lanjut = pustaka_pemutar_selesai(pemutar)
+        jika lanjut {
+            mulai_suara()
+        } kalau tidak {
+            suara_berhenti()
+            pesan = "Selesai, " +
+                pustaka_pemutar_judul_sekarang(pemutar) +
+                ". Ketuk Putar untuk mengulang dari awal."
+            pustaka_pemutar_atur_posisi(pemutar, 0)
+            simpan_semua()
+        }
+    }
+    kembali kosong
+}

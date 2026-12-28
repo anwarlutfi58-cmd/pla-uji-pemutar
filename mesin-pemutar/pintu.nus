@@ -1,0 +1,86 @@
+// Pintu host PlaUjiPemutar: program tamu memanggil layar,
+// gambar, label TalkBack, folder, dan suara; diteruskan ke
+// jembatan mentah Android. Tanpa isi toko.
+
+fungsi panggil_mesin(nama, args) {
+    jika nama == "layar_lebar" {
+        kembali nilai_angka(mentah_layar_lebar())
+    }
+    jika nama == "layar_tinggi" {
+        kembali nilai_angka(mentah_layar_tinggi())
+    }
+    jika nama == "gambar_latar" {
+        mentah_gambar_latar(arg_angka(args, 0),
+                            arg_angka(args, 1),
+                            arg_angka(args, 2))
+        kembali nilai_kosong()
+    }
+    jika nama == "gambar_kotak" {
+        mentah_gambar_kotak(arg_angka(args, 0),
+                            arg_angka(args, 1),
+                            arg_angka(args, 2),
+                            arg_angka(args, 3),
+                            arg_angka(args, 4),
+                            arg_angka(args, 5),
+                            arg_angka(args, 6))
+        kembali nilai_kosong()
+    }
+    jika nama == "gambar_kotak_bulat" {
+        mentah_gambar_kotak_bulat(arg_angka(args, 0),
+                                  arg_angka(args, 1),
+                                  arg_angka(args, 2),
+                                  arg_angka(args, 3),
+                                  arg_angka(args, 4),
+                                  arg_angka(args, 5),
+                                  arg_angka(args, 6),
+                                  arg_angka(args, 7))
+        kembali nilai_kosong()
+    }
+    jika nama == "gambar_teks" {
+        mentah_gambar_teks(arg_angka(args, 0),
+                           arg_angka(args, 1),
+                           arg_angka(args, 2),
+                           arg_teks(args, 3),
+                           arg_angka(args, 4),
+                           arg_angka(args, 5),
+                           arg_angka(args, 6))
+        kembali nilai_kosong()
+    }
+    jika nama == "catat_tombol" {
+        mentah_catat_tombol(arg_angka(args, 0),
+                            arg_angka(args, 1),
+                            arg_angka(args, 2),
+                            arg_angka(args, 3),
+                            arg_teks(args, 4))
+        kembali nilai_kosong()
+    }
+    jika nama == "catat_status" {
+        mentah_catat_status(arg_teks(args, 0))
+        kembali nilai_kosong()
+    }
+    jika nama == "folder_aplikasi" {
+        kembali nilai_teks(mentah_folder_aplikasi())
+    }
+    jika nama == "suara_putar" {
+        kembali nilai_angka(mentah_suara_putar(
+            arg_angka(args, 0), arg_angka(args, 1),
+            arg_angka(args, 2)))
+    }
+    jika nama == "suara_jeda" {
+        kembali nilai_angka(mentah_suara_jeda())
+    }
+    jika nama == "suara_berhenti" {
+        kembali nilai_angka(mentah_suara_berhenti())
+    }
+    jika nama == "suara_posisi" {
+        kembali nilai_angka(mentah_suara_posisi())
+    }
+    jika nama == "suara_sedang" {
+        kembali nilai_angka(mentah_suara_sedang())
+    }
+    kembali nilai_angka(0)
+}
+
+fungsi panggil_tuan_rumah(nama, args) {
+    kembali panggil_mesin(nama, args)
+}

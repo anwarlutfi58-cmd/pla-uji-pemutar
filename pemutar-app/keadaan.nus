@@ -1,0 +1,82 @@
+// PlaUjiPemutar: aplikasi uji pemutar Bahasa Nusantara
+// terpisah, paket id.pla.ujipemutar. BUKAN PLA Player
+// resmi, tidak masuk katalog. Lagu uji adalah nada buatan
+// sendiri dari jembatan Android, bukan lagu Bos.
+// Logika pemutar dari Pustaka Nusantara Bersama:
+// pemutar.nus dan pemutar-lengkap.nus.
+
+isi pesan = "PlaUjiPemutar siap"
+isi tombol = []
+isi layar = "daftar"
+isi pemutar = pustaka_pemutar_baru()
+pustaka_pemutar_siapkan_lengkap(pemutar)
+
+// Judul, durasi detik, jenis nada DTMF jembatan suara.
+isi lagu_uji = [
+    ["Nada Uji 1", 24, 1],
+    ["Nada Uji 2", 26, 2],
+    ["Nada Uji 3", 28, 3],
+    ["Nada Uji 4", 24, 4],
+    ["Nada Uji 5", 26, 5],
+    ["Nada Uji 6", 30, 6]
+]
+
+fungsi nada_sekarang() {
+    isi i = pemutar["indeks"]
+    jika i < 0 atau i >= panjang(lagu_uji) { kembali 1 }
+    kembali lagu_uji[i][2]
+}
+
+fungsi jalur_simpan(nama) {
+    isi folder = folder_aplikasi()
+    jika folder == "" { kembali "" }
+    kembali pustaka_gabung_jalur(folder, nama)
+}
+
+fungsi simpan_semua() {
+    isi jalur_posisi = jalur_simpan("posisi.txt")
+    jika jalur_posisi != "" {
+        pustaka_pemutar_simpan_posisi(pemutar, jalur_posisi)
+    }
+    isi jalur_fav = jalur_simpan("favorit.txt")
+    jika jalur_fav != "" dan panjang(pemutar["favorit"]) > 0 {
+        pustaka_simpan_aman(jalur_fav,
+            gabung_teks(pemutar["favorit"], "\n"))
+    }
+    isi jalur_terakhir = jalur_simpan("terakhir.txt")
+    jika jalur_terakhir != "" dan
+            panjang(pemutar["terakhir"]) > 0 {
+        pustaka_simpan_aman(jalur_terakhir,
+            gabung_teks(pemutar["terakhir"], "\n"))
+    }
+    kembali kosong
+}
+
+fungsi muat_daftar(jalur) {
+    isi hasil = []
+    jika jalur == "" { kembali hasil }
+    isi isi_teks = pustaka_baca_aman(jalur)
+    jika isi_teks == "" { kembali hasil }
+    untuk baris dalam pisah_teks(isi_teks, "\n") {
+        isi bersih = rapikan_teks(baris)
+        jika bersih != "" { tambah(hasil, bersih) }
+    }
+    kembali hasil
+}
+
+fungsi siapkan_pemutar() {
+    pustaka_pemutar_kosongkan(pemutar)
+    untuk lagu dalam lagu_uji {
+        pustaka_pemutar_tambah(pemutar, lagu[0], lagu[1])
+    }
+    pemutar["favorit"] =
+        muat_daftar(jalur_simpan("favorit.txt"))
+    pemutar["terakhir"] =
+        muat_daftar(jalur_simpan("terakhir.txt"))
+    isi jalur_posisi = jalur_simpan("posisi.txt")
+    jika jalur_posisi != "" {
+        pustaka_pemutar_muat_posisi(pemutar, jalur_posisi)
+    }
+    kembali kosong
+}
+

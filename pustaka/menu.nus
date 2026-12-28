@@ -1,0 +1,40 @@
+// Pustaka bersama Nusantara: menu dan tombol.
+// Bentuk yang Bos sukai dari PlaUjiToko: kepala layar,
+// pesan terbungkus, tombol besar satu label akses utuh
+// terbaca TalkBack satu kali. Aplikasi menyediakan
+// gambar_kotak_bulat, gambar_teks, gambar_latar,
+// catat_tombol, layar_lebar lewat jembatannya, dan
+// variabel bersama pesan serta tombol.
+
+masukkan "teks.nus"
+
+fungsi pustaka_tombol(x, y, lebar, tinggi, label,
+                       label_akses) {
+    gambar_kotak_bulat(x, y, lebar, tinggi, 18, 52, 60, 84)
+    gambar_teks(x + 16, y + tinggi * 0.32, tinggi * 0.36,
+                label, 255, 255, 255)
+    tambah(tombol, [x, y, lebar, tinggi, label])
+    // Satu label akses utuh: terbaca TalkBack satu kali.
+    catat_tombol(x, y, lebar, tinggi + 6, label_akses)
+}
+
+// Kepala layar bersama. Kembali y tombol pertama, di bawah
+// pesan yang terbungkus agar tidak tertutup tombol.
+fungsi pustaka_kepala(judul) {
+    isi lebar_layar = layar_lebar()
+    isi tepi = lebar_layar * 0.04
+    gambar_latar(16, 22, 38)
+    gambar_teks(tepi, tepi * 0.7, lebar_layar * 0.07,
+                judul, 255, 255, 255)
+    isi y_pesan = tepi * 0.7 + lebar_layar * 0.09
+    gambar_teks(tepi, y_pesan,
+                lebar_layar * 0.038, pesan, 255, 220, 120)
+    isi y_tombol = tepi * 0.7 + lebar_layar * 0.17
+    isi y_sesudah_pesan = y_pesan +
+        pustaka_baris_teks(pesan, lebar_layar) *
+        (lebar_layar * 0.038 * 0.85) + lebar_layar * 0.02
+    jika y_sesudah_pesan > y_tombol {
+        y_tombol = y_sesudah_pesan
+    }
+    kembali y_tombol
+}

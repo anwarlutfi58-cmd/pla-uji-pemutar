@@ -1,0 +1,44 @@
+// Pustaka bersama Nusantara: teks.
+// Diangkat dari PlaUjiToko uji-v0.10 (toko/tombol.nus) agar
+// toko, browser, dan aplikasi PLA lain memakai hitungan yang
+// sama, tidak menulis ulang. Label TalkBack tetap utuh satu
+// kali; yang dibungkus hanya gambar teksnya.
+
+// Jumlah baris sebuah pesan sesudah dibungkus per kata
+// selebar layar. lebar_layar dalam piksel; ukuran huruf dan
+// tepi mengikuti kepala layar bersama di menu.nus.
+fungsi pustaka_baris_teks(pesan_teks, lebar_layar) {
+    isi tepi = lebar_layar * 0.04
+    isi ukuran = lebar_layar * 0.038
+    isi maks = lantai((lebar_layar - tepi * 2) /
+                      (6 * (ukuran / 10)))
+    jika maks < 1 { maks = 1 }
+    isi baris = 1
+    isi isi_baris = 0
+    untuk kata dalam pisah_teks(pesan_teks, " ") {
+        isi panjang_kata = panjang(kata)
+        jika panjang_kata > maks {
+            jika isi_baris > 0 {
+                baris = baris + 1
+                isi_baris = 0
+            }
+            baris = baris + lantai((panjang_kata - 1) / maks)
+            isi_baris = panjang_kata % maks
+            jika isi_baris == 0 { isi_baris = maks }
+        } kalau tidak jika isi_baris == 0 {
+            isi_baris = panjang_kata
+        } kalau tidak jika isi_baris + 1 + panjang_kata <= maks {
+            isi_baris = isi_baris + 1 + panjang_kata
+        } kalau tidak {
+            baris = baris + 1
+            isi_baris = panjang_kata
+        }
+    }
+    jika baris > 6 { baris = 6 }
+    kembali baris
+}
+
+// Paragraf dari teks panjang: pisah baris kosong ganda.
+fungsi pustaka_paragraf(isi_teks) {
+    kembali pisah_teks(isi_teks, "\n\n")
+}

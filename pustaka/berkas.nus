@@ -1,0 +1,113 @@
+// Pustaka bersama Nusantara tahap 2: berkas dan simpanan.
+// Satu perkakas untuk toko, browser, dan aplikasi PLA lain:
+// jalur, nama, ekstensi, simpan aman bercadangan, dan
+// pengaturan kunci=nilai. Pelajaran PlaUjiToko: simpanan
+// yang baik tidak ditimpa isi kosong atau rusak, dan katalog
+// tersimpan tampil lagi tanpa Segarkan.
+
+// Gabung folder dan nama jadi satu jalur, tanpa garis miring
+// dobel dan tanpa garis miring hilang.
+fungsi pustaka_gabung_jalur(folder, nama) {
+    jika folder == "" { kembali nama }
+    jika akhir_dengan(folder, "/") {
+        kembali folder + nama
+    }
+    kembali folder + "/" + nama
+}
+
+// Nama berkas dari jalur penuh: bagian sesudah garis miring
+// terakhir.
+fungsi pustaka_nama_berkas(jalur) {
+    isi bagian = pisah_teks(jalur, "/")
+    kembali bagian[panjang(bagian) - 1]
+}
+
+// Ekstensi huruf kecil tanpa titik; "" bila tidak ada.
+fungsi pustaka_ekstensi(jalur) {
+    isi nama = pustaka_nama_berkas(jalur)
+    isi bagian = pisah_teks(nama, ".")
+    jika panjang(bagian) < 2 { kembali "" }
+    kembali huruf_kecil(bagian[panjang(bagian) - 1])
+}
+
+// Nama tanpa ekstensi, untuk judul yang dibaca TalkBack.
+fungsi pustaka_nama_tanpa_ekstensi(jalur) {
+    isi nama = pustaka_nama_berkas(jalur)
+    isi ext = pustaka_ekstensi(jalur)
+    jika ext == "" { kembali nama }
+    kembali potong_teks(nama, 0,
+                        panjang(nama) - panjang(ext) - 1)
+}
+
+// Simpan aman: isi kosong tidak menimpa simpanan lama.
+// Isi lama yang baik disalin dulu ke jalur + ".cadangan",
+// baru isi baru ditulis dan dibaca ulang untuk memastikan.
+// Kembali benar hanya bila isi baru benar-benar tersimpan.
+fungsi pustaka_simpan_aman(jalur, isi_baru) {
+    jika isi_baru == "" { kembali salah }
+    isi lama = baca_berkas(jalur)
+    jika lama != "" {
+        tulis_berkas(jalur + ".cadangan", lama)
+    }
+    jika bukan tulis_berkas(jalur, isi_baru) {
+        kembali salah
+    }
+    kembali baca_berkas(jalur) == isi_baru
+}
+
+// Baca simpanan; bila berkas utama kosong atau hilang,
+// pakai cadangannya. "" bila dua-duanya tidak ada.
+fungsi pustaka_baca_aman(jalur) {
+    isi isi_utama = baca_berkas(jalur)
+    jika isi_utama != "" { kembali isi_utama }
+    kembali baca_berkas(jalur + ".cadangan")
+}
+
+// Pengaturan kunci=nilai satu baris satu kunci, bentuk yang
+// sama untuk semua aplikasi. Baris tanpa "=" dilewati,
+// spasi di tepi dirapikan.
+fungsi pustaka_urai_pengaturan(teks_pengaturan) {
+    isi hasil = kamus()
+    untuk baris dalam pisah_teks(teks_pengaturan, "\n") {
+        isi bersih = rapikan_teks(baris)
+        jika bersih != "" dan mengandung(bersih, "=") {
+            isi bagian = pisah_teks(bersih, "=")
+            isi kunci = rapikan_teks(bagian[0])
+            isi nilai = ""
+            isi i = 1
+            selama i < panjang(bagian) {
+                jika i > 1 { nilai = nilai + "=" }
+                nilai = nilai + bagian[i]
+                i = i + 1
+            }
+            hasil[kunci] = rapikan_teks(nilai)
+        }
+    }
+    kembali hasil
+}
+
+// Nilai pengaturan, atau nilai bawaan bila kunci tidak ada,
+// supaya aplikasi tidak berhenti karena pengaturan hilang.
+fungsi pustaka_nilai_pengaturan(pengaturan, kunci, bawaan) {
+    jika ada(pengaturan, kunci) {
+        kembali pengaturan[kunci]
+    }
+    kembali bawaan
+}
+
+// Teks pengaturan dari kamus, urutan kunci seperti ditulis.
+fungsi pustaka_teks_pengaturan(pengaturan) {
+    isi baris = []
+    untuk kunci dalam kunci(pengaturan) {
+        tambah(baris, kunci + "=" + pengaturan[kunci])
+    }
+    kembali gabung_teks(baris, "\n")
+}
+
+// Ukuran berkas terbaca; -1 dari mesin menjadi 0 jujur
+// "belum ada", bukan angka karangan.
+fungsi pustaka_ukuran_berkas_aman(jalur) {
+    isi ukuran = ukuran_berkas(jalur)
+    jika ukuran < 0 { kembali 0 }
+    kembali ukuran
+}

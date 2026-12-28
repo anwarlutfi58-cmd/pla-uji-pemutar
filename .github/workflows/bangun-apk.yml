@@ -1,0 +1,71 @@
+# PlaUjiPemutar dibangun dari sumber di GitHub Actions:
+# DEX Nusantara (bangun-dex-apk.py), pemeriksa verifier,
+# uji logika komputer, lalu pengemas Nusantara menandatangani
+# APK dengan kunci PLA resmi dari secrets repo. Artefak
+# PlaUjiPemutar untuk menu 7 pengelola repo Bos, dan
+# prerelease uji-v0.1.
+name: Build APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Uji logika pemutar di komputer
+        run: |
+          mkdir -p dist
+          gcc -O2 -DLANGKAH_MAKS=4000000000L -o /tmp/uji_host \
+            jalur-pertama/runtime/vm.c \
+            jalur-pertama/runtime/uji_host.c -lm
+          python3 jalur-pertama/kompiler/nusantara.py compile \
+            uji-logika-pemutar.nus dist/uji-logika.nbc
+          /tmp/uji_host dist/uji-logika.nbc | tee /tmp/uji-logika.txt
+          grep -q "SEMUA LULUS" /tmp/uji-logika.txt
+      - name: Bangun DEX Nusantara
+        run: python3 bangun-dex-apk.py
+      - name: Periksa verifier DEX
+        run: |
+          JAR=$(ls "$ANDROID_HOME"/platforms/android-*/android.jar | sort | tail -1)
+          echo "android.jar: $JAR"
+          python3 uji-dex-program/verifikasi-dex.py \
+            dist/classes-ujipemutar.dex "$JAR" | tee /tmp/verifikasi.txt
+          grep -q "kesalahan verifier: 0" /tmp/verifikasi.txt
+      - name: Siapkan kunci tanda tangan dari secrets
+        env:
+          PLA_KEYSTORE_BASE64: ${{ secrets.PLA_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$PLA_KEYSTORE_BASE64" ]; then
+            echo "Secret PLA_KEYSTORE_BASE64 kosong, berhenti."
+            exit 1
+          fi
+          echo "$PLA_KEYSTORE_BASE64" | base64 -d > /tmp/kunci.p12
+          chmod 600 /tmp/kunci.p12
+      - name: Kemas dan tandatangani APK
+        env:
+          PLA_KEYSTORE_FILE: /tmp/kunci.p12
+          PLA_KEYSTORE_PASSWORD: ${{ secrets.PLA_KEYSTORE_PASSWORD }}
+        run: |
+          python3 bangun-pengemas-nusantara.py 1 0.1-uji \
+            --dex dist/classes-ujipemutar.dex \
+            --keluaran PlaUjiPemutar-uji-v0.1.apk
+          ls -la PlaUjiPemutar-uji-v0.1.apk
+          sha256sum PlaUjiPemutar-uji-v0.1.apk
+      - name: Unggah artefak APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: PlaUjiPemutar
+          path: PlaUjiPemutar-uji-v0.1.apk
+          if-no-files-found: error
+          retention-days: 90
+      - name: Unggah ke Release prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: anwarlutfi58-cmd/pla-uji-pemutar
+        run: |
+          gh release view uji-v0.1 >/dev/null 2>&1 || gh release create uji-v0.1 --prerelease --title "PlaUjiPemutar uji v0.1 (pemutar nada uji Nusantara)" --notes "Aplikasi uji pemutar terpisah Bahasa Nusantara, paket id.pla.ujipemutar. BUKAN PLA Player resmi, tidak masuk katalog. Enam lagu nada uji buatan sendiri lewat jembatan suara Android ToneGenerator, tanpa izin dan tanpa unduhan. Putar/Jeda satu tombol, Berikutnya, Sebelumnya, Favorit, Terakhir Didengar, Putar Acak tanpa mengulang lagu yang sama, mode Ulang mati/semua/satu, posisi terbaca TalkBack. Logika dari Pustaka Nusantara Bersama pemutar dan pemutar-lengkap, menu kepala dan tombol besar satu label TalkBack utuh. APK tanpa pustaka asli, tanda tangan kunci PLA resmi dari secrets repo. Belum selesai sebelum diuji di HP Bos dan dinyatakan beres."
+          gh release upload uji-v0.1 PlaUjiPemutar-uji-v0.1.apk --clobber

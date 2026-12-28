@@ -1,0 +1,160 @@
+// Uji logika PlaUjiPemutar di komputer: jembatan tiruan
+// mencatat suara, skenario Bos diketuk berurutan:
+// ketuk lagu, Jeda, Putar, Berikutnya, Sebelumnya,
+// Favorit, Acak, Ulang, selesai lanjut otomatis.
+masukkan "pustaka/berkas.nus"
+masukkan "pustaka/waktu.nus"
+masukkan "pustaka/menu.nus"
+masukkan "pustaka/pemutar.nus"
+masukkan "pustaka/pemutar-lengkap.nus"
+
+isi catatan_label = []
+isi suara_nada = 0
+isi suara_pos = 0
+isi suara_dur = 0
+isi suara_jalan = salah
+isi jumlah_periksa = 0
+isi jumlah_gagal = 0
+
+fungsi layar_lebar() { kembali 1080 }
+fungsi layar_tinggi() { kembali 2400 }
+fungsi gambar_latar(r, g, b) { kembali kosong }
+fungsi gambar_teks(x, y, ukuran, isi_teks, r, g, b) {
+    kembali kosong
+}
+fungsi gambar_kotak_bulat(x, y, l, t, sudut, r, g, b) {
+    kembali kosong
+}
+fungsi catat_tombol(x, y, l, t, label_akses) {
+    tambah(catatan_label, label_akses)
+    kembali kosong
+}
+fungsi catat_status(teks_status) { kembali kosong }
+fungsi folder_aplikasi() {
+    kembali "/tmp/pla-uji-pemutar-uji"
+}
+fungsi suara_putar(nada, durasi, posisi) {
+    suara_nada = nada
+    suara_dur = durasi
+    suara_pos = posisi
+    suara_jalan = benar
+    kembali 1
+}
+fungsi suara_jeda() {
+    suara_jalan = salah
+    kembali suara_pos
+}
+fungsi suara_berhenti() {
+    suara_jalan = salah
+    suara_pos = 0
+    kembali 1
+}
+fungsi suara_posisi() { kembali suara_pos }
+fungsi suara_sedang() {
+    jika suara_jalan dan suara_pos < suara_dur {
+        kembali 1
+    }
+    kembali 0
+}
+
+masukkan "pemutar-app/keadaan.nus"
+masukkan "pemutar-app/aksi.nus"
+masukkan "pemutar-app/layar.nus"
+masukkan "pemutar-app/sentuh.nus"
+
+fungsi periksa(nama, hasil, diharapkan) {
+    jumlah_periksa = jumlah_periksa + 1
+    jika hasil == diharapkan {
+        cetak("LULUS", nama)
+    } kalau tidak {
+        jumlah_gagal = jumlah_gagal + 1
+        cetak("GAGAL", nama, "dapat", hasil,
+              "harap", diharapkan)
+    }
+}
+
+fungsi ketuk(label) {
+    gambar()
+    untuk t dalam tombol {
+        jika t[4] == label {
+            klik_pada(t[0] + t[2] / 2, t[1] + t[3] / 2)
+            gambar()
+            kembali benar
+        }
+    }
+    cetak("TOMBOL TIDAK ADA", label, "layar", layar)
+    kembali salah
+}
+
+fungsi utama() {
+    buat_folder("/tmp/pla-uji-pemutar-uji")
+    hapus_berkas("/tmp/pla-uji-pemutar-uji/posisi.txt")
+    hapus_berkas("/tmp/pla-uji-pemutar-uji/favorit.txt")
+    hapus_berkas("/tmp/pla-uji-pemutar-uji/terakhir.txt")
+    siapkan_pemutar()
+    periksa("jumlah lagu", pustaka_pemutar_jumlah(pemutar), 6)
+    gambar()
+    periksa("tombol daftar", panjang(tombol), 9)
+    periksa("ketuk lagu 2", ketuk("Nada Uji 2"), benar)
+    periksa("layar putar", layar, "putar")
+    periksa("sedang putar",
+            pustaka_pemutar_sedang_putar(pemutar), benar)
+    periksa("nada suara", suara_nada, 2)
+    periksa("judul", pustaka_pemutar_judul_sekarang(pemutar),
+            "Nada Uji 2")
+    periksa("terakhir depan", pemutar["terakhir"][0],
+            "Nada Uji 2")
+    suara_pos = 5
+    periksa("ketuk Jeda", ketuk("Jeda"), benar)
+    periksa("jeda", pustaka_pemutar_sedang_putar(pemutar),
+            salah)
+    periksa("posisi jeda", pustaka_pemutar_posisi(pemutar), 5)
+    periksa("ketuk Putar", ketuk("Putar"), benar)
+    periksa("putar lagi posisi lanjut", suara_pos, 5)
+    periksa("ketuk Berikutnya", ketuk("Berikutnya"), benar)
+    periksa("judul berikutnya",
+            pustaka_pemutar_judul_sekarang(pemutar),
+            "Nada Uji 3")
+    suara_pos = 1
+    periksa("ketuk Sebelumnya", ketuk("Sebelumnya"), benar)
+    periksa("judul sebelumnya",
+            pustaka_pemutar_judul_sekarang(pemutar),
+            "Nada Uji 2")
+    periksa("ketuk Favorit", ketuk("Favorit lagu ini"), benar)
+    periksa("favorit masuk",
+            pustaka_pemutar_adalah_favorit(pemutar,
+                "Nada Uji 2"), benar)
+    isi sebelum_acak =
+        pustaka_pemutar_judul_sekarang(pemutar)
+    periksa("ketuk Acak", ketuk("Putar Acak"), benar)
+    periksa("acak tidak sama",
+            pustaka_pemutar_judul_sekarang(pemutar) !=
+                sebelum_acak, benar)
+    periksa("ketuk Ulang", ketuk("Ulang"), benar)
+    periksa("ulang semua", pemutar["mode_ulang"], "semua")
+    // Nada habis: gambar berikutnya lanjut otomatis.
+    isi judul_habis =
+        pustaka_pemutar_judul_sekarang(pemutar)
+    suara_pos = suara_dur
+    suara_jalan = salah
+    gambar()
+    periksa("selesai lanjut judul berubah",
+            pustaka_pemutar_judul_sekarang(pemutar) !=
+                judul_habis, benar)
+    periksa("selesai lanjut tetap putar",
+            pustaka_pemutar_sedang_putar(pemutar), benar)
+    periksa("ketuk Daftar Lagu", ketuk("Daftar Lagu"), benar)
+    periksa("ketuk Favorit daftar", ketuk("Favorit"), benar)
+    periksa("layar favorit", layar, "favorit")
+    periksa("ketuk lagu favorit", ketuk("Nada Uji 2"), benar)
+    periksa("putar dari favorit",
+            pustaka_pemutar_judul_sekarang(pemutar),
+            "Nada Uji 2")
+    periksa("label posisi ada",
+            mengandung(gabung_teks(catatan_label, "|"),
+                       "Posisi"), benar)
+    cetak("PERIKSA", jumlah_periksa, "GAGAL", jumlah_gagal)
+    jika jumlah_gagal == 0 {
+        cetak("SEMUA LULUS")
+    }
+}

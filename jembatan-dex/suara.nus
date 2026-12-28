@@ -1,0 +1,144 @@
+// Jembatan suara PlaUjiPemutar: nada uji sungguhan lewat
+// ToneGenerator Android (aliran musik), tanpa izin apa pun
+// dan tanpa unduhan. Posisi dihitung dari jam monoton,
+// jadi Putar/Jeda dan posisi terbaca jujur. Saat nada
+// selesai, gambar ulang dijadwalkan supaya program tamu
+// lanjut ke lagu berikutnya sesuai mode ulang.
+
+isi JB_SUARA_ALAT = kosong
+isi JB_SUARA_MULAI_MS = 0
+isi JB_SUARA_POSISI_MS = 0
+isi JB_SUARA_DURASI_MS = 0
+isi JB_SUARA_JALAN = salah
+
+fungsi mentah_sekarang_ms() {
+    isi hasil = 0
+    coba {
+        hasil = dex_statis("Landroid/os/SystemClock;",
+            "elapsedRealtime", "J", [])
+    } tangkap galat {
+        hasil = 0
+    }
+    kembali hasil
+}
+
+fungsi jb_suara_posisi_ms() {
+    isi posisi = JB_SUARA_POSISI_MS
+    jika JB_SUARA_JALAN {
+        posisi = posisi +
+            (mentah_sekarang_ms() - JB_SUARA_MULAI_MS)
+    }
+    jika posisi < 0 { posisi = 0 }
+    jika JB_SUARA_DURASI_MS > 0 dan
+            posisi > JB_SUARA_DURASI_MS {
+        posisi = JB_SUARA_DURASI_MS
+    }
+    kembali posisi
+}
+
+// Putar nada jenis tertentu (DTMF 1 sampai 9) selama sisa
+// durasi dari posisi. Kembali 1 bila suara benar jalan.
+fungsi mentah_suara_putar(nada, durasi_detik, posisi_detik) {
+    isi durasi_ms = jb_int(durasi_detik * 1000)
+    isi posisi_ms = jb_int(posisi_detik * 1000)
+    jika posisi_ms < 0 { posisi_ms = 0 }
+    jika durasi_ms > 0 dan posisi_ms >= durasi_ms {
+        posisi_ms = 0
+    }
+    isi sisa_ms = durasi_ms - posisi_ms
+    jika sisa_ms <= 0 { sisa_ms = 1000 }
+    isi ok = 0
+    coba {
+        jika JB_SUARA_ALAT == kosong {
+            // 3 = STREAM_MUSIC, volume 70 dari 100.
+            JB_SUARA_ALAT = dex_baru(
+                "Landroid/media/ToneGenerator;",
+                ["I", "I"], 3, 70)
+        }
+        dex_panggil(JB_SUARA_ALAT,
+            "Landroid/media/ToneGenerator;", "stopTone",
+            "V", [])
+        isi jalan = dex_panggil(JB_SUARA_ALAT,
+            "Landroid/media/ToneGenerator;", "startTone",
+            "Z", ["I", "I"], jb_int(nada), sisa_ms)
+        jika jalan { ok = 1 }
+    } tangkap galat {
+        ok = 0
+    }
+    JB_SUARA_DURASI_MS = durasi_ms
+    JB_SUARA_POSISI_MS = posisi_ms
+    JB_SUARA_MULAI_MS = mentah_sekarang_ms()
+    JB_SUARA_JALAN = ok == 1
+    // Gambar ulang sesudah nada habis: program tamu yang
+    // memutuskan lanjut, ulang, atau berhenti.
+    jika ok == 1 dan JB_AKAR != kosong dan
+            JB_PENDENGAR_GAMBAR != kosong {
+        coba {
+            dex_panggil(JB_AKAR, "Landroid/view/View;",
+                "postDelayed", "Z",
+                ["Ljava/lang/Runnable;", "J"],
+                JB_PENDENGAR_GAMBAR, sisa_ms + 300)
+        } tangkap galat {
+            ok = ok
+        }
+    }
+    kembali ok
+}
+
+// Jeda: suara berhenti, posisi diingat. Kembali posisi
+// dalam detik.
+fungsi mentah_suara_jeda() {
+    JB_SUARA_POSISI_MS = jb_suara_posisi_ms()
+    JB_SUARA_JALAN = salah
+    coba {
+        jika JB_SUARA_ALAT != kosong {
+            dex_panggil(JB_SUARA_ALAT,
+                "Landroid/media/ToneGenerator;",
+                "stopTone", "V", [])
+        }
+    } tangkap galat {
+        JB_SUARA_JALAN = salah
+    }
+    kembali JB_SUARA_POSISI_MS / 1000
+}
+
+fungsi mentah_suara_berhenti() {
+    JB_SUARA_POSISI_MS = 0
+    JB_SUARA_JALAN = salah
+    coba {
+        jika JB_SUARA_ALAT != kosong {
+            dex_panggil(JB_SUARA_ALAT,
+                "Landroid/media/ToneGenerator;",
+                "stopTone", "V", [])
+        }
+    } tangkap galat {
+        JB_SUARA_JALAN = salah
+    }
+    kembali 1
+}
+
+// Posisi sekarang dalam detik.
+fungsi mentah_suara_posisi() {
+    kembali jb_suara_posisi_ms() / 1000
+}
+
+// 1 bila nada masih bunyi.
+fungsi mentah_suara_sedang() {
+    jika bukan JB_SUARA_JALAN { kembali 0 }
+    jika JB_SUARA_DURASI_MS > 0 dan
+            jb_suara_posisi_ms() >= JB_SUARA_DURASI_MS {
+        kembali 0
+    }
+    kembali 1
+}
+
+// Pintu kelas Android sisa toko yang tidak dipakai
+// pemutar: penerima dan runnable unduhan/internet tidak
+// didaftarkan di manifest pemutar, fungsi ini hanya
+// menjaga rujukan kelas Android tetap sah.
+fungsi jb_penerima(konteks, intent) { kembali kosong }
+fungsi jb_unduhan_jalan() { kembali kosong }
+fungsi jb_periksa_jalan() { kembali kosong }
+fungsi jb_internet_jalan() { kembali kosong }
+fungsi jb_internet_lepas_jalan() { kembali kosong }
+fungsi jb_unduh_buka_jalan() { kembali kosong }

@@ -1,0 +1,67 @@
+// Sentuhan dan klik TalkBack PlaUjiPemutar.
+
+fungsi klik_pada(x, y) {
+    sentuh(x, y, 0)
+    kembali kosong
+}
+
+fungsi sentuh(x, y, jenis) {
+    jika jenis != 0 { kembali kosong }
+    untuk t dalam tombol {
+        jika x >= t[0] dan x <= t[0] + t[2] dan
+           y >= t[1] dan y <= t[1] + t[3] {
+            isi label = t[4]
+            jika layar == "daftar" {
+                isi indeks = cari_indeks(label)
+                jika indeks >= 0 { putar_indeks(indeks) }
+                jika label == "Favorit" {
+                    layar = "favorit"
+                    pesan = "Favorit, " +
+                        teks(panjang(pemutar["favorit"])) +
+                        " lagu"
+                }
+                jika label == "Terakhir Didengar" {
+                    layar = "terakhir"
+                    pesan = "Terakhir Didengar, " +
+                        teks(panjang(pemutar["terakhir"])) +
+                        " lagu"
+                }
+                jika label == "Putar Acak" { aksi_acak() }
+            } kalau tidak jika layar == "putar" {
+                jika label == "Putar" atau label == "Jeda" {
+                    aksi_putar_jeda()
+                }
+                jika label == "Berikutnya" {
+                    aksi_berikutnya()
+                }
+                jika label == "Sebelumnya" {
+                    aksi_sebelumnya()
+                }
+                jika label == "Favorit lagu ini" {
+                    aksi_favorit()
+                }
+                jika label == "Putar Acak" { aksi_acak() }
+                jika label == "Ulang" { aksi_ulang() }
+                jika label == "Posisi" {
+                    samakan_posisi()
+                    pesan = pustaka_label_posisi(
+                        pustaka_pemutar_posisi(pemutar),
+                        pustaka_pemutar_durasi_sekarang(
+                            pemutar))
+                }
+                jika label == "Daftar Lagu" {
+                    layar = "daftar"
+                    pesan = "Daftar lagu nada uji"
+                }
+            } kalau tidak {
+                isi indeks = cari_indeks(label)
+                jika indeks >= 0 { putar_indeks(indeks) }
+                jika label == "Daftar Lagu" {
+                    layar = "daftar"
+                    pesan = "Daftar lagu nada uji"
+                }
+            }
+        }
+    }
+    kembali kosong
+}

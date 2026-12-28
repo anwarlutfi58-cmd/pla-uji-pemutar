@@ -1,0 +1,161 @@
+// Pengemas APK Bahasa Nusantara jalur pertama, ditulis
+// dalam Bahasa Nusantara sendiri, menggantikan pengemas
+// Python (jalur-pertama/alat/kemas_apk.py) untuk mode pemutar.
+//
+// Antarmuka: utama() membaca "pengemas-masuk.txt" di folder
+// kerja, 13 baris berurutan:
+//   so arm64, so armv7, so x86_64 (atau "-" bila tidak ada),
+//   berkas .nbc, berkas .nus, berkas classes.dex,
+//   paket, label, versionCode, versionName,
+//   kunci privat PEM, sertifikat PEM, jalur APK keluaran.
+// Mode tanpa pustaka asli: ketiga jalur .so diisi "-"
+// (x86_64 boleh juga kosong); APK tanpa entri lib/.../*.so
+// dan manifest tanpa extractNativeLibs/useEmbeddedDex,
+// komponen dan 7 izin pemutar tetap sama. Sebagian .so saja
+// (mis. arm64 ada, armv7 "-") ditolak agar tidak setengah.
+// Berkas .nbc/.nus boleh "-" bila program sudah di dalam
+// DEX; bila diisi, assets/program.nbc/.nus seperti biasa.
+// Kunci/sertifikat PEM sementara disiapkan pemanggil dari
+// brankas dan dihapus sesudahnya; nilai rahasia tidak dicetak.
+//
+// Yang dibuat sendiri di sini: manifest biner mode pemutar,
+// resources.arsc kosong, ZIP sejajar, tanda tangan v1
+// JAR/PKCS#7 dan skema v2 RSA PKCS#1 SHA-256 (bilangan
+// besar Montgomery CRT). DEX masih masukan dari pembuat
+// DEX yang ada; runtime C tahap kemandirian berikutnya.
+
+masukkan "../penyusun/teks-bantu.nus"
+masukkan "byte.nus"
+masukkan "manifest.nus"
+masukkan "zip.nus"
+masukkan "rsa.nus"
+masukkan "der.nus"
+masukkan "tanda.nus"
+
+fungsi baca_wajib(jalur, keterangan) {
+    jika bukan ada_berkas(jalur) {
+        lempar keterangan + " tidak ditemukan: " + jalur
+    }
+    kembali baca_berkas(jalur)
+}
+
+fungsi jalur_kosong(jalur) {
+    kembali jalur == "-" atau jalur == ""
+}
+
+fungsi jalankan_pengemas() {
+    jika bukan ada_berkas("pengemas-masuk.txt") {
+        lempar "berkas pengemas-masuk.txt tidak ditemukan " +
+            "di folder kerja (13 baris masukan pengemas)"
+    }
+    isi baris = pisah_baris(baca_berkas("pengemas-masuk.txt"))
+    jika panjang(baris) < 13 {
+        lempar "pengemas-masuk.txt harus 13 baris, dapat " +
+            teks(panjang(baris))
+    }
+    isi paket = baris[6]
+    isi label = baris[7]
+    isi versi_code = angka(baris[8])
+    isi versi_nama = baris[9]
+    // Tanpa pustaka asli hanya bila ketiga .so kosong;
+    // mode lama wajib arm64+armv7 (x86_64 boleh kosong).
+    isi tanpa_pustaka_asli = jalur_kosong(baris[0]) dan
+        jalur_kosong(baris[1]) dan jalur_kosong(baris[2])
+    jika bukan tanpa_pustaka_asli dan
+            (jalur_kosong(baris[0]) atau jalur_kosong(baris[1])) {
+        lempar "pustaka asli tidak lengkap: isi jalur .so " +
+            "arm64 dan armv7 (x86_64 boleh '-'), atau '-' " +
+            "untuk ketiganya (mode tanpa pustaka asli)"
+    }
+    isi data_manifest = ""
+    jika tanpa_pustaka_asli {
+        data_manifest = buat_manifest_pemutar_tanpa_asli(paket,
+            label, versi_code, versi_nama)
+    } kalau tidak {
+        data_manifest = buat_manifest_pemutar(paket, label,
+            versi_code, versi_nama)
+    }
+    isi entri = [
+        {"nama": "AndroidManifest.xml",
+            "data": data_manifest,
+            "kompres": benar, "sejajar": 4},
+        {"nama": "classes.dex",
+            "data": baca_wajib(baris[5], "classes.dex"),
+            "kompres": benar, "sejajar": 4},
+        {"nama": "resources.arsc",
+            "data": buat_resources_kosong(),
+            "kompres": salah, "sejajar": 4}
+    ]
+    jika bukan jalur_kosong(baris[3]) {
+        tambah(entri,
+            {"nama": "assets/program.nbc",
+                "data": baca_wajib(baris[3], "bytecode .nbc"),
+                "kompres": benar, "sejajar": 4})
+    }
+    jika bukan jalur_kosong(baris[4]) {
+        tambah(entri,
+            {"nama": "assets/program.nus",
+                "data": baca_wajib(baris[4], "sumber .nus"),
+                "kompres": benar, "sejajar": 4})
+    }
+    jika bukan tanpa_pustaka_asli {
+        tambah(entri,
+            {"nama": "lib/arm64-v8a/libnusantara.so",
+                "data": baca_wajib(baris[0], "pustaka arm64"),
+                "kompres": salah, "sejajar": 4096})
+        tambah(entri,
+            {"nama": "lib/armeabi-v7a/libnusantara.so",
+                "data": baca_wajib(baris[1], "pustaka armv7"),
+                "kompres": salah, "sejajar": 4096})
+        jika bukan jalur_kosong(baris[2]) {
+            tambah(entri,
+                {"nama": "lib/x86_64/libnusantara.so",
+                    "data": baca_wajib(baris[2],
+                        "pustaka x86_64"),
+                    "kompres": salah, "sejajar": 4096})
+        }
+    }
+    isi kunci = kunci_rsa_dari_pem(baris[10])
+    isi der_sertifikat = baca_pem(baris[11], "CERTIFICATE")
+    isi spki = spki_dari_sertifikat(der_sertifikat)
+    untuk entri_v1 dalam buat_tanda_tangan_v1(entri,
+            der_sertifikat, kunci) {
+        tambah(entri, entri_v1)
+    }
+    isi hasil_zip = bangun_zip(entri)
+    isi badan = hasil_zip[0]
+    isi pusat = hasil_zip[1]
+    isi eocd = hasil_zip[2]
+    // EOCD digest: offset direktori diganti akhir badan.
+    isi eocd_digest = potong_teks(eocd, 0, 16) +
+        u32le(panjang(badan)) + potong_teks(eocd, 20, 22)
+    isi digest = digest_isi([badan, pusat, eocd_digest])
+    isi blok = buat_blok_penandatangan(digest,
+        der_sertifikat, spki, kunci)
+    isi eocd_akhir = potong_teks(eocd, 0, 16) +
+        u32le(panjang(badan) + panjang(blok)) +
+        potong_teks(eocd, 20, 22)
+    isi apk = badan + blok + pusat + eocd_akhir
+    jika bukan tulis_berkas(baris[12], apk) {
+        lempar "gagal menulis APK keluaran: " + baris[12]
+    }
+    isi keterangan_mode = "dengan pustaka asli"
+    jika tanpa_pustaka_asli {
+        keterangan_mode = "tanpa pustaka asli"
+    }
+    cetak("APK ditulis pengemas Nusantara (" +
+        keterangan_mode + "): " + baris[12] +
+        " (" + teks(panjang(apk)) + " byte)")
+    kembali kosong
+}
+
+fungsi utama() {
+    siapkan_peta_byte()
+    coba {
+        jalankan_pengemas()
+    } tangkap galat {
+        cetak("Galat pengemas: " + teks(galat))
+        lempar galat
+    }
+    kembali kosong
+}

@@ -1,0 +1,20 @@
+// Mulai aplikasi dan navigasi kembali.
+fungsi utama() {
+    siapkan_pemutar()
+    pesan = "Pilih lagu nada uji, atau Favorit, " +
+        "Terakhir Didengar, Putar Acak. Ini nada uji " +
+        "buatan sendiri, bukan lagu Bos."
+    cetak(pesan)
+    untuk lagu dalam lagu_uji {
+        cetak(lagu[0], lagu[1])
+    }
+}
+
+fungsi kembali_layar() {
+    jika layar != "daftar" {
+        layar = "daftar"
+        pesan = "Daftar lagu nada uji"
+        kembali 1
+    }
+    kembali 0
+}

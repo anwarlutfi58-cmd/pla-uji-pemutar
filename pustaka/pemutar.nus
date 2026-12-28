@@ -1,0 +1,267 @@
+// Pustaka bersama Nusantara tahap 3: inti pemutar.
+// Logika yang sama untuk semua aplikasi PLA: antrian,
+// judul sekarang, putar/jeda, berikutnya, sebelumnya,
+// selesai lagu lanjut otomatis, mode ulang mati, satu,
+// atau semua sesuai konteks aplikasi (lagu, ayat per
+// surat, ayat per juz, surat penuh), posisi terakhir
+// diingat memakai simpanan aman tahap 2.
+//
+// Batas jujur: ini inti logikanya saja. Keluaran suara
+// sungguhan tetap lewat jembatan aplikasi di HP;
+// pustaka ini tidak mengklaim pemutar audio HP selesai.
+//
+// Aplikasi memasukkan berkas.nus lebih dulu, baru
+// pemutar.nus, karena ingat posisi memakai simpanan
+// aman dan pengaturan tahap 2.
+
+fungsi pustaka_pemutar_baru() {
+    isi pemutar = kamus()
+    pemutar["antrian"] = []
+    pemutar["indeks"] = -1
+    pemutar["sedang_putar"] = salah
+    pemutar["posisi_detik"] = 0
+    pemutar["mode_ulang"] = "mati"
+    kembali pemutar
+}
+
+// Tambah satu lagu ke antrian. Lagu pertama langsung
+// menjadi judul sekarang, belum diputar. Kembali
+// jumlah antrian sesudah ditambah.
+fungsi pustaka_pemutar_tambah(pemutar, judul, durasi_detik) {
+    isi durasi = lantai(durasi_detik)
+    jika durasi < 0 { durasi = 0 }
+    tambah(pemutar["antrian"], [judul, durasi])
+    jika pemutar["indeks"] < 0 {
+        pemutar["indeks"] = 0
+    }
+    kembali panjang(pemutar["antrian"])
+}
+
+// Kosongkan antrian, misalnya ganti surat atau daftar.
+fungsi pustaka_pemutar_kosongkan(pemutar) {
+    pemutar["antrian"] = []
+    pemutar["indeks"] = -1
+    pemutar["sedang_putar"] = salah
+    pemutar["posisi_detik"] = 0
+    kembali kosong
+}
+
+fungsi pustaka_pemutar_jumlah(pemutar) {
+    kembali panjang(pemutar["antrian"])
+}
+
+// Judul sekarang; "" bila antrian kosong.
+fungsi pustaka_pemutar_judul_sekarang(pemutar) {
+    jika pemutar["indeks"] < 0 { kembali "" }
+    kembali pemutar["antrian"][pemutar["indeks"]][0]
+}
+
+// Durasi lagu sekarang dalam detik; 0 bila kosong
+// atau belum diketahui aplikasi.
+fungsi pustaka_pemutar_durasi_sekarang(pemutar) {
+    jika pemutar["indeks"] < 0 { kembali 0 }
+    kembali pemutar["antrian"][pemutar["indeks"]][1]
+}
+
+fungsi pustaka_pemutar_sedang_putar(pemutar) {
+    kembali pemutar["sedang_putar"]
+}
+
+fungsi pustaka_pemutar_posisi(pemutar) {
+    kembali pemutar["posisi_detik"]
+}
+
+// Putar. Salah bila antrian kosong, jangan berpura-pura
+// memutar. Jembatan aplikasi yang mengeluarkan suara.
+fungsi pustaka_pemutar_putar(pemutar) {
+    jika pemutar["indeks"] < 0 { kembali salah }
+    pemutar["sedang_putar"] = benar
+    kembali benar
+}
+
+fungsi pustaka_pemutar_jeda(pemutar) {
+    jika pemutar["indeks"] < 0 { kembali salah }
+    pemutar["sedang_putar"] = salah
+    kembali benar
+}
+
+// Satu tombol bolak-balik. Kembali benar bila sesudah
+// diketuk keadaan menjadi sedang memutar.
+fungsi pustaka_pemutar_balik_putar_jeda(pemutar) {
+    jika pemutar["sedang_putar"] {
+        pustaka_pemutar_jeda(pemutar)
+        kembali salah
+    }
+    kembali pustaka_pemutar_putar(pemutar)
+}
+
+// Label akses utuh satu kali terbaca TalkBack.
+fungsi pustaka_label_putar_jeda(pemutar) {
+    jika pemutar["sedang_putar"] { kembali "Jeda" }
+    kembali "Putar"
+}
+
+fungsi pustaka_label_berikutnya() {
+    kembali "Berikutnya"
+}
+
+fungsi pustaka_label_sebelumnya() {
+    kembali "Sebelumnya"
+}
+
+// Atur posisi, dijepit 0 sampai durasi bila durasi
+// diketahui. Kembali posisi yang benar-benar dipakai.
+fungsi pustaka_pemutar_atur_posisi(pemutar, detik) {
+    isi posisi = lantai(detik)
+    jika posisi < 0 { posisi = 0 }
+    isi durasi = pustaka_pemutar_durasi_sekarang(pemutar)
+    jika durasi > 0 dan posisi > durasi {
+        posisi = durasi
+    }
+    pemutar["posisi_detik"] = posisi
+    kembali posisi
+}
+
+// Pindah ke indeks tertentu, posisi mulai dari awal.
+fungsi pustaka_pemutar_pindah(pemutar, indeks_baru) {
+    jika indeks_baru < 0 atau
+       indeks_baru >= panjang(pemutar["antrian"]) {
+        kembali salah
+    }
+    pemutar["indeks"] = indeks_baru
+    pemutar["posisi_detik"] = 0
+    kembali benar
+}
+
+// Berikutnya manual. Di lagu terakhir hanya memutar
+// balik ke awal bila mode ulang semua; mode satu tidak
+// menghalangi pindah manual.
+fungsi pustaka_pemutar_berikutnya(pemutar) {
+    isi jumlah = panjang(pemutar["antrian"])
+    jika jumlah == 0 { kembali salah }
+    jika pemutar["indeks"] < jumlah - 1 {
+        kembali pustaka_pemutar_pindah(
+            pemutar, pemutar["indeks"] + 1)
+    }
+    jika pemutar["mode_ulang"] == "semua" {
+        kembali pustaka_pemutar_pindah(pemutar, 0)
+    }
+    kembali salah
+}
+
+// Sebelumnya manual. Sudah jalan lebih dari 3 detik
+// berarti ulangi lagu ini dari awal, seperti pemutar
+// umumnya; di lagu pertama mode semua memutar ke
+// lagu terakhir.
+fungsi pustaka_pemutar_sebelumnya(pemutar) {
+    isi jumlah = panjang(pemutar["antrian"])
+    jika jumlah == 0 { kembali salah }
+    jika pemutar["posisi_detik"] > 3 {
+        pemutar["posisi_detik"] = 0
+        kembali benar
+    }
+    jika pemutar["indeks"] > 0 {
+        kembali pustaka_pemutar_pindah(
+            pemutar, pemutar["indeks"] - 1)
+    }
+    jika pemutar["mode_ulang"] == "semua" {
+        kembali pustaka_pemutar_pindah(pemutar, jumlah - 1)
+    }
+    pemutar["posisi_detik"] = 0
+    kembali benar
+}
+
+// Lagu selesai diputar jembatan aplikasi: lanjut
+// otomatis sesuai mode ulang. Kembali benar bila ada
+// lagu yang lanjut diputar; salah bila berhenti di
+// akhir antrian dengan mode ulang mati.
+fungsi pustaka_pemutar_selesai(pemutar) {
+    isi jumlah = panjang(pemutar["antrian"])
+    jika jumlah == 0 { kembali salah }
+    jika pemutar["mode_ulang"] == "satu" {
+        pemutar["posisi_detik"] = 0
+        pemutar["sedang_putar"] = benar
+        kembali benar
+    }
+    jika pemutar["indeks"] < jumlah - 1 {
+        pustaka_pemutar_pindah(
+            pemutar, pemutar["indeks"] + 1)
+        pemutar["sedang_putar"] = benar
+        kembali benar
+    }
+    jika pemutar["mode_ulang"] == "semua" {
+        pustaka_pemutar_pindah(pemutar, 0)
+        pemutar["sedang_putar"] = benar
+        kembali benar
+    }
+    pemutar["sedang_putar"] = salah
+    pemutar["posisi_detik"] =
+        pustaka_pemutar_durasi_sekarang(pemutar)
+    kembali salah
+}
+
+// Mode ulang hanya "mati", "satu", atau "semua".
+// Nilai lain ditolak dan mode lama tetap dipakai.
+fungsi pustaka_pemutar_atur_ulang(pemutar, mode) {
+    jika mode != "mati" dan mode != "satu" dan
+       mode != "semua" {
+        kembali salah
+    }
+    pemutar["mode_ulang"] = mode
+    kembali benar
+}
+
+// Label mode ulang utuh untuk TalkBack.
+fungsi pustaka_label_ulang(pemutar) {
+    jika pemutar["mode_ulang"] == "satu" {
+        kembali "Ulang satu lagu"
+    }
+    jika pemutar["mode_ulang"] == "semua" {
+        kembali "Ulang semua lagu"
+    }
+    kembali "Ulang mati"
+}
+
+// Ingat posisi terakhir memakai simpanan aman tahap 2:
+// judul, indeks, posisi, dan mode ulang. Isi kosong
+// tidak menimpa simpanan lama yang baik.
+fungsi pustaka_pemutar_simpan_posisi(pemutar, jalur) {
+    jika pemutar["indeks"] < 0 { kembali salah }
+    isi pengaturan = kamus()
+    pengaturan["judul"] =
+        pustaka_pemutar_judul_sekarang(pemutar)
+    pengaturan["indeks"] = teks(pemutar["indeks"])
+    pengaturan["posisi_detik"] =
+        teks(lantai(pemutar["posisi_detik"]))
+    pengaturan["mode_ulang"] = pemutar["mode_ulang"]
+    kembali pustaka_simpan_aman(
+        jalur, pustaka_teks_pengaturan(pengaturan))
+}
+
+// Muat posisi terakhir ke antrian yang sudah diisi
+// aplikasi. Judul dicari di antrian; tidak ketemu
+// berarti keadaan tidak diubah. Sesudah dimuat
+// keadaan jeda, tidak memutar sendiri tanpa diketuk.
+fungsi pustaka_pemutar_muat_posisi(pemutar, jalur) {
+    isi tersimpan = pustaka_baca_aman(jalur)
+    jika tersimpan == "" { kembali salah }
+    isi pengaturan = pustaka_urai_pengaturan(tersimpan)
+    isi judul = pustaka_nilai_pengaturan(
+        pengaturan, "judul", "")
+    isi i = 0
+    selama i < panjang(pemutar["antrian"]) {
+        jika pemutar["antrian"][i][0] == judul {
+            pemutar["indeks"] = i
+            pustaka_pemutar_atur_ulang(pemutar,
+                pustaka_nilai_pengaturan(
+                    pengaturan, "mode_ulang", "mati"))
+            pustaka_pemutar_atur_posisi(pemutar,
+                angka(pustaka_nilai_pengaturan(
+                    pengaturan, "posisi_detik", "0")))
+            pemutar["sedang_putar"] = salah
+            kembali benar
+        }
+        i = i + 1
+    }
+    kembali salah
+}

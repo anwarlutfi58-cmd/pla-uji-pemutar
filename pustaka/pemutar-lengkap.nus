@@ -1,0 +1,202 @@
+// Pustaka bersama Nusantara: pemutar lengkap.
+// Melengkapi inti pemutar tahap 3: acak tanpa mengulang
+// lagu yang sama berturut-turut, favorit, terakhir
+// didengar, kecepatan persen, pengatur tidur, lompat
+// maju/mundur, volume persen, cari judul, dan label
+// notifikasi Putar/Jeda/Berikutnya/Tutup.
+// Batas jujur: inti logika saja; keluaran suara dan
+// notifikasi sungguhan lewat jembatan aplikasi di HP.
+// Aplikasi memasukkan berkas.nus, waktu.nus, pemutar.nus
+// lebih dulu, baru pemutar-lengkap.nus.
+
+fungsi pustaka_pemutar_siapkan_lengkap(pemutar) {
+    pemutar["favorit"] = []
+    pemutar["terakhir"] = []
+    pemutar["kecepatan_persen"] = 100
+    pemutar["volume_persen"] = 100
+    pemutar["tidur_sisa_detik"] = 0
+    pemutar["benih_acak"] = 12345
+    kembali pemutar
+}
+
+fungsi pustaka_pemutar_kecepatan(pemutar, persen) {
+    isi nilai = lantai(persen)
+    jika nilai < 25 { nilai = 25 }
+    jika nilai > 300 { nilai = 300 }
+    pemutar["kecepatan_persen"] = nilai
+    kembali nilai
+}
+
+fungsi pustaka_label_kecepatan_putar(persen) {
+    isi nilai = lantai(persen)
+    jika nilai == 100 {
+        kembali "Kecepatan putar 100 persen normal"
+    }
+    jika nilai < 100 {
+        kembali "Kecepatan putar " + teks(nilai) +
+            " persen lebih lambat"
+    }
+    kembali "Kecepatan putar " + teks(nilai) +
+        " persen lebih cepat"
+}
+
+fungsi pustaka_pemutar_volume(pemutar, persen) {
+    isi nilai = lantai(persen)
+    jika nilai < 0 { nilai = 0 }
+    jika nilai > 100 { nilai = 100 }
+    pemutar["volume_persen"] = nilai
+    kembali nilai
+}
+
+fungsi pustaka_label_volume_putar(persen) {
+    isi nilai = lantai(persen)
+    jika nilai <= 0 { kembali "Volume senyap" }
+    kembali "Volume " + teks(nilai) + " persen"
+}
+
+// Lompat maju (detik positif) atau mundur (negatif),
+// dijepit ke dalam lagu oleh atur posisi tahap 3.
+fungsi pustaka_pemutar_lompat(pemutar, detik) {
+    kembali pustaka_pemutar_atur_posisi(pemutar,
+        pemutar["posisi_detik"] + lantai(detik))
+}
+
+fungsi pustaka_label_lompat(detik) {
+    isi nilai = lantai(detik)
+    jika nilai >= 0 {
+        kembali "Maju " + teks(nilai) + " detik"
+    }
+    kembali "Mundur " + teks(0 - nilai) + " detik"
+}
+
+// Acak berikutnya: benih tetap di pemutar supaya hasil
+// dapat diuji; tidak pernah sama dengan lagu sekarang
+// bila antrian lebih dari satu.
+fungsi pustaka_pemutar_acak_berikutnya(pemutar) {
+    isi jumlah = panjang(pemutar["antrian"])
+    jika jumlah == 0 { kembali salah }
+    jika jumlah == 1 {
+        pemutar["posisi_detik"] = 0
+        kembali benar
+    }
+    isi benih = pemutar["benih_acak"]
+    benih = (benih * 1103515245 + 12345) % 2147483648
+    pemutar["benih_acak"] = benih
+    isi tujuan = benih % jumlah
+    jika tujuan == pemutar["indeks"] {
+        tujuan = (tujuan + 1) % jumlah
+    }
+    kembali pustaka_pemutar_pindah(pemutar, tujuan)
+}
+
+fungsi pustaka_label_acak() {
+    kembali "Putar acak"
+}
+
+// Favorit: ketuk sekali masuk, ketuk lagi keluar.
+fungsi pustaka_pemutar_balik_favorit(pemutar, judul) {
+    isi hasil = []
+    isi ada = salah
+    untuk satu dalam pemutar["favorit"] {
+        jika satu == judul {
+            ada = benar
+        } kalau tidak {
+            tambah(hasil, satu)
+        }
+    }
+    jika bukan ada { tambah(hasil, judul) }
+    pemutar["favorit"] = hasil
+    kembali bukan ada
+}
+
+fungsi pustaka_pemutar_adalah_favorit(pemutar, judul) {
+    untuk satu dalam pemutar["favorit"] {
+        jika satu == judul { kembali benar }
+    }
+    kembali salah
+}
+
+fungsi pustaka_label_favorit(pemutar, judul) {
+    jika pustaka_pemutar_adalah_favorit(pemutar, judul) {
+        kembali "Hapus dari favorit, " + judul
+    }
+    kembali "Tambah ke favorit, " + judul
+}
+
+// Terakhir didengar: judul terbaru paling depan, tidak
+// dobel, paling banyak 20.
+fungsi pustaka_pemutar_catat_terakhir(pemutar, judul) {
+    isi hasil = [judul]
+    untuk satu dalam pemutar["terakhir"] {
+        jika satu != judul dan panjang(hasil) < 20 {
+            tambah(hasil, satu)
+        }
+    }
+    pemutar["terakhir"] = hasil
+    kembali panjang(hasil)
+}
+
+// Pengatur tidur dalam menit; 0 mematikan.
+fungsi pustaka_pemutar_atur_tidur(pemutar, menit) {
+    isi nilai = lantai(menit)
+    jika nilai < 0 { nilai = 0 }
+    pemutar["tidur_sisa_detik"] = nilai * 60
+    kembali pemutar["tidur_sisa_detik"]
+}
+
+// Satu detik berlalu; kembali benar tepat saat tidur
+// habis dan pemutar harus dijeda jembatan aplikasi.
+fungsi pustaka_pemutar_detik_berlalu(pemutar) {
+    jika pemutar["tidur_sisa_detik"] <= 0 {
+        kembali salah
+    }
+    pemutar["tidur_sisa_detik"] =
+        pemutar["tidur_sisa_detik"] - 1
+    jika pemutar["tidur_sisa_detik"] == 0 {
+        pustaka_pemutar_jeda(pemutar)
+        kembali benar
+    }
+    kembali salah
+}
+
+fungsi pustaka_label_tidur(pemutar) {
+    isi sisa = pemutar["tidur_sisa_detik"]
+    jika sisa <= 0 { kembali "Pengatur tidur mati" }
+    kembali "Berhenti memutar dalam " +
+        pustaka_waktu_terbaca(sisa)
+}
+
+// Cari judul mengandung kata, huruf besar-kecil sama;
+// kembali indeks pertama atau -1.
+fungsi pustaka_pemutar_cari(pemutar, kata) {
+    isi i = 0
+    selama i < panjang(pemutar["antrian"]) {
+        isi judul = pemutar["antrian"][i][0]
+        jika mengandung(huruf_kecil(judul),
+                       huruf_kecil(kata)) {
+            kembali i
+        }
+        i = i + 1
+    }
+    kembali -1
+}
+
+// Label notifikasi utuh satu kali terbaca TalkBack,
+// tombolnya Putar/Jeda, Berikutnya, Tutup.
+fungsi pustaka_label_notifikasi_pemutar(pemutar) {
+    isi judul = pustaka_pemutar_judul_sekarang(pemutar)
+    jika judul == "" {
+        kembali "Tidak ada lagu yang diputar"
+    }
+    isi keadaan = "jeda"
+    jika pemutar["sedang_putar"] {
+        keadaan = "sedang diputar"
+    }
+    kembali judul + ", " + keadaan + ", " +
+        pustaka_label_posisi(pemutar["posisi_detik"],
+            pustaka_pemutar_durasi_sekarang(pemutar))
+}
+
+fungsi pustaka_label_tutup_pemutar() {
+    kembali "Tutup pemutar"
+}

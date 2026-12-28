@@ -1,0 +1,72 @@
+// Pustaka bersama Nusantara tahap 3: waktu pemutar.
+// Format jam untuk layar dan format terbaca untuk
+// TalkBack, satu hitungan untuk semua aplikasi PLA:
+// pemutar lagu, ayat, dan editor memakai yang sama.
+
+// Dua angka dengan nol di depan: 5 menjadi "05".
+fungsi pustaka_dua_angka(angka_kecil) {
+    jika angka_kecil < 10 {
+        kembali "0" + teks(angka_kecil)
+    }
+    kembali teks(angka_kecil)
+}
+
+// Detik menjadi "0:00", "1:05", atau "1:02:03".
+// Detik negatif dianggap 0, tidak mengarang.
+fungsi pustaka_format_waktu(detik) {
+    isi total = lantai(detik)
+    jika total < 0 { total = 0 }
+    isi jam = lantai(total / 3600)
+    isi menit = lantai((total % 3600) / 60)
+    isi sisa = total % 60
+    jika jam > 0 {
+        kembali teks(jam) + ":" +
+            pustaka_dua_angka(menit) + ":" +
+            pustaka_dua_angka(sisa)
+    }
+    kembali teks(menit) + ":" + pustaka_dua_angka(sisa)
+}
+
+// Detik menjadi kata terbaca TalkBack utuh satu kali:
+// "0 detik", "1 menit 5 detik", "1 jam 2 menit 3 detik".
+// Bagian yang nol dilewati, kecuali semuanya nol.
+fungsi pustaka_waktu_terbaca(detik) {
+    isi total = lantai(detik)
+    jika total < 0 { total = 0 }
+    isi jam = lantai(total / 3600)
+    isi menit = lantai((total % 3600) / 60)
+    isi sisa = total % 60
+    isi bagian = []
+    jika jam > 0 {
+        tambah(bagian, teks(jam) + " jam")
+    }
+    jika menit > 0 {
+        tambah(bagian, teks(menit) + " menit")
+    }
+    jika sisa > 0 atau panjang(bagian) == 0 {
+        tambah(bagian, teks(sisa) + " detik")
+    }
+    kembali gabung_teks(bagian, " ")
+}
+
+// Label posisi utuh untuk TalkBack. Durasi 0 berarti
+// belum diketahui, jadi hanya posisi yang dibaca.
+fungsi pustaka_label_posisi(posisi_detik, durasi_detik) {
+    jika durasi_detik <= 0 {
+        kembali "Posisi " +
+            pustaka_waktu_terbaca(posisi_detik)
+    }
+    kembali "Posisi " +
+        pustaka_waktu_terbaca(posisi_detik) + " dari " +
+        pustaka_waktu_terbaca(durasi_detik)
+}
+
+// Persen posisi jujur 0 sampai 100; 0 bila durasi
+// belum diketahui.
+fungsi pustaka_persen_posisi(posisi_detik, durasi_detik) {
+    jika durasi_detik <= 0 { kembali 0 }
+    isi persen = lantai(posisi_detik * 100 / durasi_detik)
+    jika persen < 0 { persen = 0 }
+    jika persen > 100 { persen = 100 }
+    kembali persen
+}
