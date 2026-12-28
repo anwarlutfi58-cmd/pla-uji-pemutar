@@ -91,6 +91,14 @@ fungsi jb_gambar_teks_umum(x, y, ukuran, teks_gambar,
     isi maks_huruf = lantai(lebar_tersedia /
         (ukuran * 0.5))
     jika bukan (maks_huruf >= 1) { maks_huruf = 1 }
+    // Teks pendek yang muat sampai tepi kanan layar
+    // tidak dibungkus, misalnya label navigasi bawah
+    // Pengaturan di kolom paling kanan.
+    jika panjang(teks_gambar) * ukuran * 0.5 <=
+            lebar_layar - x {
+        maks_huruf = panjang(teks_gambar)
+        jika maks_huruf < 1 { maks_huruf = 1 }
+    }
     isi yy = y
     coba {
         jb_atur_cat(r, g, b)

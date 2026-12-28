@@ -5,7 +5,7 @@ PLA Player resmi dan tidak masuk katalog PLA Store.
 
 Perintah Bos 29 Desember 2026: nada uji dibuang, isi
 pemutar lama adalah YouTube dan jangan berubah. Maka
-uji-v0.5 ini pemutar YouTube sungguhan Bahasa Nusantara
+uji-v0.6 ini pemutar YouTube sungguhan Bahasa Nusantara
 dengan tampilan mengikuti PLA Player asli persis semua
 layar (Bos 29 Des 2026 mengirim tangkapan layar:
 uji-v0.4 huruf piksel tombol besar bertumpuk tidak
@@ -78,4 +78,4 @@ aliran dari jaringan sungguhan dan pengurai Nusantara
 terhadap jawaban aslinya, tanpa mencetak kunci atau URL
 aliran. DEX diperiksa `uji-dex-program/verifikasi-dex.py`
 wajib 0 kesalahan. Build GitHub Actions dari sumber,
-artefak PlaUjiPemutar, prerelease uji-v0.5.
+artefak PlaUjiPemutar, prerelease uji-v0.6.
