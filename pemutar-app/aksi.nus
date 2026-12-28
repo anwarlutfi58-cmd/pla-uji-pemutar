@@ -111,11 +111,21 @@ fungsi terima_kerja() {
         }
         daftar_tampil = daftar
         halaman = 0
-        layar = "hasil"
-        layar_daftar_terakhir = "hasil"
-        pesan = "Hasil pencarian " + kata_cari_terakhir +
-            ", " + teks(panjang(daftar)) +
-            " lagu. Ketuk lagu untuk memutar."
+        jika kategori_label != "" {
+            layar = "beranda"
+            layar_daftar_terakhir = "beranda"
+            pesan = kategori_label + ": " +
+                teks(panjang(daftar)) +
+                " lagu berkumpul di Beranda. Ketuk lagu " +
+                "untuk memutar, antrean mengikuti daftar ini."
+        } kalau tidak {
+            layar = "hasil"
+            layar_daftar_terakhir = "hasil"
+            pesan = "Hasil pencarian " +
+                kata_cari_terakhir + ", " +
+                teks(panjang(daftar)) +
+                " lagu. Ketuk lagu untuk memutar."
+        }
         kembali kosong
     }
     jika jenis == "putar" {
@@ -147,13 +157,23 @@ fungsi terima_kerja() {
 }
 
 fungsi aksi_cari() {
-    isi kata = rapikan_teks(kolom_teks())
+    kembali cari_kata(rapikan_teks(kolom_teks()))
+}
+
+fungsi cari_kata(kata) {
     jika kata == "" {
         pesan = "Ketik judul lagu dulu di kolom cari, " +
             "lalu ketuk Cari."
         kembali kosong
     }
     kata_cari_terakhir = kata
+    jika atur_riwayat_cari {
+        isi baru_cari = [kata]
+        untuk lama dalam riwayat_cari {
+            jika lama != kata { tambah(baru_cari, lama) }
+        }
+        riwayat_cari = baru_cari
+    }
     sedang_kerja = "cari"
     jika kerja_mulai("cari", kata) != 1 {
         sedang_kerja = ""
@@ -386,8 +406,8 @@ fungsi buka_beranda() {
 fungsi buka_cari() {
     layar = "cari"
     perlu_fokus_kolom = benar
-    pesan = "Cari lagu di YouTube. Ketik judul lagu " +
-        "di kolom cari, lalu ketuk Cari."
+    pesan = "Ketik judul lagu, saran pencarian muncul " +
+        "di bawah kolom."
     kembali kosong
 }
 
@@ -408,5 +428,133 @@ fungsi buka_terakhir() {
     halaman = 0
     pesan = "Terakhir Didengar, " +
         teks(panjang(daftar_tampil)) + " lagu"
+    kembali kosong
+}
+
+// ---- Halaman-halaman PLA Player lama, urutan sama ----
+fungsi buka_riwayat() {
+    layar = "riwayat"
+    layar_daftar_terakhir = "riwayat"
+    daftar_tampil = lagu_dari_id(pemutar["terakhir"])
+    halaman = 0
+    jika panjang(daftar_tampil) == 0 {
+        pesan = "Riwayat putar masih kosong. Putar lagu " +
+            "dulu, nanti riwayatnya muncul di sini."
+    } kalau tidak {
+        pesan = "Riwayat putar: " +
+            teks(panjang(daftar_tampil)) + " lagu."
+    }
+    kembali kosong
+}
+
+fungsi buka_playlist() {
+    layar = "playlist"
+    layar_daftar_terakhir = "playlist"
+    daftar_tampil = lagu_dari_id(pemutar["favorit"])
+    halaman = 0
+    jika panjang(daftar_tampil) == 0 {
+        pesan = "Playlist Playlist Saya masih kosong. " +
+            "Simpan lagu dengan tombol hati di baris lagu, " +
+            "atau menu titik tiga lalu Simpan ke Playlist."
+    } kalau tidak {
+        pesan = "Playlist Playlist Saya: " +
+            teks(panjang(daftar_tampil)) + " lagu. " +
+            "Urutan: " + urutan_playlist +
+            ". Tekan Putar Semua untuk memutar dari " +
+            "lagu pertama."
+    }
+    kembali kosong
+}
+
+fungsi buka_unduhan() {
+    layar = "unduhan"
+    layar_daftar_terakhir = "unduhan"
+    daftar_tampil = []
+    halaman = 0
+    pesan = "Belum ada unduhan. Unduh lagu dari menu " +
+        "titik tiga di baris lagu, nanti lagunya " +
+        "tersimpan di sini dan bisa diputar tanpa internet."
+    kembali kosong
+}
+
+fungsi buka_pengaturan() {
+    layar = "pengaturan"
+    pesan = "Atur aplikasi di halaman ini. Semua " +
+        "pilihan langsung tersimpan."
+    kembali kosong
+}
+
+fungsi buka_mood() {
+    layar = "mood"
+    pesan = "Pilihan Mood dan Kategori"
+    kembali kosong
+}
+
+fungsi pilih_kategori(label, kata) {
+    jika label == "Saran Beranda (biasa)" {
+        kategori_label = ""
+        buka_beranda()
+        kembali kosong
+    }
+    kategori_label = label
+    pesan = "Mengumpulkan " + label + "..."
+    cari_kata(kata)
+    kembali kosong
+}
+
+fungsi putar_semua_playlist() {
+    isi daftar = lagu_dari_id(pemutar["favorit"])
+    jika panjang(daftar) == 0 {
+        pesan = "Playlist masih kosong, belum ada yang " +
+            "bisa diputar."
+        kembali kosong
+    }
+    daftar_tampil = daftar
+    atur_antrian(daftar)
+    pustaka_pemutar_pindah(pemutar, 0)
+    layar = "putar"
+    pesan = "Memutar semua Playlist dari lagu pertama: " +
+        daftar[0][1]
+    minta_aliran(0)
+    kembali kosong
+}
+
+fungsi aksi_mode_lanjut() {
+    jika mode_lanjut == "Campur" {
+        mode_lanjut = "Berdasarkan Channel"
+    } kalau tidak jika mode_lanjut ==
+            "Berdasarkan Channel" {
+        mode_lanjut = "Acak"
+    } kalau tidak {
+        mode_lanjut = "Campur"
+    }
+    pesan = "Mode lanjut diganti: " + mode_lanjut + "."
+    kembali kosong
+}
+
+fungsi aksi_tidak_disukai(lagu) {
+    jika lagu == kosong { kembali kosong }
+    tambah(tidak_disukai, lagu[0])
+    isi sisa = []
+    untuk lain dalam daftar_tampil {
+        jika lain[0] != lagu[0] { tambah(sisa, lain) }
+    }
+    daftar_tampil = sisa
+    pesan = "Tidak disukai: " + lagu[1] +
+        ". Lagu ini tidak akan tampil lagi."
+    kembali kosong
+}
+
+fungsi buka_menu_lagu(id) {
+    untuk lagu dalam daftar_tampil {
+        jika lagu[0] == id { lagu_menu = lagu }
+    }
+    jika lagu_menu == kosong dan ada(peta_lagu, id) {
+        lagu_menu = peta_lagu[id]
+    }
+    layar = "menu_lagu"
+    jika lagu_menu != kosong {
+        pesan = lagu_menu[1]
+    }
     kembali kosong
 }

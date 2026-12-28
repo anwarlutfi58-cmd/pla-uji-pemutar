@@ -239,8 +239,16 @@ fungsi utama() {
     gambar()
     periksa("menu beranda ada",
             mengandung(gabung_teks(catatan_label, "|"),
-                       "Cari Lagu di YouTube"), benar)
-    periksa("ketuk Cari Lagu", ketuk("Cari Lagu"), benar)
+                       "Kolom pencarian lagu. Ketuk dua kali untuk membuka halaman pencarian."), benar)
+    isi urutan_label = gabung_teks(catatan_label, "|")
+    periksa("urutan nav asli",
+        mengandung(urutan_label,
+            "Beranda|Riwayat putar|Playlist|Unduhan, lagu yang bisa diputar offline|Pengaturan"),
+        benar)
+    periksa("mood di beranda",
+        mengandung(urutan_label,
+            "Pilihan mood dan kategori"), benar)
+    periksa("ketuk Cari Lagu", ketuk("Cari lagu di YouTube"), benar)
     periksa("layar cari", layar, "cari")
     periksa("kolom tampil", kolom_tampil_terakhir, benar)
     kolom_isi = "Separuh Aku"
@@ -270,25 +278,24 @@ fungsi utama() {
             5)
     periksa("ketuk Putar", ketuk("Putar"), benar)
     periksa("putar lagi jalan", suara_jalan, benar)
-    periksa("ketuk Berikutnya", ketuk("Berikutnya"), benar)
+    periksa("ketuk Berikutnya", ketuk("Lagu berikutnya"), benar)
     periksa("judul berikutnya",
             pustaka_pemutar_judul_sekarang(pemutar),
             "Ada Apa Denganmu")
     suara_pos = 1
-    periksa("ketuk Sebelumnya", ketuk("Sebelumnya"), benar)
+    periksa("ketuk Sebelumnya", ketuk("Lagu sebelumnya"), benar)
     periksa("judul sebelumnya",
             pustaka_pemutar_judul_sekarang(pemutar),
             "Separuh Aku")
-    periksa("ketuk Favorit", ketuk("Favorit lagu ini"),
+    periksa("ketuk Simpan ke Playlist", ketuk("Simpan ke Playlist"),
             benar)
     periksa("favorit masuk",
             pustaka_pemutar_adalah_favorit(pemutar,
                 "idlagu00001"), benar)
-    isi sebelum_acak = id_sekarang()
-    periksa("ketuk Acak", ketuk("Putar Acak"), benar)
-    periksa("acak tidak sama",
-            id_sekarang() != sebelum_acak, benar)
-    periksa("ketuk Ulang", ketuk("Ulang"), benar)
+    periksa("ketuk Mode lanjut", ketuk("Mode lanjut: Campur"), benar)
+    periksa("mode lanjut channel", mode_lanjut,
+            "Berdasarkan Channel")
+    periksa("ketuk Ulang", ketuk("Ulang: Mati"), benar)
     periksa("ulang semua", pemutar["mode_ulang"], "semua")
     isi id_habis = id_sekarang()
     suara_selesai_tiruan = benar
@@ -297,14 +304,15 @@ fungsi utama() {
             id_sekarang() != id_habis, benar)
     periksa("selesai lanjut tetap putar",
             pustaka_pemutar_sedang_putar(pemutar), benar)
-    periksa("ketuk Beranda", ketuk("Beranda"), benar)
+    buka_beranda()
+    periksa("kembali beranda", layar, "beranda")
     periksa("beranda berisi terakhir",
             panjang(daftar_tampil) > 0, benar)
-    periksa("ketuk Favorit menu", ketuk("Favorit"), benar)
-    periksa("layar favorit", layar, "favorit")
+    periksa("ketuk Playlist nav", ketuk("Playlist"), benar)
+    periksa("layar playlist", layar, "playlist")
     periksa("ketuk lagu favorit", ketuk("Separuh Aku"),
             benar)
-    periksa("putar dari favorit", id_sekarang(),
+    periksa("putar dari playlist", id_sekarang(),
             "idlagu00001")
     periksa("ketuk Terakhir menu dari putar tidak ada",
             layar, "putar")

@@ -3,15 +3,7 @@ fungsi utama() {
     siapkan_pemutar()
     layar = "beranda"
     layar_daftar_terakhir = "beranda"
-    jika panjang(daftar_tampil) == 0 {
-        pesan = "PlaUjiPemutar, pemutar YouTube. " +
-            "Ketuk Cari Lagu, ketik judul lagu, " +
-            "lalu ketuk Cari."
-    } kalau tidak {
-        pesan = "PlaUjiPemutar, pemutar YouTube. " +
-            "Beranda, Cari Lagu, Favorit, " +
-            "Terakhir Didengar."
-    }
+    pesan = "Ketik judul lagu lalu tekan tombol Cari."
     cetak(pesan)
 }
 
@@ -22,11 +14,14 @@ fungsi kembali_layar() {
             pesan = "Hasil pencarian " +
                 kata_cari_terakhir
         } kalau tidak jika layar_daftar_terakhir ==
-                "favorit" {
-            buka_favorit()
+                "playlist" {
+            buka_playlist()
         } kalau tidak jika layar_daftar_terakhir ==
-                "terakhir" {
-            buka_terakhir()
+                "riwayat" {
+            buka_riwayat()
+        } kalau tidak jika layar_daftar_terakhir ==
+                "unduhan" {
+            buka_unduhan()
         } kalau tidak {
             buka_beranda()
         }

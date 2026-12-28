@@ -5,9 +5,18 @@ PLA Player resmi dan tidak masuk katalog PLA Store.
 
 Perintah Bos 29 Desember 2026: nada uji dibuang, isi
 pemutar lama adalah YouTube dan jangan berubah. Maka
-uji-v0.2 ini pemutar YouTube sungguhan Bahasa Nusantara:
-menu Beranda, Cari Lagu, Favorit, Terakhir Didengar
-seperti pemutar lama. Ketik judul di kolom cari asli
+uji-v0.3 ini pemutar YouTube sungguhan Bahasa Nusantara
+dengan tampilan mengikuti PLA Player lama persis menu
+dan urutannya (Bos 29 Des 2026: tampilan uji-v0.2
+berbeda jauh): Beranda PLA Player, Cari lagu di
+YouTube, Pilihan Mood dan Kategori, daftar lagu
+Sukai/titik tiga, mini player, navigasi bawah
+Beranda/Riwayat/Playlist/Unduhan/Pengaturan;
+Pencarian kolom/Cari/Filter/saran/hasil; Sedang
+Diputar judul/channel/Posisi/Lagu sebelumnya/
+Putar-Jeda/Lagu berikutnya/Ulang/Timer Tidur/
+Kecepatan/Lihat Antrean/Equalizer/Simpan ke
+Playlist/Sukai/Tidak disukai/Mode lanjut/Lagu Serupa. Ketik judul di kolom cari asli
 Android, ketuk Cari, hasil lagu YouTube tampil, ketuk
 lagu memutar aliran audionya sungguhan.
 
@@ -50,15 +59,15 @@ diuji di HP Bos dan dinyatakan beres.
 
 Cara uji Bos: pengelola repo, pilih pla-uji-pemutar,
 menu 7 Unduh APK terbaru, pasang, buka PlaUjiPemutar,
-ketuk Cari Lagu, ketik judul lagu, ketuk Cari, ketuk
-lagu hasil pencarian, lalu coba Putar/Jeda, Berikutnya,
-Sebelumnya, Favorit, Acak, Ulang.
+ketuk Cari lagu di YouTube, ketik judul, ketuk Cari,
+ketuk lagu, lalu coba Lagu sebelumnya, Putar/Jeda,
+Lagu berikutnya, Ulang, Mode lanjut.
 
-Uji komputer: `uji-logika-pemutar.nus` 44 pemeriksaan
+Uji komputer: `uji-logika-pemutar.nus` 46 pemeriksaan
 SEMUA LULUS dengan jaringan tiruan bentuk jawaban
 YouTube. `uji-jaringan-youtube.py` membuktikan cari dan
 aliran dari jaringan sungguhan dan pengurai Nusantara
 terhadap jawaban aslinya, tanpa mencetak kunci atau URL
 aliran. DEX diperiksa `uji-dex-program/verifikasi-dex.py`
 wajib 0 kesalahan. Build GitHub Actions dari sumber,
-artefak PlaUjiPemutar, prerelease uji-v0.2.
+artefak PlaUjiPemutar, prerelease uji-v0.3.

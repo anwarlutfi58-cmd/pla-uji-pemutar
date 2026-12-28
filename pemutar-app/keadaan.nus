@@ -34,6 +34,26 @@ isi id_termuat = ""
 isi id_siap_url = ""
 isi url_siap = ""
 isi perlu_fokus_kolom = salah
+// Keadaan mengikuti PLA Player lama persis urutannya:
+// navigasi bawah Beranda, Riwayat, Playlist, Unduhan,
+// Pengaturan; mode lanjut Campur, Berdasarkan Channel,
+// Acak; filter pencarian Semua, Lagu, Channel.
+isi mode_lanjut = "Campur"
+isi filter_cari = "Semua"
+isi riwayat_cari = []
+isi tidak_disukai = []
+isi lagu_menu = kosong
+isi kategori_label = ""
+isi kecepatan_label = "1x"
+isi timer_label = "Timer Tidur"
+isi urutan_playlist = "Pertama ditambahkan"
+isi atur_riwayat_putar = benar
+isi atur_riwayat_cari = benar
+isi atur_posisi = benar
+isi atur_kualitas = "Menengah"
+isi atur_folder = "Folder Unduhan"
+isi atur_warna = "Merah"
+isi atur_ukuran_teks = "Sedang"
 
 fungsi jalur_simpan(nama) {
     isi folder = folder_aplikasi()

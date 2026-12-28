@@ -1,198 +1,373 @@
-// Layar PlaUjiPemutar: kepala dan tombol besar satu
-// label TalkBack utuh, bentuk yang Bos sukai dari
-// pustaka menu.nus. Menu Beranda, Cari Lagu, Favorit,
-// Terakhir Didengar seperti pemutar lama; daftar lagu
-// enam per halaman dengan Lagu Berikutnya/Sebelumnya.
-
-fungsi baris_baru(y, tinggi_baris, label, label_akses) {
-    isi lebar_layar = layar_lebar()
-    isi tepi = lebar_layar * 0.04
-    pustaka_tombol(tepi, y, lebar_layar - tepi * 2,
-                   tinggi_baris, label, label_akses)
-    kembali y + tinggi_baris + 8
+// Layar mengikuti PLA Player lama persis menu urutan
+// tampilan. Beranda: PLA Player, Cari lagu di YouTube,
+// Pilihan Mood dan Kategori, status, daftar lagu,
+// mini player, nav Beranda Riwayat Playlist Unduhan
+// Pengaturan. Pencarian: Pencarian, kolom, Cari,
+// Filter, saran, hasil, mini. Sedang Diputar: judul,
+// channel, Posisi lagu, Lagu sebelumnya, Putar/Jeda,
+// Lagu berikutnya, Ulang, Timer Tidur, Kecepatan,
+// Lihat Antrean, Equalizer, Simpan ke Playlist, Sukai,
+// Tidak disukai, Mode lanjut, Lagu Serupa.
+fungsi baris_baru(y, t, label, akses) {
+    isi l = layar_lebar()
+    isi tepi = l * 0.04
+    pustaka_tombol(tepi, y, l - tepi * 2, t, label, akses)
+    kembali y + t + 8
 }
-
+fungsi kecil(x, y, lebar, t, label, akses) {
+    pustaka_tombol(x, y, lebar, t, label, akses)
+    kembali kosong
+}
 fungsi label_lagu(lagu) {
     isi label = lagu[1]
-    jika lagu[2] != "" {
-        label = label + ", " + lagu[2]
-    }
+    jika lagu[2] != "" { label = label + ", " + lagu[2] }
     jika lagu[3] > 0 {
         label = label + ", " + pustaka_waktu_terbaca(lagu[3])
     }
-    jika pustaka_pemutar_adalah_favorit(pemutar, lagu[0]) {
-        label = label + ", favorit"
-    }
-    jika lagu[0] == id_sekarang() dan
-            pustaka_pemutar_sedang_putar(pemutar) {
-        label = label + ", sedang diputar"
-    }
     kembali label
 }
-
-fungsi baris_lagu(y, tinggi_baris, lagu) {
-    isi judul_tampil = lagu[1]
-    jika panjang(judul_tampil) > 64 {
-        judul_tampil = potong_teks(judul_tampil, 0, 64)
+fungsi baris_lagu(y, t, lagu) {
+    isi l = layar_lebar()
+    isi tepi = l * 0.04
+    isi utama = (l - tepi * 2) * 0.68
+    isi sempit = (l - tepi * 2) * 0.15
+    isi judul = lagu[1]
+    jika panjang(judul) > 42 {
+        judul = potong_teks(judul, 0, 42)
     }
-    isi y_baru = baris_baru(y, tinggi_baris, judul_tampil,
-                            label_lagu(lagu))
-    // Id lagu ditempel di tombol supaya ketukan tepat
-    // lagu ini walau judulnya sama dengan lagu lain.
+    kecil(tepi, y, utama, t, judul, label_lagu(lagu))
     tambah(tombol[panjang(tombol) - 1], lagu[0])
-    kembali y_baru
-}
-
-fungsi baris_menu(y, tinggi_baris) {
-    y = baris_baru(y, tinggi_baris, "Beranda", "Beranda")
-    y = baris_baru(y, tinggi_baris, "Cari Lagu",
-                   "Cari Lagu di YouTube")
-    y = baris_baru(y, tinggi_baris, "Favorit",
-        "Favorit, " + teks(panjang(pemutar["favorit"])) +
-            " lagu")
-    y = baris_baru(y, tinggi_baris, "Terakhir Didengar",
-        "Terakhir Didengar, " +
-            teks(panjang(pemutar["terakhir"])) + " lagu")
-    kembali y
-}
-
-fungsi gambar_daftar(y, tinggi_baris, kata_kosong) {
-    isi jumlah = panjang(daftar_tampil)
-    isi per_halaman = 6
-    isi jumlah_halaman = lantai((jumlah + per_halaman - 1) /
-                                per_halaman)
-    jika jumlah_halaman < 1 { jumlah_halaman = 1 }
-    jika halaman >= jumlah_halaman {
-        halaman = jumlah_halaman - 1
+    tambah(tombol[panjang(tombol) - 1], "lagu")
+    isi sukai = "Sukai"
+    jika pustaka_pemutar_adalah_favorit(pemutar, lagu[0]) {
+        sukai = "Sukai, terpilih"
     }
+    kecil(tepi + utama + 6, y, sempit, t, "Sukai",
+          sukai + ", " + lagu[1])
+    tambah(tombol[panjang(tombol) - 1], lagu[0])
+    tambah(tombol[panjang(tombol) - 1], "sukai")
+    kecil(tepi + utama + sempit + 12, y, sempit, t,
+          "Titik tiga", "Menu lagu, " + lagu[1])
+    tambah(tombol[panjang(tombol) - 1], lagu[0])
+    tambah(tombol[panjang(tombol) - 1], "menu")
+    kembali y + t + 8
+}
+fungsi gambar_daftar(y, t, kata_kosong) {
+    isi jumlah = panjang(daftar_tampil)
+    isi per = 5
+    isi hal = lantai((jumlah + per - 1) / per)
+    jika hal < 1 { hal = 1 }
+    jika halaman >= hal { halaman = hal - 1 }
     jika halaman < 0 { halaman = 0 }
     jika jumlah == 0 {
-        y = baris_baru(y, tinggi_baris, "Belum ada lagu",
-                       kata_kosong)
-        kembali y
+        kembali baris_baru(y, t, kata_kosong, kata_kosong)
     }
-    isi awal = halaman * per_halaman
-    isi akhir = awal + per_halaman
+    isi awal = halaman * per
+    isi akhir = awal + per
     jika akhir > jumlah { akhir = jumlah }
     isi i = awal
     selama i < akhir {
-        y = baris_lagu(y, tinggi_baris, daftar_tampil[i])
+        y = baris_lagu(y, t, daftar_tampil[i])
         i = i + 1
     }
-    jika halaman + 1 < jumlah_halaman {
-        y = baris_baru(y, tinggi_baris, "Lagu Berikutnya",
-            "Lagu Berikutnya, halaman " +
-                teks(halaman + 2) + " dari " +
-                teks(jumlah_halaman))
+    jika halaman + 1 < hal {
+        y = baris_baru(y, t, "Lagu Berikutnya",
+            "Lagu Berikutnya, halaman " + teks(halaman + 2) +
+                " dari " + teks(hal))
     }
     jika halaman > 0 {
-        y = baris_baru(y, tinggi_baris, "Lagu Sebelumnya",
+        y = baris_baru(y, t, "Lagu Sebelumnya",
             "Lagu Sebelumnya, halaman " + teks(halaman) +
-                " dari " + teks(jumlah_halaman))
+                " dari " + teks(hal))
     }
     kembali y
 }
-
+fungsi gambar_mini(y, t) {
+    isi lagu = lagu_sekarang()
+    jika lagu == kosong { kembali y }
+    isi l = layar_lebar()
+    isi tepi = l * 0.04
+    isi utama = (l - tepi * 2) * 0.62
+    isi sempit = (l - tepi * 2) * 0.18
+    isi judul = lagu[1]
+    jika panjang(judul) > 36 {
+        judul = potong_teks(judul, 0, 36)
+    }
+    kecil(tepi, y, utama, t, judul,
+        "Mini player. Sedang diputar: " + lagu[1] +
+            ", oleh " + lagu[2] + ". Ketuk dua kali " +
+            "untuk membuka layar lagu penuh.")
+    kecil(tepi + utama + 6, y, sempit, t,
+          pustaka_label_putar_jeda(pemutar),
+          pustaka_label_putar_jeda(pemutar))
+    kecil(tepi + utama + sempit + 12, y, sempit, t,
+          "Lagu berikutnya", "Lagu berikutnya")
+    kembali y + t + 8
+}
+fungsi gambar_nav(y, t) {
+    isi l = layar_lebar()
+    isi tepi = l * 0.04
+    isi satu = (l - tepi * 2 - 32) / 5
+    isi nama = ["Beranda", "Riwayat", "Playlist",
+                "Unduhan", "Pengaturan"]
+    isi akses = ["Beranda", "Riwayat putar", "Playlist",
+        "Unduhan, lagu yang bisa diputar offline",
+        "Pengaturan"]
+    isi i = 0
+    selama i < 5 {
+        kecil(tepi + i * (satu + 8), y, satu, t,
+              nama[i], akses[i])
+        i = i + 1
+    }
+    kembali y + t + 8
+}
+fungsi kepala_utama(t) {
+    isi y = pustaka_kepala("PLA Player")
+    y = baris_baru(y, t, "Cari lagu di YouTube",
+        "Kolom pencarian lagu. Ketuk dua kali untuk " +
+            "membuka halaman pencarian.")
+    y = baris_baru(y, t, "Pilihan Mood dan Kategori",
+        "Pilihan mood dan kategori. Ketuk dua kali " +
+            "untuk memilih mood musik, Berita, dan " +
+            "kategori lain.")
+    kembali y
+}
 fungsi gambar() {
     terima_kerja()
     samakan_posisi()
     tombol = []
     catat_status(pesan)
-    isi tinggi_baris = layar_tinggi() * 0.055
-    jika layar != "cari" {
+    isi t = layar_tinggi() * 0.05
+    jika layar != "cari" dan layar != "hasil" {
         kolom_sembunyi()
     }
-    jika layar == "beranda" {
-        isi y = pustaka_kepala("Beranda")
-        y = baris_menu(y, tinggi_baris)
-        y = gambar_daftar(y, tinggi_baris,
-            "Belum ada lagu di Beranda. Ketuk Cari Lagu " +
-                "untuk mencari lagu YouTube.")
+    jika layar == "beranda" atau layar == "riwayat" atau
+            layar == "playlist" {
+        isi y = kepala_utama(t)
+        jika layar == "playlist" {
+            y = baris_baru(y, t, "Playlist: Playlist Saya",
+                "Playlist yang dibuka: Playlist Saya. " +
+                    "Ketuk dua kali untuk memilih, membuat, " +
+                    "mengganti nama, atau menghapus playlist.")
+            y = baris_baru(y, t, "Putar Semua",
+                "Putar semua lagu di Playlist")
+            y = baris_baru(y, t,
+                "Urutkan: " + urutan_playlist,
+                "Pilih urutan Playlist. Urutan sekarang: " +
+                    urutan_playlist)
+        }
+        isi kosong_kata = "Cari dan putar lagu dulu, nanti " +
+            "di sini muncul lagu-lagu lain dari channel " +
+            "yang pernah Anda dengarkan."
+        jika layar == "riwayat" {
+            kosong_kata = "Riwayat putar masih kosong. " +
+                "Putar lagu dulu, nanti riwayatnya muncul " +
+                "di sini."
+        }
+        jika layar == "playlist" {
+            kosong_kata = "Playlist Playlist Saya masih kosong."
+        }
+        y = gambar_daftar(y, t, kosong_kata)
+        y = gambar_mini(y, t)
+        y = gambar_nav(y, t)
     }
-    jika layar == "cari" {
-        isi y = pustaka_kepala("Cari Lagu")
-        isi lebar_layar = layar_lebar()
-        isi tepi = lebar_layar * 0.04
-        kolom_tampil(tepi, y, lebar_layar - tepi * 2,
-                     tinggi_baris * 1.15,
-                     "Kolom cari lagu YouTube")
+    jika layar == "mood" {
+        isi y = pustaka_kepala("Pilihan Mood dan Kategori")
+        isi daftar_mood = ["Saran Beranda (biasa)",
+            "Mood Santai", "Mood Semangat", "Mood Bahagia",
+            "Mood Sedih", "Mood Fokus",
+            "Mood Tidur dan Relaksasi", "Berita", "Dangdut",
+            "Pop Indonesia", "Religi dan Sholawat",
+            "Lagu Anak", "Campursari dan Jawa"]
+        untuk nama dalam daftar_mood {
+            y = baris_baru(y, t, nama, nama)
+        }
+    }
+    jika layar == "cari" atau layar == "hasil" {
+        isi y = pustaka_kepala("Pencarian")
+        isi l = layar_lebar()
+        isi tepi = l * 0.04
+        kolom_tampil(tepi, y, l - tepi * 2, t * 1.15,
+                     "Kolom pencarian lagu")
         jika perlu_fokus_kolom {
             perlu_fokus_kolom = salah
             kolom_fokus()
         }
-        y = y + tinggi_baris * 1.15 + 8
-        y = baris_baru(y, tinggi_baris, "Cari",
-            "Cari lagu di YouTube")
-        y = baris_menu(y, tinggi_baris)
+        y = y + t * 1.15 + 8
+        y = baris_baru(y, t, "Cari", "Cari")
+        y = baris_baru(y, t, "Filter: " + filter_cari,
+            "Filter hasil pencarian. Sekarang: " +
+                filter_cari + ". Ketuk dua kali untuk " +
+                "mengganti filter.")
+        jika layar == "cari" {
+            jika panjang(riwayat_cari) == 0 {
+                y = baris_baru(y, t,
+                    "Ketik judul lagu, saran pencarian " +
+                        "muncul di bawah kolom.",
+                    "Ketik judul lagu, saran pencarian " +
+                        "muncul di bawah kolom.")
+            } kalau tidak {
+                untuk kata dalam riwayat_cari {
+                    y = baris_baru(y, t, kata,
+                        "Saran pencarian, " + kata)
+                }
+                y = baris_baru(y, t,
+                    "Hapus semua riwayat pencarian",
+                    "Hapus semua riwayat pencarian")
+            }
+        } kalau tidak {
+            y = gambar_daftar(y, t,
+                "Belum ada hasil. Tunggu pencarian selesai " +
+                    "atau cari kata lain.")
+        }
+        y = gambar_mini(y, t)
     }
-    jika layar == "hasil" {
-        isi y = pustaka_kepala("Hasil Pencarian")
-        y = baris_menu(y, tinggi_baris)
-        y = gambar_daftar(y, tinggi_baris,
-            "Belum ada hasil. Tunggu pencarian selesai " +
-                "atau cari kata lain.")
+    jika layar == "unduhan" {
+        isi y = pustaka_kepala("Unduhan")
+        y = gambar_daftar(y, t,
+            "Belum ada unduhan. Unduh lagu dari menu " +
+                "titik tiga di baris lagu.")
+        y = gambar_mini(y, t)
+        y = gambar_nav(y, t)
     }
-    jika layar == "favorit" {
-        isi y = pustaka_kepala("Favorit")
-        y = baris_menu(y, tinggi_baris)
-        y = gambar_daftar(y, tinggi_baris,
-            "Belum ada lagu favorit. Putar lagu lalu " +
-                "ketuk Favorit lagu ini.")
+    jika layar == "pengaturan" {
+        isi y = pustaka_kepala("Pengaturan")
+        y = baris_baru(y, t, "Mengingat data ketika memutar",
+            "Mengingat data ketika memutar")
+        y = baris_baru(y, t, "Ingat riwayat putar",
+            "Ingat riwayat putar")
+        y = baris_baru(y, t, "Ingat riwayat pencarian",
+            "Ingat riwayat pencarian")
+        y = baris_baru(y, t, "Ingat posisi terakhir lagu",
+            "Ingat posisi terakhir lagu")
+        y = baris_baru(y, t,
+            "Kualitas Streaming: " + atur_kualitas,
+            "Kualitas Streaming, " + atur_kualitas)
+        y = baris_baru(y, t,
+            "Folder Unduhan: " + atur_folder,
+            "Folder Unduhan, " + atur_folder)
+        y = baris_baru(y, t,
+            "Warna Keseluruhan: " + atur_warna,
+            "Warna Keseluruhan, " + atur_warna)
+        y = baris_baru(y, t,
+            "Ukuran Teks Keseluruhan: " + atur_ukuran_teks,
+            "Ukuran Teks Keseluruhan, " + atur_ukuran_teks)
+        y = baris_baru(y, t, "Lagu Tidak Disukai",
+            "Lagu Tidak Disukai. Ketuk dua kali untuk " +
+                "melihat daftarnya dan membatalkan tanda.")
+        y = gambar_nav(y, t)
     }
-    jika layar == "terakhir" {
-        isi y = pustaka_kepala("Terakhir Didengar")
-        y = baris_menu(y, tinggi_baris)
-        y = gambar_daftar(y, tinggi_baris,
-            "Belum ada lagu terakhir didengar.")
+    jika layar == "menu_lagu" {
+        isi judul_menu = "Menu lagu"
+        jika lagu_menu != kosong { judul_menu = lagu_menu[1] }
+        isi y = pustaka_kepala(judul_menu)
+        isi sukai = "Sukai"
+        jika lagu_menu != kosong dan
+                pustaka_pemutar_adalah_favorit(pemutar,
+                                               lagu_menu[0]) {
+            sukai = "Sukai, terpilih"
+        }
+        y = baris_baru(y, t, sukai, sukai)
+        y = baris_baru(y, t, "Tidak disukai", "Tidak disukai")
+        y = baris_baru(y, t, "Bagikan", "Bagikan")
+        y = baris_baru(y, t, "Putar Berikutnya",
+                       "Putar Berikutnya")
+        y = baris_baru(y, t, "Tambah ke Antrean",
+                       "Tambah ke Antrean")
+        y = baris_baru(y, t, "Simpan ke Playlist...",
+                       "Simpan ke Playlist...")
+        y = baris_baru(y, t, "Unduh Audio", "Unduh Audio")
+        jika lagu_menu != kosong dan
+                pustaka_pemutar_adalah_favorit(pemutar,
+                                               lagu_menu[0]) {
+            y = baris_baru(y, t,
+                "Hapus dari Playlist Playlist Saya",
+                "Hapus dari Playlist Playlist Saya")
+        }
+    }
+    jika layar == "antrean" {
+        isi y = pustaka_kepala("Antrean")
+        isi simpan_tampil = daftar_tampil
+        daftar_tampil = daftar_lagu
+        y = gambar_daftar(y, t,
+            "Antrean masih kosong. Cari dan putar lagu " +
+                "dulu, antreannya muncul di sini.")
+        daftar_tampil = simpan_tampil
+        y = gambar_mini(y, t)
     }
     jika layar == "putar" {
         isi y = pustaka_kepala("Sedang Diputar")
         isi lagu = lagu_sekarang()
         isi judul = pustaka_pemutar_judul_sekarang(pemutar)
-        isi keadaan = "jeda"
-        jika pustaka_pemutar_sedang_putar(pemutar) {
-            keadaan = "sedang diputar"
-        }
-        isi label_judul = judul + ", " + keadaan
-        jika lagu != kosong dan lagu[2] != "" {
-            label_judul = judul + ", " + lagu[2] + ", " +
-                keadaan
-        }
         isi judul_tampil = judul
         jika panjang(judul_tampil) > 64 {
             judul_tampil = potong_teks(judul_tampil, 0, 64)
         }
-        y = baris_baru(y, tinggi_baris, judul_tampil,
-                       label_judul)
-        y = baris_baru(y, tinggi_baris, "Posisi",
-            pustaka_label_posisi(
+        y = baris_baru(y, t, judul_tampil, judul)
+        isi channel = ""
+        jika lagu != kosong { channel = lagu[2] }
+        y = baris_baru(y, t, channel, channel)
+        y = baris_baru(y, t, "Posisi lagu",
+            "Posisi lagu, " + pustaka_label_posisi(
                 pustaka_pemutar_posisi(pemutar),
-                pustaka_pemutar_durasi_sekarang(pemutar)) +
-                ". Ketuk untuk membaca posisi terbaru.")
-        y = baris_baru(y, tinggi_baris,
-            pustaka_label_putar_jeda(pemutar),
-            pustaka_label_putar_jeda(pemutar) + ", " + judul)
-        y = baris_baru(y, tinggi_baris, "Berikutnya",
-                       pustaka_label_berikutnya())
-        y = baris_baru(y, tinggi_baris, "Sebelumnya",
-                       pustaka_label_sebelumnya())
-        isi label_fav = "Tambah ke favorit, " + judul
+                pustaka_pemutar_durasi_sekarang(pemutar)))
+        isi l = layar_lebar()
+        isi tepi = l * 0.04
+        isi satu = (l - tepi * 2 - 16) / 3
+        kecil(tepi, y, satu, t, "Lagu sebelumnya",
+              "Lagu sebelumnya")
+        kecil(tepi + satu + 8, y, satu, t,
+              pustaka_label_putar_jeda(pemutar),
+              pustaka_label_putar_jeda(pemutar))
+        kecil(tepi + (satu + 8) * 2, y, satu, t,
+              "Lagu berikutnya", "Lagu berikutnya")
+        y = y + t + 8
+        isi ulang = "Ulang: Mati"
+        jika pemutar["mode_ulang"] == "semua" {
+            ulang = "Ulang: Ulang Semua"
+        }
+        jika pemutar["mode_ulang"] == "satu" {
+            ulang = "Ulang: Ulang Satu Lagu"
+        }
+        y = baris_baru(y, t, ulang, ulang)
+        y = baris_baru(y, t, timer_label, timer_label)
+        y = baris_baru(y, t, "Kecepatan: " + kecepatan_label,
+                       "Kecepatan: " + kecepatan_label)
+        y = baris_baru(y, t, "Lihat Antrean", "Lihat Antrean")
+        y = baris_baru(y, t, "Equalizer", "Equalizer")
+        isi simpan = "Simpan ke Playlist"
         jika lagu != kosong dan
                 pustaka_pemutar_adalah_favorit(pemutar,
                                                lagu[0]) {
-            label_fav = "Hapus dari favorit, " + judul
+            simpan = "Hapus dari Playlist"
         }
-        y = baris_baru(y, tinggi_baris, "Favorit lagu ini",
-                       label_fav)
-        y = baris_baru(y, tinggi_baris, "Putar Acak",
-                       pustaka_label_acak() +
-                           ", tanpa mengulang lagu yang sama")
-        y = baris_baru(y, tinggi_baris, "Ulang",
-            pustaka_label_ulang(pemutar) +
-                ". Ketuk untuk mengganti mode ulang.")
-        y = baris_baru(y, tinggi_baris, "Beranda",
-                       "Beranda")
-        y = baris_baru(y, tinggi_baris, "Cari Lagu",
-                       "Cari Lagu di YouTube")
+        y = baris_baru(y, t, simpan, simpan)
+        isi sukai = "Sukai"
+        jika lagu != kosong dan
+                pustaka_pemutar_adalah_favorit(pemutar,
+                                               lagu[0]) {
+            sukai = "Sukai, terpilih"
+        }
+        y = baris_baru(y, t, sukai, sukai)
+        y = baris_baru(y, t, "Tidak disukai", "Tidak disukai")
+        y = baris_baru(y, t, "Mode lanjut: " + mode_lanjut,
+                       "Mode lanjut: " + mode_lanjut)
+        y = baris_baru(y, t, "Lagu Serupa", "Lagu Serupa")
+        isi serupa = []
+        untuk lain dalam daftar_lagu {
+            jika lagu != kosong dan lain[0] != lagu[0] dan
+                    lain[2] == lagu[2] {
+                tambah(serupa, lain)
+            }
+        }
+        jika panjang(serupa) == 0 {
+            y = baris_baru(y, t, "Coba Lagi Muat Lagu Serupa",
+                           "Coba lagi memuat lagu serupa")
+        } kalau tidak {
+            isi simpan_tampil = daftar_tampil
+            daftar_tampil = serupa
+            y = gambar_daftar(y, t, "Lagu Serupa")
+            daftar_tampil = simpan_tampil
+        }
     }
 }
