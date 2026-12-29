@@ -110,6 +110,70 @@ fungsi mentah_gambar_kotak_bulat(x, y, l, t,
     kembali kosong
 }
 
+// Ikon vektor persis drawable PLA Player asli
+// (ic_home, ic_history, ic_favorite, ic_play, ic_pause,
+// ic_next, ic_prev) dan ikon sistem Unduhan/Pengaturan
+// (stat_sys_download_done, ic_menu_preferences).
+// PathParser Android menggambar jalurnya halus, bukan
+// kotak-kotak piksel. Nama ikon dari program tamu.
+fungsi mentah_gambar_jalur(x, y, ukuran, nama, r, g, b) {
+    jika JB_KANVAS == kosong { kembali kosong }
+    isi data = ""
+    jika nama == "rumah" {
+        data = "M10,20v-6h4v6h5v-8h3L12,3 2,12h3v8z"
+    } kalau tidak jika nama == "riwayat" {
+        data = "M12,2C6.5,2 2,6.5 2,12s4.5,10 10,10 " +
+            "10,-4.5 10,-10S17.5,2 12,2zM12.5,7H11v6l5.2," +
+            "3.1 0.8,-1.2 -4.5,-2.7V7z"
+    } kalau tidak jika nama == "hati" {
+        data = "M12,21.35l-1.45,-1.32C5.4,15.36 2,12.28 " +
+            "2,8.5 2,5.42 4.42,3 7.5,3c1.74,0 3.41,0.81 " +
+            "4.5,2.09C13.09,3.81 14.76,3 16.5,3 19.58,3 " +
+            "22,5.42 22,8.5c0,3.78 -3.4,6.86 -8.55,11.54L12,21.35z"
+    } kalau tidak jika nama == "unduhan" {
+        data = "M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z"
+    } kalau tidak jika nama == "pengaturan" {
+        data = "M22.7,19l-9.1,-9.1c0.9,-2.3 0.4,-5 -1.5,-6.9" +
+            "c-2,-2 -5,-2.4 -7.4,-1.3L9,6 6,9 1.6,4.7C0.4,7.1 " +
+            "0.9,10.1 2.9,12.1c1.9,1.9 4.6,2.4 6.9,1.5l9.1,9.1" +
+            "c0.4,0.4 1,0.4 1.4,0l2.3,-2.3c0.5,-0.4 0.5,-1.1 0.1,-1.4z"
+    } kalau tidak jika nama == "putar" {
+        data = "M8,5v14l11,-7z"
+    } kalau tidak jika nama == "jeda" {
+        data = "M6,19h4L10,5L6,5v14zM14,5v14h4L18,5h-4z"
+    } kalau tidak jika nama == "berikutnya" {
+        data = "M6,18l8.5,-6L6,6v12zM16,6h2v12h-2z"
+    } kalau tidak jika nama == "sebelumnya" {
+        data = "M6,6h2v12L6,18zM18,6l-8.5,6L18,18z"
+    }
+    jika data == "" { kembali kosong }
+    coba {
+        isi jalur = dex_statis(
+            "Landroid/graphics/PathParser;",
+            "createPathFromPathData",
+            "Landroid/graphics/Path;",
+            ["Ljava/lang/String;"], dex_teks_java(data))
+        isi matriks = dex_baru(
+            "Landroid/graphics/Matrix;", [])
+        dex_panggil(matriks, "Landroid/graphics/Matrix;",
+            "setScale", "V", ["F", "F"],
+            ukuran / 24, ukuran / 24)
+        dex_panggil(matriks, "Landroid/graphics/Matrix;",
+            "postTranslate", "Z", ["F", "F"], x, y)
+        dex_panggil(jalur, "Landroid/graphics/Path;",
+            "transform", "V",
+            ["Landroid/graphics/Matrix;"], matriks)
+        jb_atur_cat(r, g, b)
+        dex_panggil(JB_KANVAS,
+            "Landroid/graphics/Canvas;", "drawPath", "V",
+            ["Landroid/graphics/Path;",
+                "Landroid/graphics/Paint;"], jalur, JB_CAT)
+    } tangkap galat {
+        x = x
+    }
+    kembali kosong
+}
+
 // Teks huruf biasa Android dibungkus per kata agar
 // tidak keluar tepi kanan layar. ukuran adalah ukuran
 // huruf Paint; lebar huruf rata-rata dihitung setengah

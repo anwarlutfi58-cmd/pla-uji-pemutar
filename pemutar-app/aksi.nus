@@ -55,7 +55,8 @@ fungsi mulai_aliran(url, posisi) {
             pustaka_pemutar_catat_terakhir(pemutar,
                                            lagu[0])
         }
-        pesan = "Memutar, " + lagu[1]
+        pesan = "Memutar: " + lagu[1] + ", oleh " +
+            lagu[2]
         umumkan(pesan)
     } kalau tidak {
         pustaka_pemutar_jeda(pemutar)
@@ -467,10 +468,10 @@ fungsi aksi_putar_jeda() {
         isi posisi = suara_jeda()
         pustaka_pemutar_atur_posisi(pemutar, posisi)
         pustaka_pemutar_jeda(pemutar)
-        pesan = "Jeda, " + lagu[1] + ", " +
-            pustaka_label_posisi(
-                pustaka_pemutar_posisi(pemutar),
-                pustaka_pemutar_durasi_sekarang(pemutar))
+        // Status asli tetap "Memutar: judul, oleh
+        // channel" saat jeda; bukan Jeda Posisi.
+        pesan = "Memutar: " + lagu[1] + ", oleh " +
+            lagu[2]
         simpan_semua()
     } kalau tidak {
         // Putar hanya memutar, tidak masuk menu pemutar,
@@ -479,7 +480,8 @@ fungsi aksi_putar_jeda() {
             jika suara_lanjut() == 1 {
                 niat_putar = benar
                 pustaka_pemutar_putar(pemutar)
-                pesan = "Memutar, " + lagu[1]
+                pesan = "Memutar: " + lagu[1] + ", oleh " +
+                    lagu[2]
             } kalau tidak {
                 minta_aliran(
                     pustaka_pemutar_posisi(pemutar))
@@ -1192,7 +1194,8 @@ fungsi aksi_putar_offline(lagu) {
     pustaka_pemutar_putar(pemutar)
     jika suara_putar_url(catatan[4], 0) == 1 {
         id_termuat = lagu[0]
-        pesan = "Memutar offline, " + lagu[1]
+        pesan = "Memutar offline: " + lagu[1] +
+            ", oleh " + lagu[2]
         umumkan(pesan)
     } kalau tidak {
         niat_putar = salah

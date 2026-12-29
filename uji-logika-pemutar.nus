@@ -13,6 +13,7 @@ masukkan "pustaka/pemutar.nus"
 masukkan "pustaka/pemutar-lengkap.nus"
 
 isi catatan_label = []
+isi catatan_jalur = []
 isi catatan_umum = []
 isi kolom_isi = ""
 isi kolom_tampil_terakhir = salah
@@ -53,6 +54,10 @@ fungsi gambar_kotak_bulat(x, y, l, t, sudut, r, g, b) {
 }
 fungsi gambar_teks_tebal(x, y, ukuran, isi_teks, r, g, b) {
     tambah(catatan_teks, isi_teks)
+    kembali kosong
+}
+fungsi gambar_jalur(x, y, ukuran, nama, r, g, b) {
+    tambah(catatan_jalur, nama)
     kembali kosong
 }
 fungsi gambar_kotak(x, y, l, t, r, g, b) {
@@ -370,6 +375,14 @@ fungsi ada_teks_gambar(teks_dicari) {
     gambar()
     untuk teks_satu dalam catatan_teks {
         jika teks_satu == teks_dicari { kembali benar }
+    }
+    kembali salah
+}
+fungsi ada_jalur_gambar(nama_dicari) {
+    catatan_jalur = []
+    gambar()
+    untuk nama_satu dalam catatan_jalur {
+        jika nama_satu == nama_dicari { kembali benar }
     }
     kembali salah
 }
@@ -744,7 +757,7 @@ fungsi utama() {
     // player judul tidak menimpa Putar/Berikutnya.
     isi daftar_panjang = []
     isi i_panjang = 1
-    selama i_panjang <= 12 {
+    selama i_panjang <= 18 {
         isi nomor = teks(i_panjang)
         jika i_panjang < 10 { nomor = "0" + nomor }
         isi lagu_panjang = ["idpanjang" + nomor,
@@ -771,7 +784,7 @@ fungsi utama() {
     periksa("daftar panjang lagu pertama terlihat",
         ada_label("Lagu Panjang 01"), benar)
     periksa("daftar panjang lagu terakhir belum terlihat",
-        ada_label("Lagu Panjang 12"), salah)
+        ada_label("Lagu Panjang 18"), salah)
     periksa("daftar panjang gulir akses tersedia",
         gulir_akses_terakhir, benar)
     periksa("daftar panjang jendela diklip",
@@ -788,10 +801,22 @@ fungsi utama() {
     periksa("Putar tidak menimpa Berikutnya",
         batas_putar[0] + batas_putar[2] <=
             batas_berikut[0] + 1, benar)
-    periksa("judul mini dipotong elipsis",
-        ada_teks_gambar("DIRANTAI DIGELANGI …"), benar)
-    periksa("judul mini utuh tidak digambar menimpa ikon",
-        ada_teks_gambar("DIRANTAI DIGELANGI RINDU"), salah)
+    periksa("mini judul channel dua baris asli",
+        ada_teks_gambar("DIRANTAI DIGELANGI") dan
+            ada_teks_gambar("RINDU — Laila Ayu"), benar)
+    periksa("tombol CARI huruf besar asli",
+        ada_teks_gambar("CARI"), benar)
+    periksa("tombol Mood merah huruf besar asli",
+        ada_teks_gambar("PILIHAN MOOD DAN KATEGORI"),
+        benar)
+    periksa("tanpa bilah PlaUjiPemutar",
+        ada_teks_gambar("PlaUjiPemutar"), salah)
+    periksa("ikon vektor rumah dan hati asli",
+        ada_jalur_gambar("rumah") dan
+            ada_jalur_gambar("hati") dan
+            ada_jalur_gambar("riwayat") dan
+            ada_jalur_gambar("unduhan") dan
+            ada_jalur_gambar("pengaturan"), benar)
     gambar()
     isi y_mulai_geser = gulir_jendela_atas + 600
     sentuh(540, y_mulai_geser, 0)
@@ -805,11 +830,11 @@ fungsi utama() {
     akses_gulir(1)
     gambar()
     periksa("daftar panjang sampai lagu terakhir",
-        ada_label("Lagu Panjang 12"), benar)
+        ada_label("Lagu Panjang 18"), benar)
     periksa("ketuk lagu terakhir sesudah gulir",
-        ketuk("Lagu Panjang 12"), benar)
+        ketuk("Lagu Panjang 18"), benar)
     periksa("lagu terakhir diputar",
-        id_sekarang(), "idpanjang12")
+        id_sekarang(), "idpanjang18")
     periksa("ketuk lagu panjang tetap beranda",
         layar, "beranda")
     // Mood dialog: semua pilihan satu daftar, tanpa gulir
@@ -819,7 +844,7 @@ fungsi utama() {
     periksa("mood pilihan terakhir ada",
         ada_label("Campursari dan Jawa"), benar)
     // Menu titik tiga.
-    buka_menu_lagu("idpanjang12")
+    buka_menu_lagu("idpanjang18")
     periksa_tanpa_tombol_gulir("menu lagu")
     periksa("menu lagu unduh ada",
         ada_label("Unduh Audio"), benar)
@@ -831,11 +856,11 @@ fungsi utama() {
     gambar()
     periksa_tanpa_tombol_gulir("antrean")
     periksa("antrean terakhir belum terlihat",
-        ada_label("Lagu Panjang 12"), salah)
+        ada_label("Lagu Panjang 18"), salah)
     akses_gulir(1)
     akses_gulir(1)
     periksa("antrean digulir sampai terakhir",
-        ada_label("Lagu Panjang 12"), benar)
+        ada_label("Lagu Panjang 18"), benar)
     // Unduhan panjang.
     layar = "unduhan"
     daftar_tampil = daftar_panjang
@@ -846,11 +871,11 @@ fungsi utama() {
     akses_gulir(1)
     akses_gulir(1)
     periksa("unduhan digulir sampai terakhir",
-        ada_label("Lagu Panjang 12"), benar)
+        ada_label("Lagu Panjang 18"), benar)
     // Saran pencarian panjang, Hapus tetap di bawah.
     riwayat_cari = []
     isi i_saran_uji = 1
-    selama i_saran_uji <= 12 {
+    selama i_saran_uji <= 18 {
         tambah(riwayat_cari,
             "Saran Panjang " + teks(i_saran_uji))
         i_saran_uji = i_saran_uji + 1
@@ -861,13 +886,13 @@ fungsi utama() {
     gambar()
     periksa_tanpa_tombol_gulir("pencarian saran")
     periksa("saran terakhir belum terlihat",
-        ada_label("Saran Panjang 12"), salah)
+        ada_label("Saran Panjang 18"), salah)
     periksa("hapus riwayat tetap terlihat",
         ada_label("Hapus semua riwayat pencarian"), benar)
     akses_gulir(1)
     akses_gulir(1)
     periksa("saran digulir sampai terakhir",
-        ada_label("Saran Panjang 12"), benar)
+        ada_label("Saran Panjang 18"), benar)
     // Hasil pencarian + kepala channel satu guliran.
     layar = "hasil"
     saluran_cari = "Channel Panjang"
@@ -883,7 +908,7 @@ fungsi utama() {
     akses_gulir(1)
     akses_gulir(1)
     periksa("hasil digulir sampai terakhir",
-        ada_label("Lagu Panjang 12"), benar)
+        ada_label("Lagu Panjang 18"), benar)
     // Lagu Tidak Disukai panjang, Tutup tetap terlihat.
     tidak_disukai = []
     untuk lagu_tolak_uji dalam daftar_panjang {
@@ -899,7 +924,7 @@ fungsi utama() {
     akses_gulir(1)
     akses_gulir(1)
     periksa("tidak disukai digulir sampai terakhir",
-        ada_label("Lagu Panjang 12 — Channel Panjang"),
+        ada_label("Lagu Panjang 18 — Channel Panjang"),
         benar)
     cetak("PERIKSA", jumlah_periksa, "GAGAL", jumlah_gagal)
     jika jumlah_gagal == 0 {

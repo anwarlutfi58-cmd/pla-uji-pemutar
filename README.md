@@ -3,6 +3,23 @@
 Aplikasi uji terpisah (paket `id.pla.ujipemutar`), BUKAN
 PLA Player resmi dan tidak masuk katalog PLA Store.
 
+uji-v0.10 menyamakan tampilan dengan PLA Player asli
+dari dua tangkapan Bos: tanpa bilah PlaUjiPemutar
+(NoActionBar, bilah status ungu), CARI dan PILIHAN
+MOOD DAN KATEGORI merah huruf besar sudut kecil,
+semua tombol Material merah huruf besar, status
+"Memutar: judul, oleh channel" tetap saat jeda,
+baris lagu judul dua baris, mini player
+"judul — channel" putih dua baris, ikon vektor
+PathParser persis drawable asli (rumah, riwayat
+bulat, hati, unduhan, kunci pengaturan, putar,
+jeda, berikutnya, sebelumnya), skala huruf dan
+tinggi baris mengikuti layout asli, Sedang Diputar
+tanpa judul kepala, Unduhan tanpa navigasi bawah.
+Beranda Cerdas tetap campuran channel selang-seling;
+data uji terpisah dari PLA Player resmi, jadi
+channel yang muncul mengikuti riwayat aplikasi uji.
+
 uji-v0.9 memperbaiki tangkapan Bos atas uji-v0.8:
 tombol terlihat Gulir ke atas/Gulir ke bawah dibuang
 karena tidak ada di PLA Player asli; Pengaturan dan
@@ -146,9 +163,9 @@ Berhenti. Menu titik tiga lagu: Bagikan dan Unduh
 Audio. Halaman Unduhan: ketuk lagu selesai memutar
 offline. Sedang Diputar: Equalizer dan gambar lagu.
 
-Uji komputer: `uji-logika-pemutar.nus` 209 pemeriksaan
+Uji komputer: `uji-logika-pemutar.nus` 212 pemeriksaan
 SEMUA LULUS dengan jaringan tiruan bentuk jawaban
 YouTube (termasuk cari channel dan browse karya
 channel). DEX diperiksa `uji-dex-program/verifikasi-dex.py`
 wajib 0 kesalahan. Build GitHub Actions dari sumber,
-artefak PlaUjiPemutar, prerelease uji-v0.9.
+artefak PlaUjiPemutar, prerelease uji-v0.10.

@@ -37,6 +37,16 @@ fungsi panggil_mesin(nama, args) {
                                   arg_angka(args, 7))
         kembali nilai_kosong()
     }
+    jika nama == "gambar_jalur" {
+        mentah_gambar_jalur(arg_angka(args, 0),
+                            arg_angka(args, 1),
+                            arg_angka(args, 2),
+                            arg_teks(args, 3),
+                            arg_angka(args, 4),
+                            arg_angka(args, 5),
+                            arg_angka(args, 6))
+        kembali nilai_kosong()
+    }
     jika nama == "gambar_teks" {
         mentah_gambar_teks(arg_angka(args, 0),
                            arg_angka(args, 1),

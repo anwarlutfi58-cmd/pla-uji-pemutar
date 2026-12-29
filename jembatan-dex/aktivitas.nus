@@ -216,6 +216,32 @@ fungsi jb_layar_cadangan(aktivitas) {
 fungsi jb_aktivitas_mulai(aktivitas) {
     jb_kunci()
     coba {
+        // Tanpa bilah nama PlaUjiPemutar: tema asli
+        // NoActionBar, judul PLA Player di dalam layar.
+        // Bilah status ungu seperti tangkapan PLA Player
+        // asli di HP Bos.
+        coba {
+            dex_panggil(aktivitas,
+                "Landroid/app/Activity;",
+                "requestWindowFeature", "Z", ["I"], 1)
+            isi bilah = dex_panggil(aktivitas,
+                "Landroid/app/Activity;", "getActionBar",
+                "Landroid/app/ActionBar;", [])
+            jika bilah != kosong {
+                dex_panggil(bilah,
+                    "Landroid/app/ActionBar;", "hide", "V",
+                    [])
+            }
+            isi jendela = dex_panggil(aktivitas,
+                "Landroid/app/Activity;", "getWindow",
+                "Landroid/view/Window;", [])
+            dex_panggil(jendela,
+                "Landroid/view/Window;",
+                "setStatusBarColor", "V", ["I"],
+                jb_warna(98, 0, 238))
+        } tangkap galat {
+            aktivitas = aktivitas
+        }
         jb_siapkan(aktivitas)
         JB_AKTIVITAS = aktivitas
         jb_muat_program(aktivitas)

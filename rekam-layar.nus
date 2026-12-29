@@ -54,6 +54,11 @@ fungsi gambar_klip_lepas() {
     kembali kosong
 }
 fungsi atur_gulir_akses(bisa) { kembali kosong }
+fungsi gambar_jalur(x, y, ukuran, nama, r, g, b) {
+    cetak("JALUR", teks(x), teks(y), teks(ukuran),
+        teks(r), teks(g), teks(b), nama)
+    kembali kosong
+}
 fungsi gambar_kotak(x, y, l, t, r, g, b) {
     cetak("KOTAK", teks(x), teks(y), teks(l), teks(t),
         teks(r), teks(g), teks(b))
@@ -322,7 +327,16 @@ fungsi utama() {
     pemutar["terakhir"] = ["idlagu00001", "idlagu00002"]
     pemutar["favorit"] = ["idlagu00001"]
     saluran_beranda = ["NOAH", "Peterpan"]
-    umpan_beranda = [lagu3, lagu4, lagu5]
+    isi lagu6 = ["idcampur0001",
+        "Luruh cintaku - All Artis - Simpatik music - Live",
+        "MULTIMEDIA PRO LIVE", 0]
+    isi lagu7 = ["idcampur0002",
+        "Dirantai Digelangi Rindu", "Laila Ayu", 386]
+    isi lagu8 = ["idcampur0003",
+        "DJ KAREH KASTANAH || BABAT BABAT X MBEROT !!",
+        "GUFF RMX", 0]
+    catat_peta(lagu6); catat_peta(lagu7); catat_peta(lagu8)
+    umpan_beranda = [lagu6, lagu7, lagu8, lagu3, lagu4]
     isi i_panjang = 1
     selama i_panjang <= 9 {
         isi lagu_panjang = ["idpanjang0" +
@@ -334,12 +348,15 @@ fungsi utama() {
     }
     daftar_tampil = umpan_beranda
     isi lagu_judul_panjang = ["idjudulpanjang01",
-        "DIRANTAI DIGELANGI RINDU", "Laila Ayu", 300]
+        "Disana menanti disini menunggu - Linda Ayunda - Simpatik Music",
+        "MULTIMEDIA PRO LIVE", 300]
     catat_peta(lagu_judul_panjang)
     atur_antrian([lagu_judul_panjang, lagu2])
     pustaka_pemutar_putar(pemutar)
     layar = "beranda"
-    pesan = status_beranda()
+    pesan = "Memutar: Disana menanti disini " +
+        "menunggu - Linda Ayunda - Simpatik Music - " +
+        "Wedding Party, oleh MULTIMEDIA PRO LIVE"
     cetak("LAYAR beranda")
     gambar()
     gulir_daftar = 900
@@ -367,7 +384,7 @@ fungsi utama() {
         "yang sama. Ketuk lagu untuk langsung memutarnya."
     layar = "putar"
     gulir_putar = 0
-    pesan = "Memutar, Separuh Aku"
+    pesan = "Memutar: Separuh Aku, oleh NOAH"
     cetak("LAYAR putar")
     gambar()
     gulir_putar = 99999

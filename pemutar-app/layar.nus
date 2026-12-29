@@ -9,7 +9,7 @@
 // status, daftar lagu Sukai/titik tiga, mini player,
 // nav Beranda Riwayat Playlist Unduhan Pengaturan.
 fungsi tepi_layar() { kembali layar_lebar() * 0.044 }
-fungsi tinggi_baris() { kembali layar_lebar() * 0.145 }
+fungsi tinggi_baris() { kembali layar_lebar() * 0.15 }
 fungsi ukuran_baris() {
     isi faktor = 1
     jika atur_ukuran_teks == "Kecil" { faktor = 0.85 }
@@ -17,7 +17,7 @@ fungsi ukuran_baris() {
     jika atur_ukuran_teks == "Sangat Besar" {
         faktor = 1.3
     }
-    kembali layar_lebar() * 0.044 * faktor
+    kembali layar_lebar() * 0.034 * faktor
 }
 // Warna Keseluruhan pilihan Bos sebagai aksen.
 fungsi warna_aksen() {
@@ -27,7 +27,7 @@ fungsi warna_aksen() {
     jika atur_warna == "Oranye" {
         kembali [255, 152, 0]
     }
-    kembali [255, 60, 60]
+    kembali [255, 0, 0]
 }
 
 // Catat tombol TalkBack/sentuh. Saat klip gulir aktif,
@@ -100,126 +100,72 @@ fungsi selesai_jendela_gulir() {
 fungsi bawah_jendela_daftar(ada_nav) {
     isi l = layar_lebar()
     isi bawah = layar_tinggi()
-    jika ada_nav { bawah = bawah - l * 0.17 }
+    jika ada_nav { bawah = bawah - l * 0.11 }
     jika lagu_sekarang() != kosong {
-        bawah = bawah - l * 0.17
+        bawah = bawah - l * 0.15
     }
     kembali bawah
 }
 fungsi teks_tengah(x, y, lebar, ukuran, isi_teks,
         r, g, b) {
-    isi lebar_teks = panjang(isi_teks) * ukuran * 0.5
+    isi lebar_teks = panjang(isi_teks) * ukuran * 0.55
     isi mulai = x + (lebar - lebar_teks) / 2
     jika mulai < x { mulai = x }
     gambar_teks(mulai, y, ukuran, isi_teks, r, g, b)
     kembali kosong
 }
 
-// Ikon sederhana dari kotak bulat, meniru ikon asli:
-// hati, rumah, riwayat, unduhan, pengaturan, putar,
-// jeda, berikutnya, sebelumnya.
+// Ikon vektor persis drawable PLA Player asli lewat
+// gambar_jalur jembatan (PathParser): rumah, riwayat
+// bulat, hati, unduhan, kunci pengaturan, putar, jeda,
+// berikutnya, sebelumnya. Bukan kotak piksel gadungan.
 fungsi gambar_hati(x, y, ukuran, r, g, b) {
-    isi separuh = ukuran / 2
-    gambar_kotak_bulat(x, y, separuh, separuh,
-        separuh / 2, r, g, b)
-    gambar_kotak_bulat(x + separuh, y, separuh, separuh,
-        separuh / 2, r, g, b)
-    isi i = 0
-    selama i < 5 {
-        isi lebar = ukuran * (1 - i * 0.18)
-        gambar_kotak(x + (ukuran - lebar) / 2,
-            y + separuh * 0.7 + i * ukuran * 0.11,
-            lebar, ukuran * 0.12, r, g, b)
-        i = i + 1
-    }
+    gambar_jalur(x, y, ukuran, "hati", r, g, b)
     kembali kosong
 }
 fungsi gambar_ikon_nav(nama, x, y, ukuran, r, g, b) {
-    jika nama == "Beranda" {
-        gambar_kotak_bulat(x + ukuran * 0.35, y,
-            ukuran * 0.3, ukuran * 0.3, ukuran * 0.08,
-            r, g, b)
-        gambar_kotak(x + ukuran * 0.15, y + ukuran * 0.28,
-            ukuran * 0.7, ukuran * 0.14, r, g, b)
-        gambar_kotak(x + ukuran * 0.25, y + ukuran * 0.42,
-            ukuran * 0.5, ukuran * 0.55, r, g, b)
-        gambar_kotak(x + ukuran * 0.42, y + ukuran * 0.62,
-            ukuran * 0.16, ukuran * 0.35, 33, 33, 33)
-    } kalau tidak jika nama == "Riwayat" {
-        gambar_kotak_bulat(x, y, ukuran, ukuran,
-            ukuran / 2, r, g, b)
-        gambar_kotak_bulat(x + ukuran * 0.14,
-            y + ukuran * 0.14, ukuran * 0.72,
-            ukuran * 0.72, ukuran * 0.36, 33, 33, 33)
-        gambar_kotak(x + ukuran * 0.46, y + ukuran * 0.28,
-            ukuran * 0.09, ukuran * 0.26, r, g, b)
-        gambar_kotak(x + ukuran * 0.46, y + ukuran * 0.46,
-            ukuran * 0.28, ukuran * 0.09, r, g, b)
-    } kalau tidak jika nama == "Playlist" {
-        gambar_hati(x + ukuran * 0.08, y + ukuran * 0.1,
-            ukuran * 0.84, r, g, b)
-    } kalau tidak jika nama == "Unduhan" {
-        gambar_kotak(x + ukuran * 0.42, y, ukuran * 0.16,
-            ukuran * 0.55, r, g, b)
-        gambar_kotak(x + ukuran * 0.22, y + ukuran * 0.45,
-            ukuran * 0.56, ukuran * 0.14, r, g, b)
-        gambar_kotak(x + ukuran * 0.34, y + ukuran * 0.59,
-            ukuran * 0.32, ukuran * 0.14, r, g, b)
-        gambar_kotak(x + ukuran * 0.12, y + ukuran * 0.86,
-            ukuran * 0.76, ukuran * 0.12, r, g, b)
-    } kalau tidak {
-        gambar_kotak_bulat(x + ukuran * 0.08,
-            y + ukuran * 0.08, ukuran * 0.84,
-            ukuran * 0.84, ukuran * 0.42, r, g, b)
-        gambar_kotak_bulat(x + ukuran * 0.34,
-            y + ukuran * 0.34, ukuran * 0.32,
-            ukuran * 0.32, ukuran * 0.16, 33, 33, 33)
-        gambar_kotak(x + ukuran * 0.44, y,
-            ukuran * 0.12, ukuran * 0.2, r, g, b)
-        gambar_kotak(x + ukuran * 0.44, y + ukuran * 0.8,
-            ukuran * 0.12, ukuran * 0.2, r, g, b)
-        gambar_kotak(x, y + ukuran * 0.44,
-            ukuran * 0.2, ukuran * 0.12, r, g, b)
-        gambar_kotak(x + ukuran * 0.8, y + ukuran * 0.44,
-            ukuran * 0.2, ukuran * 0.12, r, g, b)
-    }
+    isi ikon = "pengaturan"
+    jika nama == "Beranda" { ikon = "rumah" }
+    jika nama == "Riwayat" { ikon = "riwayat" }
+    jika nama == "Playlist" { ikon = "hati" }
+    jika nama == "Unduhan" { ikon = "unduhan" }
+    gambar_jalur(x, y, ukuran, ikon, r, g, b)
     kembali kosong
 }
 fungsi gambar_ikon_putar(x, y, ukuran, r, g, b) {
-    isi i = 0
-    selama i < 6 {
-        isi tinggi = ukuran * (1 - i * 0.16)
-        gambar_kotak(x + i * ukuran * 0.15,
-            y + (ukuran - tinggi) / 2, ukuran * 0.16,
-            tinggi, r, g, b)
-        i = i + 1
-    }
+    gambar_jalur(x, y, ukuran, "putar", r, g, b)
     kembali kosong
 }
 fungsi gambar_ikon_jeda(x, y, ukuran, r, g, b) {
-    gambar_kotak(x + ukuran * 0.18, y, ukuran * 0.22,
-        ukuran, r, g, b)
-    gambar_kotak(x + ukuran * 0.6, y, ukuran * 0.22,
-        ukuran, r, g, b)
+    gambar_jalur(x, y, ukuran, "jeda", r, g, b)
     kembali kosong
 }
 fungsi gambar_ikon_berikutnya(x, y, ukuran, r, g, b) {
-    gambar_ikon_putar(x, y, ukuran * 0.85, r, g, b)
-    gambar_kotak(x + ukuran * 0.86, y, ukuran * 0.14,
-        ukuran, r, g, b)
+    gambar_jalur(x, y, ukuran, "berikutnya", r, g, b)
     kembali kosong
 }
 fungsi gambar_ikon_sebelumnya(x, y, ukuran, r, g, b) {
-    gambar_kotak(x, y, ukuran * 0.14, ukuran, r, g, b)
-    isi i = 0
-    selama i < 6 {
-        isi tinggi = ukuran * (0.2 + i * 0.16)
-        gambar_kotak(x + ukuran * 0.2 + i * ukuran * 0.13,
-            y + (ukuran - tinggi) / 2, ukuran * 0.14,
-            tinggi, r, g, b)
-        i = i + 1
-    }
+    gambar_jalur(x, y, ukuran, "sebelumnya", r, g, b)
     kembali kosong
+}
+// Bungkus teks tampil maks dua baris seperti TextView
+// asli maxLines=2 ellipsize=end: baris pertama penuh,
+// sisa baris kedua dipotong elipsis bila masih panjang.
+fungsi dua_baris_teks(isi_teks, maks_huruf) {
+    jika panjang(isi_teks) <= maks_huruf {
+        kembali [isi_teks]
+    }
+    isi potong = maks_huruf
+    selama potong > 1 dan
+            potong_teks(isi_teks, potong, potong + 1) != " " {
+        potong = potong - 1
+    }
+    jika potong <= 1 { potong = maks_huruf }
+    isi baris1 = rapikan_teks(
+        potong_teks(isi_teks, 0, potong))
+    isi sisa = rapikan_teks(potong_teks(isi_teks,
+        potong, panjang(isi_teks)))
+    kembali [baris1, potong_teks_muat(sisa, maks_huruf)]
 }
 // Baris polos seperti daftar asli: teks putih di kiri,
 // tanpa kotak tombol.
@@ -232,31 +178,30 @@ fungsi baris_polos(y, label, akses) {
     catat(0, y, l, t, label, akses)
     kembali y + t
 }
-// Tombol asli (Mood, Cari, Putar Semua): kotak bulat
-// gelap atau merah, teks di tengah.
+// Tombol Material asli: merah aksen penuh, huruf
+// BESAR semua, sudut kecil. Semua Button layout asli
+// begitu (Mood, Filter, Playlist, Sedang Diputar,
+// Lagu Tidak Disukai), bukan abu-abu membulat besar.
 fungsi baris_tombol(y, label, akses, merah) {
     isi l = layar_lebar()
-    isi t = tinggi_baris() * 0.92
+    isi t = l * 0.1
     isi tepi = l * 0.033
-    jika merah {
-        gambar_kotak_bulat(tepi, y, l - tepi * 2, t,
-            24, 255, 0, 0)
-    } kalau tidak {
-        gambar_kotak_bulat(tepi, y, l - tepi * 2, t,
-            24, 39, 39, 39)
-    }
+    isi aksen = warna_aksen()
+    gambar_kotak_bulat(tepi, y, l - tepi * 2, t,
+        l * 0.011, aksen[0], aksen[1], aksen[2])
     teks_tengah(tepi, y + t * 0.3, l - tepi * 2,
-        ukuran_baris(), potong_teks_muat(label, 36),
+        ukuran_baris(),
+        potong_teks_muat(huruf_besar(label), 36),
         255, 255, 255)
     catat(tepi, y, l - tepi * 2, t, label, akses)
     kembali y + t + l * 0.02
 }
 fungsi judul_bagian(y, isi_teks) {
     isi l = layar_lebar()
-    gambar_teks_tebal(tepi_layar(), y + l * 0.03,
-        l * 0.05, potong_teks_muat(isi_teks, 34),
+    gambar_teks_tebal(tepi_layar(), y + l * 0.025,
+        l * 0.042, potong_teks_muat(isi_teks, 34),
         255, 255, 255)
-    kembali y + l * 0.11
+    kembali y + l * 0.13
 }
 // Sakelar asli: teks di kiri, sakelar di kanan, hijau
 // toska bila nyala, abu-abu bila mati.
@@ -302,7 +247,7 @@ fungsi baris_sakelar(y, label, nyala) {
 // bila terpilih, teks sesudahnya.
 fungsi baris_pilihan(y, tampil, label, terpilih, akses) {
     isi l = layar_lebar()
-    isi t = tinggi_baris() * 0.92
+    isi t = tinggi_baris()
     isi bulat = l * 0.055
     isi x = tepi_layar()
     isi yy = y + (t - bulat) / 2
@@ -354,19 +299,25 @@ fungsi label_lagu(lagu) {
 // abu-abu di bawahnya, Sukai dan titik tiga di kanan.
 fungsi baris_lagu(y, lagu) {
     isi l = layar_lebar()
-    isi t = l * 0.21
+    isi t = l * 0.165
     isi tepi = l * 0.028
-    gambar_kotak_bulat(tepi, y + l * 0.02, l * 0.2,
-        l * 0.15, 12, 39, 39, 39)
-    gambar_lagu(tepi, y + l * 0.02, l * 0.2,
-        l * 0.15, lagu[0])
-    isi x_teks = tepi + l * 0.23
-    isi judul = potong_teks_muat(lagu[1], 24)
-    gambar_teks(x_teks, y + l * 0.035, l * 0.044,
-        judul, 255, 255, 255)
+    gambar_kotak(tepi, y + l * 0.015, l * 0.19,
+        l * 0.135, 39, 39, 39)
+    gambar_lagu(tepi, y + l * 0.015, l * 0.19,
+        l * 0.135, lagu[0])
+    isi x_teks = tepi + l * 0.22
+    isi baris_judul = dua_baris_teks(lagu[1], 24)
+    gambar_teks(x_teks, y + l * 0.018, l * 0.034,
+        baris_judul[0], 255, 255, 255)
+    isi y_meta = y + l * 0.07
+    jika panjang(baris_judul) > 1 {
+        gambar_teks(x_teks, y + l * 0.062, l * 0.034,
+            baris_judul[1], 255, 255, 255)
+        y_meta = y + l * 0.112
+    }
     isi meta = potong_teks_muat(lagu[2], 24) + " • " +
         format_durasi(lagu[3])
-    gambar_teks(x_teks, y + l * 0.105, l * 0.036,
+    gambar_teks(x_teks, y_meta, l * 0.028,
         meta, 170, 170, 170)
     isi tercatat = catat(0, y, l * 0.72, t, lagu[1],
         label_lagu(lagu))
@@ -384,7 +335,7 @@ fungsi baris_lagu(y, lagu) {
     isi g_sukai = 170
     isi b_sukai = 170
     jika fav { r_sukai = 255; g_sukai = 60; b_sukai = 60 }
-    gambar_hati(l * 0.775, y + t * 0.32, l * 0.05,
+    gambar_hati(l * 0.79, y + t * 0.32, l * 0.05,
         r_sukai, g_sukai, b_sukai)
     isi tercatat_s = catat(l * 0.72, y, l * 0.16, t,
         "Sukai", sukai)
@@ -416,13 +367,13 @@ fungsi baris_lagu(y, lagu) {
 fungsi gambar_daftar(y_atas, y_bawah) {
     isi l = layar_lebar()
     isi jumlah = panjang(daftar_tampil)
-    isi tinggi_isi = jumlah * l * 0.21
+    isi tinggi_isi = jumlah * l * 0.165
     isi geser = mulai_jendela_gulir("daftar", y_atas,
         y_bawah, tinggi_isi)
     isi i = 0
     selama i < jumlah {
-        isi y = y_atas - geser + i * l * 0.21
-        jika y + l * 0.21 > y_atas dan y < y_bawah {
+        isi y = y_atas - geser + i * l * 0.165
+        jika y + l * 0.165 > y_atas dan y < y_bawah {
             baris_lagu(y, daftar_tampil[i])
         }
         i = i + 1
@@ -438,23 +389,27 @@ fungsi gambar_mini_bawah(ada_nav) {
     isi lagu = lagu_sekarang()
     jika lagu == kosong { kembali kosong }
     isi l = layar_lebar()
-    isi t = l * 0.17
+    isi t = l * 0.15
     isi y = layar_tinggi() - t
-    jika ada_nav { y = y - l * 0.17 }
+    jika ada_nav { y = y - l * 0.11 }
     gambar_kotak(0, y, l, t, 33, 33, 33)
-    gambar_kotak_bulat(l * 0.022, y + l * 0.022,
-        l * 0.125, l * 0.125, 10, 39, 39, 39)
-    gambar_lagu(l * 0.022, y + l * 0.022,
-        l * 0.125, l * 0.125, lagu[0])
+    gambar_kotak(l * 0.022, y + l * 0.018,
+        l * 0.117, l * 0.117, 39, 39, 39)
+    gambar_lagu(l * 0.022, y + l * 0.018,
+        l * 0.117, l * 0.117, lagu[0])
     // Judul berhenti sebelum daerah ikon Putar/Jeda
     // (0,66 lebar), ikon Putar 0,705-0,775 dan Berikutnya
     // 0,865-0,935: tidak bertumpuk seperti tangkapan Bos.
-    isi judul = potong_teks_muat(lagu[1], 20)
-    gambar_teks(l * 0.17, y + t * 0.22, l * 0.042,
-        judul, 255, 255, 255)
-    isi channel = potong_teks_muat(lagu[2], 25)
-    gambar_teks(l * 0.17, y + t * 0.55, l * 0.036,
-        channel, 170, 170, 170)
+    // miniTitle asli: "judul — channel" putih dua
+    // baris maxLines=2, bukan judul lalu channel abu.
+    isi baris_mini = dua_baris_teks(
+        lagu[1] + " — " + lagu[2], 23)
+    gambar_teks(l * 0.16, y + t * 0.2, l * 0.032,
+        baris_mini[0], 255, 255, 255)
+    jika panjang(baris_mini) > 1 {
+        gambar_teks(l * 0.16, y + t * 0.55, l * 0.032,
+            baris_mini[1], 255, 255, 255)
+    }
     isi tercatat = catat(0, y, l * 0.66, t, lagu[1],
         "Mini player. Sedang diputar: " + lagu[1] +
             ", oleh " + lagu[2] + ". Ketuk dua kali " +
@@ -465,15 +420,15 @@ fungsi gambar_mini_bawah(ada_nav) {
     }
     isi label_pj = pustaka_label_putar_jeda(pemutar)
     jika label_pj == "Jeda" {
-        gambar_ikon_jeda(l * 0.705, y + t * 0.3,
-            l * 0.07, 255, 255, 255)
+        gambar_ikon_jeda(l * 0.73, y + t * 0.32,
+            l * 0.055, 255, 255, 255)
     } kalau tidak {
-        gambar_ikon_putar(l * 0.705, y + t * 0.3,
-            l * 0.07, 255, 255, 255)
+        gambar_ikon_putar(l * 0.73, y + t * 0.32,
+            l * 0.055, 255, 255, 255)
     }
     catat(l * 0.66, y, l * 0.17, t, label_pj, label_pj)
-    gambar_ikon_berikutnya(l * 0.865, y + t * 0.3,
-        l * 0.07, 255, 255, 255)
+    gambar_ikon_berikutnya(l * 0.885, y + t * 0.32,
+        l * 0.055, 255, 255, 255)
     catat(l * 0.83, y, l * 0.17, t, "Lagu berikutnya",
         "Lagu berikutnya")
     kembali kosong
@@ -484,7 +439,7 @@ fungsi gambar_mini_bawah(ada_nav) {
 // aksen, lain abu-abu.
 fungsi gambar_nav_bawah() {
     isi l = layar_lebar()
-    isi t = l * 0.17
+    isi t = l * 0.11
     isi y = layar_tinggi() - t
     gambar_kotak(0, y, l, t, 33, 33, 33)
     isi nama = ["Beranda", "Riwayat", "Playlist",
@@ -514,12 +469,12 @@ fungsi gambar_nav_bawah() {
             isi aksen = warna_aksen()
             r = aksen[0]; g = aksen[1]; b = aksen[2]
         }
-        isi ikon = l * 0.062
+        isi ikon = l * 0.05
         gambar_ikon_nav(nama[i],
-            i * satu + (satu - ikon) / 2, y + l * 0.022,
+            i * satu + (satu - ikon) / 2, y + l * 0.016,
             ikon, r, g, b)
-        teks_tengah(i * satu, y + t * 0.62, satu,
-            l * 0.03, nama[i], r, g, b)
+        teks_tengah(i * satu, y + t * 0.66, satu,
+            l * 0.026, nama[i], r, g, b)
         catat(i * satu, y, satu, t, nama[i], akses[i])
         i = i + 1
     }
@@ -531,7 +486,7 @@ fungsi gambar_nav_bawah() {
 // tanpa ikon, label tengah, Pengaturan putih terpilih.
 fungsi gambar_nav_pengaturan() {
     isi l = layar_lebar()
-    isi t = l * 0.11
+    isi t = l * 0.09
     isi y = layar_tinggi() - t
     gambar_kotak(0, y, l, t, 33, 33, 33)
     isi nama = ["Beranda", "Riwayat", "Playlist",
@@ -556,7 +511,7 @@ fungsi gambar_nav_pengaturan() {
 }
 fungsi tinggi_status() {
     isi l = layar_lebar()
-    isi ukuran = l * 0.039
+    isi ukuran = l * 0.03
     isi maks = lantai((l - tepi_layar() * 2) /
         (ukuran * 0.5))
     jika maks < 1 { maks = 1 }
@@ -571,11 +526,11 @@ fungsi kepala(judul, dengan_status) {
     isi l = layar_lebar()
     gambar_latar(15, 15, 15)
     gambar_teks_tebal(tepi_layar(), l * 0.035,
-        l * 0.066, potong_teks_muat(judul, 26),
+        l * 0.05, potong_teks_muat(judul, 26),
         255, 255, 255)
-    isi y = l * 0.135
+    isi y = l * 0.115
     jika dengan_status {
-        gambar_teks(tepi_layar(), y, l * 0.039, pesan,
+        gambar_teks(tepi_layar(), y, l * 0.03, pesan,
             204, 204, 204)
         y = y + tinggi_status()
     }
@@ -601,18 +556,18 @@ fungsi gambar() {
         // Kolom cari asli: kotak gelap, petunjuk di kiri,
         // tombol Cari merah di dalam ujung kanan kolom.
         isi tepi_kotak = l * 0.033
-        isi t_kotak = t * 0.92
-        gambar_kotak_bulat(tepi_kotak, y,
-            l - tepi_kotak * 2, t_kotak, 18, 39, 39, 39)
+        isi t_kotak = l * 0.1
+        gambar_kotak(tepi_kotak, y,
+            l - tepi_kotak * 2, t_kotak, 39, 39, 39)
         gambar_teks(tepi_kotak + l * 0.033,
             y + t_kotak * 0.3, ukuran_baris(),
             "Cari lagu di YouTube", 170, 170, 170)
         gambar_kotak_bulat(l - tepi_kotak - l * 0.19,
             y + l * 0.012, l * 0.17, t_kotak - l * 0.024,
-            24, 255, 0, 0)
+            l * 0.011, 255, 0, 0)
         teks_tengah(l - tepi_kotak - l * 0.19,
             y + t_kotak * 0.3, l * 0.17, ukuran_baris(),
-            "Cari", 255, 255, 255)
+            "CARI", 255, 255, 255)
         catat(tepi_kotak, y, l - tepi_kotak * 2, t_kotak,
             "Cari lagu di YouTube",
             "Kolom pencarian lagu. Ketuk dua kali untuk " +
@@ -622,16 +577,17 @@ fungsi gambar() {
             "Pilihan mood dan kategori. Ketuk dua kali " +
                 "untuk memilih mood musik, Berita, dan " +
                 "kategori lain.", salah)
-        gambar_teks(tepi_layar(), y, l * 0.039, pesan,
+        gambar_teks(tepi_layar(), y, l * 0.03, pesan,
             204, 204, 204)
         y = y + tinggi_status()
         jika layar == "playlist" {
             isi satu = (l - tepi_kotak * 2 - l * 0.02) / 3
             gambar_kotak_bulat(tepi_kotak, y, satu,
-                t_kotak, 18, 39, 39, 39)
+                t_kotak, l * 0.011, 255, 0, 0)
             teks_tengah(tepi_kotak, y + t_kotak * 0.34,
                 satu, l * 0.03,
-                potong_teks_muat("Playlist: Playlist Saya", 20),
+                potong_teks_muat(
+                    "PLAYLIST: PLAYLIST SAYA", 20),
                 255, 255, 255)
             catat(tepi_kotak, y, satu, t_kotak,
                 "Playlist: Playlist Saya",
@@ -640,19 +596,20 @@ fungsi gambar() {
                     "membuat, mengganti nama, atau " +
                     "menghapus playlist.")
             gambar_kotak_bulat(tepi_kotak + satu +
-                l * 0.01, y, satu, t_kotak, 24, 255, 0, 0)
+                l * 0.01, y, satu, t_kotak, l * 0.011,
+                255, 0, 0)
             teks_tengah(tepi_kotak + satu + l * 0.01,
                 y + t_kotak * 0.34, satu, l * 0.032,
-                "Putar Semua", 255, 255, 255)
+                "PUTAR SEMUA", 255, 255, 255)
             catat(tepi_kotak + satu + l * 0.01, y, satu,
                 t_kotak, "Putar Semua",
                 "Putar semua lagu di Playlist")
             gambar_kotak_bulat(tepi_kotak +
                 (satu + l * 0.01) * 2, y, satu, t_kotak,
-                18, 39, 39, 39)
+                l * 0.011, 255, 0, 0)
             teks_tengah(tepi_kotak + (satu + l * 0.01) * 2,
                 y + t_kotak * 0.34, satu, l * 0.032,
-                "Urutkan: " + urutan_playlist,
+                huruf_besar("Urutkan: " + urutan_playlist),
                 255, 255, 255)
             catat(tepi_kotak + (satu + l * 0.01) * 2, y,
                 satu, t_kotak,
@@ -692,29 +649,29 @@ fungsi gambar() {
     jika layar == "cari" atau layar == "hasil" {
         isi y = kepala("Pencarian", salah)
         isi tepi = l * 0.033
-        gambar_kotak_bulat(tepi, y, l - tepi * 2,
-            t * 0.92, 18, 39, 39, 39)
+        gambar_kotak(tepi, y, l - tepi * 2,
+            l * 0.1, 39, 39, 39)
         kolom_tampil(tepi, y,
-            l - tepi * 2 - l * 0.2, t * 0.92,
+            l - tepi * 2 - l * 0.2, l * 0.1,
             "Kolom pencarian lagu")
         gambar_kotak_bulat(l - tepi - l * 0.19,
-            y + l * 0.012, l * 0.17, t * 0.92 - l * 0.024,
-            24, 255, 0, 0)
+            y + l * 0.012, l * 0.17, l * 0.1 - l * 0.024,
+            l * 0.011, 255, 0, 0)
         teks_tengah(l - tepi - l * 0.19, y + t * 0.28,
-            l * 0.17, ukuran_baris(), "Cari",
+            l * 0.17, ukuran_baris(), "CARI",
             255, 255, 255)
-        catat(l - tepi - l * 0.19, y, l * 0.19, t * 0.92,
+        catat(l - tepi - l * 0.19, y, l * 0.19, l * 0.1,
             "Cari", "Cari")
         jika perlu_fokus_kolom {
             perlu_fokus_kolom = salah
             kolom_fokus()
         }
-        y = y + t * 0.92 + l * 0.02
+        y = y + l * 0.1 + l * 0.02
         y = baris_tombol(y, "Filter: " + filter_cari,
             "Filter hasil pencarian. Sekarang: " +
                 filter_cari + ". Ketuk dua kali untuk " +
                 "mengganti filter.", salah)
-        gambar_teks(tepi_layar(), y, l * 0.039, pesan,
+        gambar_teks(tepi_layar(), y, l * 0.03, pesan,
             204, 204, 204)
         y = y + tinggi_status()
         jika layar == "cari" {
@@ -749,9 +706,9 @@ fungsi gambar() {
                     i_saran = i_saran + 1
                 }
                 selesai_jendela_gulir()
-                baris_polos(y_daftar_bawah,
+                baris_tombol(y_daftar_bawah,
                     "Hapus semua riwayat pencarian",
-                    "Hapus semua riwayat pencarian")
+                    "Hapus semua riwayat pencarian", benar)
             }
         } kalau tidak {
             // Kepala channel dan hasil satu RecyclerView
@@ -769,7 +726,7 @@ fungsi gambar() {
             isi y_bawah = bawah_jendela_daftar(salah)
             isi geser = mulai_jendela_gulir("daftar", y,
                 y_bawah, tinggi_channel +
-                    jumlah_hasil * l * 0.21)
+                    jumlah_hasil * l * 0.165)
             isi y_isi = y - geser
             jika ada_channel {
                 jika y_isi + tinggi_baris() > y dan
@@ -784,8 +741,8 @@ fungsi gambar() {
             }
             isi i_hasil = 0
             selama i_hasil < jumlah_hasil {
-                isi y_baris = y_isi + i_hasil * l * 0.21
-                jika y_baris + l * 0.21 > y dan
+                isi y_baris = y_isi + i_hasil * l * 0.165
+                jika y_baris + l * 0.165 > y dan
                         y_baris < y_bawah {
                     baris_lagu(y_baris,
                         daftar_tampil[i_hasil])
@@ -797,10 +754,11 @@ fungsi gambar() {
         gambar_mini_bawah(salah)
     }
     jika layar == "unduhan" {
+        // activity_list asli: judul, status, daftar,
+        // mini player. Tanpa navigasi bawah.
         isi y = kepala("Unduhan", benar)
-        gambar_daftar(y, bawah_jendela_daftar(benar))
-        gambar_mini_bawah(benar)
-        gambar_nav_bawah()
+        gambar_daftar(y, bawah_jendela_daftar(salah))
+        gambar_mini_bawah(salah)
     }
     jika layar == "pengaturan" {
         // SATU halaman digulir seperti ScrollView
@@ -809,13 +767,13 @@ fungsi gambar() {
         // penuh LAGU TIDAK DISUKAI paling bawah, lalu
         // navigasi EMPAT kolom tanpa Unduhan.
         isi y_kepala = kepala("Pengaturan", benar)
-        isi y_nav = layar_tinggi() - l * 0.11
+        isi y_nav = layar_tinggi() - l * 0.09
         // ScrollView asli sampai tepat di atas navigasi:
         // tidak ada baris tombol Gulir di antaranya.
         // Tinggi isi tetap: 5 judul, 3 sakelar, 15
         // pilihan, tombol akhir.
         isi geser = mulai_jendela_gulir("atur", y_kepala,
-            y_nav, l * 3.17)
+            y_nav, l * 3.45)
         isi y = y_kepala - geser
         y = judul_bagian(y, "Mengingat data ketika memutar")
         y = baris_sakelar(y, "Ingat riwayat putar",
@@ -876,7 +834,7 @@ fungsi gambar() {
             teks(panjang(tidak_disukai)) + ")", benar)
         // Daftar dialog digulir; Tutup tetap di bawah
         // daftar, navigasi Pengaturan paling bawah.
-        isi y_nav = layar_tinggi() - l * 0.11
+        isi y_nav = layar_tinggi() - l * 0.09
         isi y_daftar_bawah = y_nav - tinggi_baris()
         isi jumlah_baris = panjang(tidak_disukai)
         jika jumlah_baris == 0 { jumlah_baris = 1 }
@@ -933,7 +891,7 @@ fungsi gambar() {
         } kalau tidak jika menu_dari == "unduhan" {
             daftar_menu = ["Putar Offline",
                 "Hapus Unduhan"]
-            ada_nav_menu = benar
+            ada_nav_menu = salah
         } kalau tidak {
             isi sukai = "Sukai"
             jika lagu_menu != kosong dan
@@ -987,7 +945,10 @@ fungsi gambar() {
         // status, Lagu Serupa.
         isi lagu = lagu_sekarang()
         isi judul = pustaka_pemutar_judul_sekarang(pemutar)
-        isi y_kepala = kepala("Sedang Diputar", salah)
+        // Layout asli tanpa judul Sedang Diputar:
+        // langsung gambar dengan padding 16dp.
+        gambar_latar(15, 15, 15)
+        isi y_kepala = l * 0.044
         // ScrollView asli sampai tepi bawah layar:
         // tidak ada baris tombol Gulir.
         isi y_gulir = layar_tinggi()
@@ -995,30 +956,34 @@ fungsi gambar() {
         jika jumlah_serupa > 10 { jumlah_serupa = 10 }
         isi tinggi_serupa = l * 0.16
         jika jumlah_serupa > 0 {
-            tinggi_serupa = jumlah_serupa * l * 0.21
+            tinggi_serupa = jumlah_serupa * l * 0.165
         }
-        isi tinggi_isi_awal = l * 2.85 +
+        isi tinggi_isi_awal = l * 2.3 +
             tinggi_status() + tinggi_serupa
         isi geser = mulai_jendela_gulir("putar",
             y_kepala, y_gulir, tinggi_isi_awal)
         isi y = y_kepala - geser
-        gambar_kotak_bulat(tepi_layar(), y,
-            l - tepi_layar() * 2, l * 0.42, 18, 39, 39, 39)
+        gambar_kotak(tepi_layar(), y,
+            l - tepi_layar() * 2, l * 0.36, 39, 39, 39)
         jika lagu != kosong {
             gambar_lagu(tepi_layar(), y,
-                l - tepi_layar() * 2, l * 0.42, lagu[0])
+                l - tepi_layar() * 2, l * 0.36, lagu[0])
         }
-        catat(0, y, l, l * 0.42, "Gambar lagu",
+        catat(0, y, l, l * 0.36, "Gambar lagu",
             "Gambar lagu yang sedang diputar")
-        y = y + l * 0.46
-        isi judul_tampil = potong_teks_muat(judul, 32)
-        gambar_teks_tebal(tepi_layar(), y, l * 0.055,
-            judul_tampil, 255, 255, 255)
-        catat(0, y, l, l * 0.09, judul, judul)
-        y = y + l * 0.09
+        y = y + l * 0.4
+        // Judul asli membungkus penuh, tidak dipotong.
+        gambar_teks_tebal(tepi_layar(), y, l * 0.042,
+            judul, 255, 255, 255)
+        isi baris_judul_putar = lantai(
+            (panjang(judul) + 31) / 32)
+        jika baris_judul_putar < 1 { baris_judul_putar = 1 }
+        catat(0, y, l, l * 0.07 * baris_judul_putar,
+            judul, judul)
+        y = y + l * 0.07 * baris_judul_putar + l * 0.02
         isi channel = ""
         jika lagu != kosong { channel = lagu[2] }
-        gambar_teks(tepi_layar(), y, l * 0.044,
+        gambar_teks(tepi_layar(), y, l * 0.034,
             potong_teks_muat(channel, 38), 170, 170, 170)
         catat(0, y, l, l * 0.08, channel, channel)
         y = y + l * 0.1
@@ -1049,13 +1014,13 @@ fungsi gambar() {
             panjang(teks_durasi) * l * 0.036 * 0.5, y,
             l * 0.036, teks_durasi, 204, 204, 204)
         y = y + l * 0.09
-        isi t_kontrol = l * 0.2
+        isi t_kontrol = l * 0.17
         gambar_ikon_sebelumnya(l * 0.14, y + t_kontrol * 0.28,
             l * 0.11, 255, 255, 255)
         catat(l * 0.08, y, l * 0.24, t_kontrol,
             "Lagu sebelumnya", "Lagu sebelumnya")
-        gambar_kotak_bulat(l * 0.38, y, l * 0.24,
-            t_kontrol, l * 0.06, 255, 0, 0)
+        gambar_kotak(l * 0.4, y, l * 0.2,
+            t_kontrol, 255, 0, 0)
         jika pustaka_label_putar_jeda(pemutar) == "Jeda" {
             gambar_ikon_jeda(l * 0.455, y + t_kontrol * 0.24,
                 l * 0.09, 255, 255, 255)
@@ -1063,7 +1028,7 @@ fungsi gambar() {
             gambar_ikon_putar(l * 0.455, y + t_kontrol * 0.24,
                 l * 0.09, 255, 255, 255)
         }
-        catat(l * 0.38, y, l * 0.24, t_kontrol,
+        catat(l * 0.4, y, l * 0.2, t_kontrol,
             pustaka_label_putar_jeda(pemutar),
             pustaka_label_putar_jeda(pemutar))
         gambar_ikon_berikutnya(l * 0.75, y + t_kontrol * 0.28,
@@ -1081,16 +1046,16 @@ fungsi gambar() {
         // Baris tiga tombol seperti asli.
         isi tepi_k = l * 0.033
         isi satu_k = (l - tepi_k * 2 - l * 0.02) / 3
-        isi t_tombol = tinggi_baris() * 0.92
+        isi t_tombol = l * 0.1
         isi label_tiga = [ulang, timer_label,
             "Kecepatan: " + kecepatan_label]
         isi i_tiga = 0
         selama i_tiga < 3 {
             isi x_k = tepi_k + i_tiga * (satu_k + l * 0.01)
             gambar_kotak_bulat(x_k, y, satu_k, t_tombol,
-                20, 39, 39, 39)
-            isi tampil_k =
-                potong_teks_muat(label_tiga[i_tiga], 17)
+                l * 0.011, 255, 0, 0)
+            isi tampil_k = potong_teks_muat(
+                huruf_besar(label_tiga[i_tiga]), 15)
             teks_tengah(x_k, y + t_tombol * 0.34, satu_k,
                 l * 0.032, tampil_k, 255, 255, 255)
             catat(x_k, y, satu_k, t_tombol,
@@ -1104,9 +1069,9 @@ fungsi gambar() {
         selama i_dua < 2 {
             isi x_d = tepi_k + i_dua * (dua_k + l * 0.01)
             gambar_kotak_bulat(x_d, y, dua_k, t_tombol,
-                20, 39, 39, 39)
+                l * 0.011, 255, 0, 0)
             teks_tengah(x_d, y + t_tombol * 0.34, dua_k,
-                l * 0.036, label_dua[i_dua],
+                l * 0.036, huruf_besar(label_dua[i_dua]),
                 255, 255, 255)
             catat(x_d, y, dua_k, t_tombol,
                 label_dua[i_dua], label_dua[i_dua])
@@ -1131,12 +1096,12 @@ fungsi gambar() {
             "Tidak disukai", salah)
         y = baris_tombol(y, "Mode lanjut: " + mode_lanjut,
             "Mode lanjut: " + mode_lanjut, salah)
-        gambar_teks(tepi_layar(), y, l * 0.039, pesan,
+        gambar_teks(tepi_layar(), y, l * 0.03, pesan,
             204, 204, 204)
         catat(0, y, l, tinggi_baris() * 0.7, pesan, pesan)
         y = y + tinggi_status()
         y = judul_bagian(y, "Lagu Serupa")
-        gambar_teks(tepi_layar(), y, l * 0.039,
+        gambar_teks(tepi_layar(), y, l * 0.03,
             serupa_status, 204, 204, 204)
         catat(0, y, l, tinggi_baris() * 0.7,
             serupa_status, serupa_status)
@@ -1148,11 +1113,11 @@ fungsi gambar() {
             isi i_serupa = 0
             selama i_serupa < panjang(daftar_serupa) dan
                     i_serupa < 10 {
-                jika y + l * 0.21 > y_kepala dan
+                jika y + l * 0.165 > y_kepala dan
                         y < y_gulir {
                     baris_lagu(y, daftar_serupa[i_serupa])
                 }
-                y = y + l * 0.21
+                y = y + l * 0.165
                 i_serupa = i_serupa + 1
             }
         }
