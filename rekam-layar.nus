@@ -118,6 +118,18 @@ fungsi suara_selesai() {
     kembali 0
 }
 fungsi suara_galat() { kembali 0 }
+fungsi notifikasi_putar(judul, channel, sedang, id) {
+    kembali 1
+}
+fungsi notifikasi_hapus() { kembali 1 }
+fungsi bagikan_lagu(judul, id) { kembali 1 }
+fungsi equalizer_buka() { kembali 1 }
+fungsi unduh_audio(url, judul, mime, folder) {
+    kembali "1\tlagu.m4a"
+}
+fungsi unduh_status(id_unduh) { kembali "jalan" }
+fungsi unduh_hapus(id_unduh) { kembali 1 }
+fungsi gambar_lagu(x, y, l, t, id) { kembali 0 }
 
 // Tiruan pintu kerja latar: utas langsung jalan sinkron.
 fungsi jb_buat_objek(nama) { kembali nama }

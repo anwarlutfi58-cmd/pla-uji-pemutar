@@ -85,6 +85,11 @@ isi saluran_cari = ""
 isi hasil_cari = []
 // Lagu Serupa layar Sedang Diputar: karya lain channel
 // yang sama, dimuat di latar seperti asli.
+// Unduhan: [lagu, id_unduhan, nama_berkas, selesai,
+// uri_lokal]. lagu = [id, judul, channel, durasi].
+isi daftar_unduhan = []
+isi lagu_unduh_tunggu = kosong
+isi notif_kunci = ""
 isi daftar_serupa = []
 isi serupa_id = ""
 isi serupa_status = "Memuat lagu serupa..."
@@ -235,6 +240,24 @@ fungsi simpan_semua() {
                 teks(lantai(umpan_waktu_ms)))
         }
     }
+    isi jalur_unduh = jalur_simpan("unduhan.txt")
+    jika jalur_unduh != "" {
+        isi baris_unduh = []
+        untuk catatan dalam daftar_unduhan {
+            isi lg = catatan[0]
+            tambah(baris_unduh, lg[0] + "\t" + lg[1] +
+                "\t" + lg[2] + "\t" + teks(lg[3]) +
+                "\t" + teks(lantai(catatan[1])) + "\t" +
+                catatan[2] + "\t" + teks(catatan[3]) +
+                "\t" + catatan[4])
+        }
+        jika panjang(baris_unduh) == 0 {
+            pustaka_simpan_aman(jalur_unduh, "\n")
+        } kalau tidak {
+            pustaka_simpan_aman(jalur_unduh,
+                gabung_teks(baris_unduh, "\n"))
+        }
+    }
     simpan_pengaturan_app()
     kembali kosong
 }
@@ -286,6 +309,25 @@ fungsi siapkan_pemutar() {
         muat_daftar_lagu(jalur_simpan("terakhir.txt"))
     tidak_disukai =
         muat_daftar_lagu(jalur_simpan("tidak-disukai.txt"))
+    daftar_unduhan = []
+    isi jalur_unduh_muat = jalur_simpan("unduhan.txt")
+    jika jalur_unduh_muat != "" {
+        untuk baris_u dalam pisah_teks(
+                pustaka_baca_aman(jalur_unduh_muat),
+                "\n") {
+            isi b_u = pisah_teks(baris_u, "\t")
+            jika panjang(b_u) >= 8 dan
+                    rapikan_teks(b_u[0]) != "" {
+                isi lagu_u = [rapikan_teks(b_u[0]),
+                    b_u[1], b_u[2],
+                    lantai(angka(b_u[3]))]
+                catat_peta(lagu_u)
+                tambah(daftar_unduhan, [lagu_u,
+                    angka(b_u[4]), b_u[5],
+                    b_u[6] == "benar", b_u[7]])
+            }
+        }
+    }
     riwayat_cari = []
     isi jalur_cari = jalur_simpan("riwayat-cari.txt")
     jika jalur_cari != "" {

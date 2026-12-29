@@ -55,7 +55,15 @@ fungsi klik_isi(x, y) {
             isi label = t[4]
             jika panjang(t) >= 7 {
                 jika t[6] == "lagu" {
-                    putar_dari_daftar(t[5])
+                    jika layar == "unduhan" {
+                        isi lagu_off = kosong
+                        jika ada(peta_lagu, t[5]) {
+                            lagu_off = peta_lagu[t[5]]
+                        }
+                        aksi_putar_offline(lagu_off)
+                    } kalau tidak {
+                        putar_dari_daftar(t[5])
+                    }
                 } kalau tidak jika t[6] == "sukai" {
                     isi lagu_s = kosong
                     jika ada(peta_lagu, t[5]) {
@@ -280,12 +288,9 @@ fungsi klik_isi(x, y) {
                 aksi_hapus_antrean(lagu_menu)
                 layar = "antrean"
             } kalau tidak jika label == "Putar Offline" {
-                pesan = "Unduhan lagu ini belum selesai. " +
-                    "Tunggu sampai selesai, lalu ketuk lagi."
-                layar = "unduhan"
+                aksi_putar_offline(lagu_menu)
             } kalau tidak jika label == "Hapus Unduhan" {
-                pesan = "Unduhan tidak ditemukan."
-                layar = "unduhan"
+                aksi_hapus_unduhan(lagu_menu)
             } kalau tidak jika label == "Gulir ke bawah" {
                 isi langkah = layar_lebar() * 1.1
                 jika layar == "pengaturan" {
@@ -324,8 +329,7 @@ fungsi klik_isi(x, y) {
                         "tanda."
                 }
             } kalau tidak jika label == "Equalizer" {
-                pesan = "Equalizer sistem tidak bisa " +
-                    "dibuka di perangkat ini."
+                aksi_equalizer()
             } kalau tidak jika label ==
                     "Simpan ke Playlist" atau label ==
                     "Simpan ke Playlist..." atau label ==
@@ -381,15 +385,13 @@ fungsi klik_isi(x, y) {
                     "Mode lanjut: ") {
                 aksi_mode_lanjut()
             } kalau tidak jika label == "Bagikan" {
-                pesan = "Membagikan lagu belum tersedia " +
-                    "di aplikasi uji ini."
+                aksi_bagikan(lagu_menu)
             } kalau tidak jika label == "Putar Berikutnya" {
                 sisip_antrean(lagu_menu, benar)
             } kalau tidak jika label == "Tambah ke Antrean" {
                 sisip_antrean(lagu_menu, salah)
             } kalau tidak jika label == "Unduh Audio" {
-                pesan = "Unduh Audio belum tersedia di " +
-                    "aplikasi uji ini."
+                aksi_unduh_audio(lagu_menu)
             } kalau tidak jika label == "Posisi lagu" {
                 samakan_posisi()
                 pesan = pustaka_label_posisi(

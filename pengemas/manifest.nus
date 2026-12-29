@@ -1,9 +1,14 @@
 // Pengemas APK Bahasa Nusantara sendiri.
 // Bagian: AndroidManifest.xml biner (AXML) mode pemutar,
-// meniru persis keluaran pengemas lama untuk PlaUjiPemutar:
-// izin INTERNET saja (cari dan aliran YouTube),
-// MainActivity satu-satunya yang
-// diekspor, allowBackup=false, usesCleartextTraffic=false.
+// PlaUjiPemutar: izin INTERNET (cari dan aliran
+// YouTube), FOREGROUND_SERVICE +
+// FOREGROUND_SERVICE_MEDIA_PLAYBACK (layanan latar),
+// POST_NOTIFICATIONS (notifikasi pemutaran),
+// WAKE_LOCK (lagu tidak mati layar dikunci), sama
+// alasan izin PLA Player asli. MainActivity satu-
+// satunya yang diekspor; LayananPutar dan PenerimaAksi
+// tidak diekspor. allowBackup=false,
+// usesCleartextTraffic=false.
 // Mode tanpa pustaka asli: komponen sama persis,
 // hanya extractNativeLibs dibuang (atribut dan namanya di
 // kolam teks/peta sumber daya); useEmbeddedDex tidak pernah
@@ -182,10 +187,16 @@ fungsi buat_manifest_pemutar_dalam(paket, label, versi_code,
         ["targetSdkVersion", JENIS_ANGKA, 34, benar]
     ])
     akhir_elemen("uses-sdk")
-    // Izin INTERNET saja: mencari lagu dan memutar aliran
-    // YouTube. Tidak ada izin lain.
     elemen_nama("uses-permission",
                 "android.permission.INTERNET")
+    elemen_nama("uses-permission",
+                "android.permission.FOREGROUND_SERVICE")
+    elemen_nama("uses-permission",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK")
+    elemen_nama("uses-permission",
+                "android.permission.POST_NOTIFICATIONS")
+    elemen_nama("uses-permission",
+                "android.permission.WAKE_LOCK")
     isi atribut_aplikasi = [
         ["label", JENIS_TEKS, label, benar]
     ]
@@ -210,6 +221,20 @@ fungsi buat_manifest_pemutar_dalam(paket, label, versi_code,
     elemen_nama("category", "android.intent.category.LAUNCHER")
     akhir_elemen("intent-filter")
     akhir_elemen("activity")
+    // Layanan depan pemutaran latar, tidak diekspor,
+    // tipe mediaPlayback (2).
+    mulai_elemen("service", [
+        ["name", JENIS_TEKS, paket + ".LayananPutar", benar],
+        ["exported", JENIS_BENAR_SALAH, salah, benar],
+        ["foregroundServiceType", JENIS_HEX, 2, benar]
+    ])
+    akhir_elemen("service")
+    // Penerima aksi notifikasi, tidak diekspor.
+    mulai_elemen("receiver", [
+        ["name", JENIS_TEKS, paket + ".PenerimaAksi", benar],
+        ["exported", JENIS_BENAR_SALAH, salah, benar]
+    ])
+    akhir_elemen("receiver")
     akhir_elemen("application")
     akhir_elemen("manifest")
     akhir_namespace()

@@ -321,6 +321,8 @@ fungsi baris_lagu(y, lagu) {
     isi tepi = l * 0.028
     gambar_kotak_bulat(tepi, y + l * 0.02, l * 0.2,
         l * 0.15, 12, 39, 39, 39)
+    gambar_lagu(tepi, y + l * 0.02, l * 0.2,
+        l * 0.15, lagu[0])
     isi x_teks = tepi + l * 0.23
     isi judul = lagu[1]
     jika panjang(judul) > 34 {
@@ -418,6 +420,8 @@ fungsi gambar_mini_bawah(ada_nav) {
     gambar_kotak(0, y, l, t, 33, 33, 33)
     gambar_kotak_bulat(l * 0.022, y + l * 0.022,
         l * 0.125, l * 0.125, 10, 39, 39, 39)
+    gambar_lagu(l * 0.022, y + l * 0.022,
+        l * 0.125, l * 0.125, lagu[0])
     isi judul = lagu[1]
     jika panjang(judul) > 26 {
         judul = potong_teks(judul, 0, 26)
@@ -938,6 +942,10 @@ fungsi gambar() {
         isi y = y_kepala - gulir_putar
         gambar_kotak_bulat(tepi_layar(), y,
             l - tepi_layar() * 2, l * 0.42, 18, 39, 39, 39)
+        jika lagu != kosong {
+            gambar_lagu(tepi_layar(), y,
+                l - tepi_layar() * 2, l * 0.42, lagu[0])
+        }
         catat(0, y, l, l * 0.42, "Gambar lagu",
             "Gambar lagu yang sedang diputar")
         y = y + l * 0.46

@@ -3,6 +3,25 @@
 Aplikasi uji terpisah (paket `id.pla.ujipemutar`), BUKAN
 PLA Player resmi dan tidak masuk katalog PLA Store.
 
+uji-v0.8 menyambungkan sekalian yang kemarin belum
+berfungsi, atas perintah Bos: notifikasi latar dengan
+layanan depan mediaPlayback dan aksi Sebelumnya,
+Putar/Jeda, Berikutnya, Berhenti (lagu tetap bunyi
+saat aplikasi ditutup, geser hilang saat jeda =
+berhenti, izin notifikasi diminta Android 13+);
+Unduh Audio lewat DownloadManager sistem ke folder
+Pengaturan, halaman Unduhan berisi catatan sungguhan,
+ketuk memutar offline dari berkas, titik tiga Putar
+Offline/Hapus Unduhan; Bagikan lagu lewat pemilih
+sistem judul + tautan YouTube; Equalizer sistem dengan
+sesi audio MediaPlayer; gambar lagu YouTube sungguhan
+di baris daftar, mini player, Sedang Diputar, dan ikon
+besar notifikasi, diambil di utas latar dan di-cache.
+Izin manifest sekarang INTERNET, FOREGROUND_SERVICE,
+FOREGROUND_SERVICE_MEDIA_PLAYBACK, POST_NOTIFICATIONS,
+WAKE_LOCK, alasan sama PLA Player asli; LayananPutar
+dan PenerimaAksi tidak diekspor.
+
 uji-v0.7 memperbaiki laporan Bos atas uji-v0.6 yang
 diklaim sama padahal belum: Pengaturan sekarang SATU
 halaman digulir seperti ScrollView `activity_settings.xml`
@@ -83,12 +102,12 @@ ulang di Nusantara di `mesin-pemutar/youtube.nus`):
   DEX, pengemas Nusantara, tanda tangan kunci PLA resmi
   dari secrets repo.
 
-Batas jujur tahap ini: belum ada notifikasi/layanan
-latar seperti pemutar resmi (lagu diputar saat aplikasi
-terbuka); Unduh Audio, Bagikan, dan Equalizer belum
-berfungsi sungguhan dan dinyatakan apa adanya di layar;
-gambar lagu masih kotak kosong, belum gambar YouTube;
-daftar lagu memakai halaman Lagu Berikutnya/Sebelumnya,
+Batas jujur tahap ini: notifikasi, unduhan, bagikan,
+equalizer, dan gambar lagu sudah disambungkan di kode
+dan teruji logikanya di komputer, tetapi belum terbukti
+di HP Bos; equalizer bergantung perangkat menyediakan
+panel sistem; daftar lagu memakai halaman Lagu
+Berikutnya/Sebelumnya,
 bukan gulir RecyclerView; Mood dan menu titik tiga
 layar penuh, bukan dialog; jalur NewPipeExtractor lama
 tidak dibawa. Belum selesai sebelum diuji di HP Bos dan
@@ -96,15 +115,15 @@ dinyatakan beres.
 
 Cara uji Bos: pengelola repo, pilih pla-uji-pemutar,
 menu 7 Unduh APK terbaru, pasang, buka PlaUjiPemutar.
-Coba Beranda (lagu lain dari channel yang pernah
-didengar), Pengaturan digulir sampai LAGU TIDAK
-DISUKAI, navigasi bawah Pengaturan empat dan Beranda
-lima, cari lagu, ketuk lagu, mini player, Sedang
-Diputar digulir sampai Lagu Serupa.
+Putar lagu lalu tutup aplikasi: lagu harus tetap bunyi
+dan notifikasi ada tombol Sebelumnya, Jeda, Berikutnya,
+Berhenti. Menu titik tiga lagu: Bagikan dan Unduh
+Audio. Halaman Unduhan: ketuk lagu selesai memutar
+offline. Sedang Diputar: Equalizer dan gambar lagu.
 
-Uji komputer: `uji-logika-pemutar.nus` 111 pemeriksaan
+Uji komputer: `uji-logika-pemutar.nus` 136 pemeriksaan
 SEMUA LULUS dengan jaringan tiruan bentuk jawaban
 YouTube (termasuk cari channel dan browse karya
 channel). DEX diperiksa `uji-dex-program/verifikasi-dex.py`
 wajib 0 kesalahan. Build GitHub Actions dari sumber,
-artefak PlaUjiPemutar, prerelease uji-v0.7.
+artefak PlaUjiPemutar, prerelease uji-v0.8.

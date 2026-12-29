@@ -21,6 +21,11 @@ isi suara_pos = 0
 isi suara_jalan = salah
 isi suara_siap_tiruan = salah
 isi suara_selesai_tiruan = salah
+isi catatan_notif = []
+isi catatan_bagikan = ""
+isi catatan_equalizer = 0
+isi catatan_unduh = ""
+isi catatan_gambar = []
 isi jumlah_periksa = 0
 isi jumlah_gagal = 0
 
@@ -107,6 +112,37 @@ fungsi suara_selesai() {
     kembali 0
 }
 fungsi suara_galat() { kembali 0 }
+fungsi notifikasi_putar(judul, channel, sedang, id) {
+    tambah(catatan_notif,
+        judul + "|" + channel + "|" + teks(sedang) +
+        "|" + id)
+    kembali 1
+}
+fungsi notifikasi_hapus() {
+    tambah(catatan_notif, "hapus")
+    kembali 1
+}
+fungsi bagikan_lagu(judul, id) {
+    catatan_bagikan = judul + "|" + id
+    kembali 1
+}
+fungsi equalizer_buka() {
+    catatan_equalizer = catatan_equalizer + 1
+    kembali 1
+}
+fungsi unduh_audio(url, judul, mime, folder) {
+    catatan_unduh = url + "|" + judul + "|" + mime +
+        "|" + folder
+    kembali "77\t" + judul + ".m4a"
+}
+fungsi unduh_status(id_unduh) {
+    kembali "selesai\tfile:///unduhan/lagu.m4a"
+}
+fungsi unduh_hapus(id_unduh) { kembali 1 }
+fungsi gambar_lagu(x, y, l, t, id) {
+    tambah(catatan_gambar, id)
+    kembali 1
+}
 
 // Tiruan pintu kerja latar: utas langsung jalan sinkron.
 fungsi jb_buat_objek(nama) { kembali nama }
@@ -328,7 +364,8 @@ fungsi utama() {
         "/tmp/pla-uji-pemutar-uji/terakhir.txt.cadangan")
     untuk nama_berkas dalam ["pengaturan-app.txt",
             "tidak-disukai.txt", "riwayat-cari.txt",
-            "beranda.txt", "beranda-waktu.txt"] {
+            "beranda.txt", "beranda-waktu.txt",
+            "unduhan.txt"] {
         hapus_berkas("/tmp/pla-uji-pemutar-uji/" +
             nama_berkas)
         hapus_berkas("/tmp/pla-uji-pemutar-uji/" +
@@ -581,6 +618,72 @@ fungsi utama() {
     periksa("pengumuman memutar ada",
             mengandung(gabung_teks(catatan_umum, "|"),
                        "Memutar"), benar)
+    // Fitur sekalian: notifikasi, bagikan, equalizer,
+    // unduh audio, gambar lagu, putar offline, hapus.
+    periksa("notifikasi terpasang saat memutar",
+        mengandung(gabung_teks(catatan_notif, ";"),
+            "|1|idlagu"), benar)
+    periksa("gambar lagu diminta",
+        panjang(catatan_gambar) > 0, benar)
+    buka_putar()
+    periksa("ketuk Equalizer", ketuk("Equalizer"), benar)
+    periksa("equalizer dibuka", catatan_equalizer, 1)
+    periksa("pesan equalizer asli", pesan,
+        "Membuka equalizer sistem.")
+    buka_menu_lagu(id_sekarang())
+    periksa("menu lagu biasa", menu_dari, "putar")
+    periksa("ketuk Bagikan", ketuk("Bagikan"), benar)
+    periksa("bagikan judul dan id",
+        mengandung(catatan_bagikan, id_sekarang()), benar)
+    buka_menu_lagu(id_sekarang())
+    periksa("ketuk Unduh Audio",
+        ketuk("Unduh Audio"), benar)
+    gambar()
+    periksa("unduhan tercatat",
+        panjang(daftar_unduhan), 1)
+    periksa("unduhan aliran dan folder",
+        mengandung(catatan_unduh, "Folder Unduhan"),
+        benar)
+    periksa("pesan mengunduh asli",
+        mengandung(pesan, "Mengunduh audio:"), benar)
+    buka_unduhan()
+    periksa("halaman unduhan berisi lagu",
+        panjang(daftar_tampil), 1)
+    periksa("unduhan selesai dari status",
+        daftar_unduhan[0][3], benar)
+    periksa("pesan unduhan selesai asli",
+        mengandung(pesan, "bisa diputar offline"),
+        benar)
+    isi id_unduh_uji = daftar_tampil[0][0]
+    periksa("ketuk lagu unduhan offline",
+        ketuk(daftar_tampil[0][1]), benar)
+    periksa("putar offline dari berkas", suara_url,
+        "file:///unduhan/lagu.m4a")
+    periksa("offline tetap layar unduhan", layar,
+        "unduhan")
+    buka_menu_lagu(id_unduh_uji)
+    periksa("menu dari unduhan", menu_dari, "unduhan")
+    periksa("menu unduhan putar offline ada",
+        ada_label("Putar Offline"), benar)
+    periksa("ketuk Hapus Unduhan",
+        ketuk("Hapus Unduhan"), benar)
+    periksa("unduhan terhapus",
+        panjang(daftar_unduhan), 0)
+    atur_antrian(hasil_cari)
+    pemutar["indeks"] = 0
+    pustaka_pemutar_putar(pemutar)
+    isi judul_sebelum_notif =
+        pustaka_pemutar_judul_sekarang(pemutar)
+    aksi_notifikasi("berikutnya")
+    periksa("notifikasi berikutnya pindah lagu",
+        pustaka_pemutar_judul_sekarang(pemutar) !=
+            judul_sebelum_notif, benar)
+    aksi_notifikasi("berhenti")
+    periksa("notifikasi berhenti jeda",
+        pustaka_pemutar_sedang_putar(pemutar), salah)
+    periksa("notifikasi dihapus saat berhenti",
+        catatan_notif[panjang(catatan_notif) - 1],
+        "hapus")
     cetak("PERIKSA", jumlah_periksa, "GAGAL", jumlah_gagal)
     jika jumlah_gagal == 0 {
         cetak("SEMUA LULUS")

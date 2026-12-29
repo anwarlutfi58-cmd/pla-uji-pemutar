@@ -39,7 +39,8 @@ isi DP_ANTARMUKA_JAVA = {
     "Ljava/lang/Comparable;": benar,
     "Ljava/io/Closeable;": benar,
     "Landroid/view/SurfaceHolder;": benar,
-    "Landroid/content/SharedPreferences;": benar
+    "Landroid/content/SharedPreferences;": benar,
+    "Landroid/database/Cursor;": benar
 }
 
 fungsi dp_literal_teks(e, keterangan, baris) {

@@ -154,6 +154,42 @@ fungsi panggil_mesin(nama, args) {
     jika nama == "suara_galat" {
         kembali nilai_angka(mentah_suara_galat())
     }
+    // Fitur sekalian: notifikasi latar, bagikan,
+    // equalizer, unduh audio, gambar lagu.
+    jika nama == "notifikasi_putar" {
+        kembali nilai_angka(mentah_notifikasi_putar(
+            arg_teks(args, 0), arg_teks(args, 1),
+            arg_angka(args, 2), arg_teks(args, 3)))
+    }
+    jika nama == "notifikasi_hapus" {
+        kembali nilai_angka(mentah_notifikasi_hapus())
+    }
+    jika nama == "bagikan_lagu" {
+        kembali nilai_angka(mentah_bagikan(
+            arg_teks(args, 0), arg_teks(args, 1)))
+    }
+    jika nama == "equalizer_buka" {
+        kembali nilai_angka(mentah_equalizer())
+    }
+    jika nama == "unduh_audio" {
+        kembali nilai_teks(mentah_unduh_audio(
+            arg_teks(args, 0), arg_teks(args, 1),
+            arg_teks(args, 2), arg_teks(args, 3)))
+    }
+    jika nama == "unduh_status" {
+        kembali nilai_teks(mentah_unduh_status(
+            arg_angka(args, 0)))
+    }
+    jika nama == "unduh_hapus" {
+        kembali nilai_angka(mentah_unduh_hapus(
+            arg_angka(args, 0)))
+    }
+    jika nama == "gambar_lagu" {
+        kembali nilai_angka(mentah_gambar_lagu(
+            arg_angka(args, 0), arg_angka(args, 1),
+            arg_angka(args, 2), arg_angka(args, 3),
+            arg_teks(args, 4)))
+    }
     kembali nilai_angka(0)
 }
 

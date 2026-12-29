@@ -99,6 +99,15 @@ fungsi mentah_suara_putar_url(url, posisi_detik) {
             ["Landroid/content/Context;",
                 "Landroid/net/Uri;", "Ljava/util/Map;"],
             konteks, uri, kepala)
+        coba {
+            dex_panggil(alat,
+                "Landroid/media/MediaPlayer;",
+                "setWakeMode", "V",
+                ["Landroid/content/Context;", "I"],
+                konteks, 1)
+        } tangkap galat {
+            posisi_ms = posisi_ms
+        }
         dex_panggil(alat, "Landroid/media/MediaPlayer;",
             "prepareAsync", "V", [])
         ok = 1
@@ -285,10 +294,7 @@ fungsi jb_suara_galat_jalan(alat, apa, tambahan) {
 }
 
 // Pintu kelas Android sisa toko yang tidak dipakai
-// pemutar: penerima dan runnable unduhan tidak
-// didaftarkan di manifest pemutar, fungsi ini hanya
-// menjaga rujukan kelas Android tetap sah.
-fungsi jb_penerima(konteks, intent) { kembali kosong }
+// pemutar; jb_penerima sungguhan ada di fitur.nus.
 fungsi jb_unduhan_jalan() { kembali kosong }
 fungsi jb_periksa_jalan() { kembali kosong }
 fungsi jb_unduh_buka_jalan() { kembali kosong }

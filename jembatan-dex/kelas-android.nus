@@ -24,6 +24,8 @@ isi JB_DEX_RECEIVER = "Landroid/content/BroadcastReceiver;"
 isi JB_DEX_VIEW = "Landroid/view/View;"
 isi JB_DEX_MOTION = "Landroid/view/MotionEvent;"
 isi JB_DEX_HOLDER = "Landroid/view/SurfaceHolder;"
+isi JB_DEX_SERVICE = "Landroid/app/Service;"
+isi JB_DEX_IBINDER = "Landroid/os/IBinder;"
 
 fungsi jb_dex_konstruktor(kelas_dex, induk) {
     // Konstruktor induk wajib invoke-direct; verifier
@@ -351,6 +353,50 @@ fungsi jb_kelas_android(paket) {
         desk_program))
     tambah(daftar, jb_dex_runnable(jalur, "PendengarKerja",
         "jb_kerja_jalan", desk_program))
+    tambah(daftar, jb_dex_runnable(jalur,
+        "PendengarGambarLagu", "jb_gambar_lagu_jalan",
+        desk_program))
+
+    // LayananPutar: layanan depan pemutaran latar.
+    // onStartCommand meneruskan ke jb_layanan_mulai yang
+    // memasang startForeground mediaPlayback; onBind
+    // kosong; onDestroy ke jb_layanan_hancur.
+    isi layanan = dex_kelas(jalur + "LayananPutar;",
+        JB_DEX_SERVICE, DEX_PUBLIK, "LayananPutar.nus", [])
+    jb_dex_konstruktor(layanan, JB_DEX_SERVICE)
+    jb_dex_tambah_aman(layanan, "onStartCommand", "I",
+        [JB_DEX_INTENT, "I", "I"], DEX_PUBLIK,
+        6, 4, 3, [
+            jb_dex_awal(desk_program),
+            ["invoke-static",
+                jb_dex_ref_program(desk_program,
+                    "jb_layanan_mulai", 2), [2, 3]],
+            ["move-result-object", 0],
+            ["check-cast", 0, JB_DEX_INTEGER],
+            ["invoke-virtual",
+                [JB_DEX_INTEGER, "intValue", "I", []],
+                [0]],
+            ["move-result", 1],
+            ["return", 1]
+        ], [["const/4", 0, 2], ["return", 0]])
+    jb_dex_tambah_aman(layanan, "onBind", JB_DEX_IBINDER,
+        [JB_DEX_INTENT], DEX_PUBLIK, 3, 2, 1, [
+            ["const/4", 0, 0],
+            ["return-object", 0]
+        ], [["const/4", 0, 0], ["return-object", 0]])
+    jb_dex_tambah_aman(layanan, "onDestroy", "V", [],
+        DEX_PUBLIK, 3, 1, 1, [
+            jb_dex_awal(desk_program),
+            ["invoke-static",
+                jb_dex_ref_program(desk_program,
+                    "jb_layanan_hancur", 1), [2]],
+            ["move-result-object", 0],
+            ["invoke-super",
+                [JB_DEX_SERVICE, "onDestroy", "V", []],
+                [2]],
+            ["return-void"]
+        ], [["return-void"]])
+    tambah(daftar, layanan)
 
     // PendengarSuara: siap, selesai, dan galat MediaPlayer
     // diteruskan ke jb_suara_*_jalan program.

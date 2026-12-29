@@ -152,7 +152,7 @@ fungsi jb_kerja_jalan() {
     coba {
         jika jenis == "cari" {
             hasil = mesin_kerja_hasil_cari(arg)
-        } kalau tidak jika jenis == "putar" {
+        } kalau tidak jika jenis == "putar" atau jenis == "unduh" {
             hasil = mesin_kerja_hasil_putar(arg)
         } kalau tidak jika jenis == "beranda" {
             hasil = mesin_kerja_hasil_beranda(arg)
