@@ -8,8 +8,11 @@
 //   8..31 daerah argumen invoke, sesudahnya parameter.
 // Panggilan memakai invoke 35c sampai 5 kata argumen dan
 // invoke/range selebihnya. coba menjadi tries/handlers
-// DEX berjenis Exception; lempar melempar kelas Lempar
-// pembawa nilai Nusantara.
+// DEX berjenis Throwable, BUKAN Exception: Error seperti
+// NoClassDefFoundError (kelas Android tidak ada) harus
+// tertangkap juga, kalau tidak ia lolos, kunci gambar
+// tidak dilepas, dan layar hitam permanen (uji-v0.10).
+// lempar melempar kelas Lempar pembawa nilai Nusantara.
 
 isi DP_R_FRAME = 0
 isi DP_R_TMP = 1
@@ -710,7 +713,7 @@ fungsi dp_pernyataan(p) {
         dp_lepas_lingkup()
         dp_pancar(["label", label_selesai])
         tambah(DP_COBA, [label_awal, label_akhir_coba,
-            label_penangkap, "Ljava/lang/Exception;"])
+            label_penangkap, "Ljava/lang/Throwable;"])
         kembali kosong
     }
     jika jenis == "lempar" {

@@ -411,6 +411,10 @@ fungsi jb_gambar_jalan() {
     coba {
         jb_gambar_ulang_dalam()
     } tangkap galat {
+        // Gambar gagal di tengah tidak boleh meninggalkan
+        // bendera sedang-menggambar menyala: gambar
+        // berikutnya akan selalu ditolak dan layar hitam.
+        JB_SEDANG_MENGGAMBAR = salah
         JB_PERLU_GAMBAR = benar
     }
     jb_lepas_kunci()

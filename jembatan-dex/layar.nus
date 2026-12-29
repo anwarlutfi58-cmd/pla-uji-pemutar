@@ -114,8 +114,229 @@ fungsi mentah_gambar_kotak_bulat(x, y, l, t,
 // (ic_home, ic_history, ic_favorite, ic_play, ic_pause,
 // ic_next, ic_prev) dan ikon sistem Unduhan/Pengaturan
 // (stat_sys_download_done, ic_menu_preferences).
-// PathParser Android menggambar jalurnya halus, bukan
-// kotak-kotak piksel. Nama ikon dari program tamu.
+// Data jalurnya SVG yang sama dengan drawable asli,
+// diurai SENDIRI di sini menjadi android.graphics.Path
+// publik (moveTo/lineTo/cubicTo/quadTo/close). JANGAN
+// memakai PathParser: kelas android.graphics.PathParser
+// TIDAK ADA (yang publik AndroidX, rangka Android
+// android.util.PathParser tersembunyi); uji-v0.10
+// memanggilnya dan layar hitam di HP Bos karena
+// NoClassDefFoundError lolos dari tangkap galat.
+// Nama ikon dari program tamu.
+isi JB_JALUR_TOKEN = []
+isi JB_JALUR_POS = 0
+
+// Pecah data jalur menjadi token [jenis, nilai]:
+// "P" perintah huruf, "A" angka.
+fungsi jb_jalur_token(data) {
+    isi hasil = []
+    isi i = 0
+    isi n = panjang(data)
+    selama i < n {
+        isi c = potong_teks(data, i, i + 1)
+        isi k = kode_byte(c)
+        jika (k >= 65 dan k <= 90) atau
+                (k >= 97 dan k <= 122) {
+            tambah(hasil, ["P", c])
+            i = i + 1
+        } kalau tidak jika (k >= 48 dan k <= 57) atau
+                c == "." atau c == "-" atau c == "+" {
+            isi mulai = i
+            jika c == "-" atau c == "+" { i = i + 1 }
+            isi ada_titik = salah
+            isi jalan = benar
+            selama jalan dan i < n {
+                isi d = potong_teks(data, i, i + 1)
+                isi kd = kode_byte(d)
+                jika kd >= 48 dan kd <= 57 {
+                    i = i + 1
+                } kalau tidak jika d == "." dan
+                        bukan ada_titik {
+                    ada_titik = benar
+                    i = i + 1
+                } kalau tidak {
+                    jalan = salah
+                }
+            }
+            tambah(hasil, ["A",
+                angka(potong_teks(data, mulai, i))])
+        } kalau tidak {
+            i = i + 1
+        }
+    }
+    kembali hasil
+}
+
+fungsi jb_jalur_ada_angka() {
+    jika JB_JALUR_POS >= panjang(JB_JALUR_TOKEN) {
+        kembali salah
+    }
+    kembali JB_JALUR_TOKEN[JB_JALUR_POS][0] == "A"
+}
+
+fungsi jb_jalur_angka() {
+    jika bukan jb_jalur_ada_angka() { kembali 0 }
+    isi nilai = JB_JALUR_TOKEN[JB_JALUR_POS][1]
+    JB_JALUR_POS = JB_JALUR_POS + 1
+    kembali nilai
+}
+
+// Urai data jalur SVG (M L H V C S Q Z, besar/kecil,
+// pengulangan tersirat) menjadi Path publik.
+fungsi jb_jalur_dari_data(data) {
+    JB_JALUR_TOKEN = jb_jalur_token(data)
+    JB_JALUR_POS = 0
+    isi jalur = dex_baru("Landroid/graphics/Path;", [])
+    isi perintah = ""
+    isi cx = 0
+    isi cy = 0
+    isi awal_x = 0
+    isi awal_y = 0
+    isi kontrol_x = 0
+    isi kontrol_y = 0
+    isi ada_kontrol = salah
+    selama JB_JALUR_POS < panjang(JB_JALUR_TOKEN) {
+        isi token = JB_JALUR_TOKEN[JB_JALUR_POS]
+        jika token[0] == "P" {
+            perintah = token[1]
+            JB_JALUR_POS = JB_JALUR_POS + 1
+            jika perintah == "Z" atau perintah == "z" {
+                dex_panggil(jalur,
+                    "Landroid/graphics/Path;", "close",
+                    "V", [])
+                cx = awal_x
+                cy = awal_y
+                perintah = ""
+                ada_kontrol = salah
+            }
+        } kalau tidak jika perintah == "" {
+            JB_JALUR_POS = JB_JALUR_POS + 1
+        } kalau tidak jika perintah == "M" atau
+                perintah == "m" {
+            isi nx = jb_jalur_angka()
+            isi ny = jb_jalur_angka()
+            jika perintah == "m" {
+                nx = cx + nx
+                ny = cy + ny
+            }
+            dex_panggil(jalur, "Landroid/graphics/Path;",
+                "moveTo", "V", ["F", "F"], nx, ny)
+            cx = nx
+            cy = ny
+            awal_x = nx
+            awal_y = ny
+            ada_kontrol = salah
+            jika perintah == "M" { perintah = "L" }
+            kalau tidak { perintah = "l" }
+        } kalau tidak jika perintah == "L" atau
+                perintah == "l" {
+            isi nx = jb_jalur_angka()
+            isi ny = jb_jalur_angka()
+            jika perintah == "l" {
+                nx = cx + nx
+                ny = cy + ny
+            }
+            dex_panggil(jalur, "Landroid/graphics/Path;",
+                "lineTo", "V", ["F", "F"], nx, ny)
+            cx = nx
+            cy = ny
+            ada_kontrol = salah
+        } kalau tidak jika perintah == "H" atau
+                perintah == "h" {
+            isi nx = jb_jalur_angka()
+            jika perintah == "h" { nx = cx + nx }
+            dex_panggil(jalur, "Landroid/graphics/Path;",
+                "lineTo", "V", ["F", "F"], nx, cy)
+            cx = nx
+            ada_kontrol = salah
+        } kalau tidak jika perintah == "V" atau
+                perintah == "v" {
+            isi ny = jb_jalur_angka()
+            jika perintah == "v" { ny = cy + ny }
+            dex_panggil(jalur, "Landroid/graphics/Path;",
+                "lineTo", "V", ["F", "F"], cx, ny)
+            cy = ny
+            ada_kontrol = salah
+        } kalau tidak jika perintah == "C" atau
+                perintah == "c" {
+            isi x1 = jb_jalur_angka()
+            isi y1 = jb_jalur_angka()
+            isi x2 = jb_jalur_angka()
+            isi y2 = jb_jalur_angka()
+            isi nx = jb_jalur_angka()
+            isi ny = jb_jalur_angka()
+            jika perintah == "c" {
+                x1 = cx + x1
+                y1 = cy + y1
+                x2 = cx + x2
+                y2 = cy + y2
+                nx = cx + nx
+                ny = cy + ny
+            }
+            dex_panggil(jalur, "Landroid/graphics/Path;",
+                "cubicTo", "V",
+                ["F", "F", "F", "F", "F", "F"],
+                x1, y1, x2, y2, nx, ny)
+            kontrol_x = x2
+            kontrol_y = y2
+            ada_kontrol = benar
+            cx = nx
+            cy = ny
+        } kalau tidak jika perintah == "S" atau
+                perintah == "s" {
+            isi x2 = jb_jalur_angka()
+            isi y2 = jb_jalur_angka()
+            isi nx = jb_jalur_angka()
+            isi ny = jb_jalur_angka()
+            jika perintah == "s" {
+                x2 = cx + x2
+                y2 = cy + y2
+                nx = cx + nx
+                ny = cy + ny
+            }
+            isi x1 = cx
+            isi y1 = cy
+            jika ada_kontrol {
+                x1 = 2 * cx - kontrol_x
+                y1 = 2 * cy - kontrol_y
+            }
+            dex_panggil(jalur, "Landroid/graphics/Path;",
+                "cubicTo", "V",
+                ["F", "F", "F", "F", "F", "F"],
+                x1, y1, x2, y2, nx, ny)
+            kontrol_x = x2
+            kontrol_y = y2
+            ada_kontrol = benar
+            cx = nx
+            cy = ny
+        } kalau tidak jika perintah == "Q" atau
+                perintah == "q" {
+            isi x1 = jb_jalur_angka()
+            isi y1 = jb_jalur_angka()
+            isi nx = jb_jalur_angka()
+            isi ny = jb_jalur_angka()
+            jika perintah == "q" {
+                x1 = cx + x1
+                y1 = cy + y1
+                nx = cx + nx
+                ny = cy + ny
+            }
+            dex_panggil(jalur, "Landroid/graphics/Path;",
+                "quadTo", "V", ["F", "F", "F", "F"],
+                x1, y1, nx, ny)
+            kontrol_x = x1
+            kontrol_y = y1
+            ada_kontrol = benar
+            cx = nx
+            cy = ny
+        } kalau tidak {
+            // Perintah tidak dikenal: lewati angkanya
+            // supaya pengurai tidak macet.
+            JB_JALUR_POS = JB_JALUR_POS + 1
+        }
+    }
+    kembali jalur
+}
 fungsi mentah_gambar_jalur(x, y, ukuran, nama, r, g, b) {
     jika JB_KANVAS == kosong { kembali kosong }
     isi data = ""
@@ -148,11 +369,7 @@ fungsi mentah_gambar_jalur(x, y, ukuran, nama, r, g, b) {
     }
     jika data == "" { kembali kosong }
     coba {
-        isi jalur = dex_statis(
-            "Landroid/graphics/PathParser;",
-            "createPathFromPathData",
-            "Landroid/graphics/Path;",
-            ["Ljava/lang/String;"], dex_teks_java(data))
+        isi jalur = jb_jalur_dari_data(data)
         isi matriks = dex_baru(
             "Landroid/graphics/Matrix;", [])
         dex_panggil(matriks, "Landroid/graphics/Matrix;",

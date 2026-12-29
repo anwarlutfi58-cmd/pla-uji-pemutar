@@ -3,6 +3,20 @@
 Aplikasi uji terpisah (paket `id.pla.ujipemutar`), BUKAN
 PLA Player resmi dan tidak masuk katalog PLA Store.
 
+uji-v0.11 memperbaiki layar hitam uji-v0.10 di HP
+Bos: jembatan memanggil Landroid/graphics/PathParser;
+yang tidak ada di Android (yang publik AndroidX, rangka
+android.util.PathParser tersembunyi), NoClassDefFoundError
+lolos dari tangkap galat berjenis Exception, kunci dan
+bendera gambar tidak dilepas, frame tidak pernah
+terposting. Sekarang data jalur ikon diurai sendiri di
+jembatan-dex/layar.nus menjadi android.graphics.Path
+publik, coba/tangkap backend DEX berjenis Throwable,
+bendera gambar direset saat gagal, dan
+uji-dex-program/periksa-kelas-android.py memeriksa
+setiap kelas Android yang dirujuk ada di android.jar
+publik sebelum APK dikirim.
+
 uji-v0.10 menyamakan tampilan dengan PLA Player asli
 dari dua tangkapan Bos: tanpa bilah PlaUjiPemutar
 (NoActionBar, bilah status ungu), CARI dan PILIHAN
@@ -168,4 +182,4 @@ SEMUA LULUS dengan jaringan tiruan bentuk jawaban
 YouTube (termasuk cari channel dan browse karya
 channel). DEX diperiksa `uji-dex-program/verifikasi-dex.py`
 wajib 0 kesalahan. Build GitHub Actions dari sumber,
-artefak PlaUjiPemutar, prerelease uji-v0.10.
+artefak PlaUjiPemutar, prerelease uji-v0.11.
