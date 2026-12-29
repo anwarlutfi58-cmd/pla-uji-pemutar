@@ -294,7 +294,7 @@ fungsi mentah_catat_tombol(x, y, l, t, label) {
     isi ll = jb_bulat(x + l) - xx
     isi tt = jb_bulat(y + t) - yy
     tambah(JB_ELEMEN_BARU,
-        [xx, yy, ll, tt, jb_potong_byte(label, 127)])
+        [xx, yy, ll, tt, jb_potong_byte(label, 511)])
     kembali kosong
 }
 

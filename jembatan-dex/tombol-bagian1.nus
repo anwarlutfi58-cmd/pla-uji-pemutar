@@ -238,6 +238,21 @@ fungsi jb_sinkronkan_view() {
                 jb_view_int(tombol, "setVisibility", 8)
                 jb_view_int(tombol,
                     "setAccessibilityTraversalAfter", 0 - 1)
+                // Label lama dibersihkan supaya slot kosong
+                // tidak pernah dibacakan TalkBack.
+                coba {
+                    dex_panggil(tombol,
+                        "Landroid/widget/TextView;", "setText",
+                        "V", ["Ljava/lang/CharSequence;"],
+                        dex_teks_java(""))
+                    dex_panggil(tombol,
+                        "Landroid/view/View;",
+                        "setContentDescription", "V",
+                        ["Ljava/lang/CharSequence;"],
+                        dex_teks_java(""))
+                } tangkap galat {
+                    i = i
+                }
                 JB_SINKRON_VALID[i] = salah
             }
         } kalau tidak jika tombol != kosong dan
@@ -255,6 +270,17 @@ fungsi jb_sinkronkan_view() {
                     dex_panggil(tombol,
                         "Landroid/widget/TextView;", "setText",
                         "V", ["Ljava/lang/CharSequence;"],
+                        dex_teks_java(elemen[4]))
+                    // Label utuh satu kali seperti
+                    // contentDescription PLA Player asli:
+                    // TalkBack membacakan contentDescription
+                    // ini, bukan teks transparan tombol, jadi
+                    // tidak dobel dan tidak kepotong elipsis
+                    // tampilan.
+                    dex_panggil(tombol,
+                        "Landroid/view/View;",
+                        "setContentDescription", "V",
+                        ["Ljava/lang/CharSequence;"],
                         dex_teks_java(elemen[4]))
                 } tangkap galat {
                     i = i

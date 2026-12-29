@@ -3,7 +3,7 @@
 # uji logika komputer, lalu pengemas Nusantara menandatangani
 # APK dengan kunci PLA resmi dari secrets repo. Artefak
 # PlaUjiPemutar untuk menu 7 pengelola repo Bos, dan
-# prerelease uji-v0.12.
+# prerelease uji-v0.13.
 name: Build APK
 on:
   push:
@@ -44,6 +44,13 @@ jobs:
           python3 uji-dex-program/periksa-kelas-android.py "$JAR"
           # Akar layar hitam uji-v0.10 tidak boleh kembali.
           ! grep -rn "graphics/PathParser" jembatan-dex pemutar-app mesin-pemutar
+          # Akar tidak dibacakan TalkBack uji-v0.12 tidak
+          # boleh kembali: delegasi akses wajib meneruskan
+          # aksi yang tidak ditangani ke invoke-super supaya
+          # fokus TalkBack benar-benar mendarat, dan tombol
+          # wajib contentDescription label utuh.
+          grep -q "selesai_akses" jembatan-dex/kelas-android-bagian2-bagian2.nus
+          grep -q "setContentDescription" jembatan-dex/tombol-bagian1.nus
       - name: Siapkan kunci tanda tangan dari secrets
         env:
           PLA_KEYSTORE_BASE64: ${{ secrets.PLA_KEYSTORE_BASE64 }}
@@ -59,16 +66,16 @@ jobs:
           PLA_KEYSTORE_FILE: /tmp/kunci.p12
           PLA_KEYSTORE_PASSWORD: ${{ secrets.PLA_KEYSTORE_PASSWORD }}
         run: |
-          python3 bangun-pengemas-nusantara.py 12 0.12-uji \
+          python3 bangun-pengemas-nusantara.py 13 0.13-uji \
             --dex dist/classes-ujipemutar.dex \
-            --keluaran PlaUjiPemutar-uji-v0.12.apk
-          ls -la PlaUjiPemutar-uji-v0.12.apk
-          sha256sum PlaUjiPemutar-uji-v0.12.apk
+            --keluaran PlaUjiPemutar-uji-v0.13.apk
+          ls -la PlaUjiPemutar-uji-v0.13.apk
+          sha256sum PlaUjiPemutar-uji-v0.13.apk
       - name: Unggah artefak APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: PlaUjiPemutar
-          path: PlaUjiPemutar-uji-v0.12.apk
+          path: PlaUjiPemutar-uji-v0.13.apk
           if-no-files-found: error
           retention-days: 90
       - name: Unggah ke Release prerelease
@@ -76,5 +83,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: anwarlutfi58-cmd/pla-uji-pemutar
         run: |
-          gh release view uji-v0.12 >/dev/null 2>&1 || gh release create uji-v0.12 --prerelease --title "PlaUjiPemutar uji v0.12 (gulir TalkBack mentok dan urutan mini)" --notes "PlaUjiPemutar uji-v0.12: sapuan TalkBack yang mentok di lagu/menu terakhir terlihat sekarang menggulir sendiri ke berikutnya seperti PLA Player asli, di Beranda, Pengaturan, dan semua daftar; Bos tidak perlu mengusap layar. Urutan sapuan dikunci: mini player, Putar/Jeda, Berikutnya, baru Beranda Riwayat Playlist Unduhan Pengaturan. Sebab lama: aksi gulir TalkBack datang sebagai Integer Java dan perbandingannya selalu salah sehingga tidak pernah jalan, dan baris di luar layar tidak dicatat. Sekarang semua baris dicatat, fokus mentok menggulir jendela, ketuk dua kali mengklik slot-nya sendiri. Berkas panjang dipecah pendek sendiri-sendiri. Bukan PLA Player resmi, tidak masuk katalog. Belum selesai sebelum Bos uji di HP."
-          gh release upload uji-v0.12 PlaUjiPemutar-uji-v0.12.apk --clobber
+          gh release view uji-v0.13 >/dev/null 2>&1 || gh release create uji-v0.13 --prerelease --title "PlaUjiPemutar uji v0.13 (TalkBack membacakan lagi)" --notes "PlaUjiPemutar uji-v0.13: memperbaiki uji-v0.12 yang bisa dibuka tetapi tidak dibacakan TalkBack. Sebabnya delegasi aksesibilitas di tiap tombol menelan aksi fokus TalkBack dan mengembalikan salah tanpa meneruskan ke Android, sehingga fokus tidak pernah mendarat. Sekarang aksi yang tidak ditangani program diteruskan ke invoke-super seperti PLA Player asli, tiap tombol memakai contentDescription label utuh satu kali, label kosong dibersihkan, dan label panjang tidak kepotong. Gulir mentok dan urutan mini uji-v0.12 dipertahankan. Bukan PLA Player resmi, tidak masuk katalog. Belum selesai sebelum Bos uji di HP."
+          gh release upload uji-v0.13 PlaUjiPemutar-uji-v0.13.apk --clobber

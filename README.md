@@ -3,6 +3,25 @@
 Aplikasi uji terpisah (paket `id.pla.ujipemutar`), BUKAN
 PLA Player resmi dan tidak masuk katalog PLA Store.
 
+uji-v0.13 memperbaiki uji-v0.12 yang bisa dibuka
+tetapi tidak dibacakan TalkBack di HP Bos. Sebabnya
+delegasi aksesibilitas yang di uji-v0.12 dipasang di
+tiap Button menelan semua aksi: performAccessibilityAction
+mengembalikan hasil jb_akses_aksi apa adanya, dan untuk
+aksi fokus TalkBack (64), klik (16), lepas fokus (128)
+hasilnya salah, sehingga Android tidak pernah memasang
+fokus aksesibilitas dan tidak ada label yang dibacakan.
+Sekarang hasil salah diteruskan ke invoke-super
+performAccessibilityAction seperti delegasi bawaan
+Android/PLA Player asli (penangkap galat juga), tiap
+Button sinkron memakai setContentDescription label utuh
+satu kali di samping teksnya, slot kosong labelnya
+dibersihkan, dan batas label naik 127 menjadi 511
+karakter supaya pengumuman lagu panjang tidak kepotong.
+Pemeriksa workflow menjaga pola ini tidak hilang.
+Gulir mentok, urutan mini, dan tampilan uji-v0.12
+dipertahankan.
+
 uji-v0.12 memperbaiki keluhan Bos atas uji-v0.11:
 sapuan TalkBack mentok di lagu/menu terakhir terlihat
 harus mengusap layar sendiri, dan urutan tombol mini
@@ -26,7 +45,7 @@ Berikutnya, baru Beranda, Riwayat, Playlist, Unduhan,
 Pengaturan. Berkas panjang (layar, aksi, sentuh,
 keadaan, fitur, youtube, kelas-android, dan lain-lain)
 dipecah menjadi berkas pendek sendiri-sendiri maks
-300 baris, urutan isi sama. Uji logika 228 pemeriksaan.
+300 baris, urutan isi sama. Uji logika 230 pemeriksaan.
 
 uji-v0.11 memperbaiki layar hitam uji-v0.10 di HP
 Bos: jembatan memanggil Landroid/graphics/PathParser;
@@ -202,9 +221,9 @@ Berhenti. Menu titik tiga lagu: Bagikan dan Unduh
 Audio. Halaman Unduhan: ketuk lagu selesai memutar
 offline. Sedang Diputar: Equalizer dan gambar lagu.
 
-Uji komputer: `uji-logika-pemutar.nus` 228 pemeriksaan
+Uji komputer: `uji-logika-pemutar.nus` 230 pemeriksaan
 SEMUA LULUS dengan jaringan tiruan bentuk jawaban
 YouTube (termasuk cari channel dan browse karya
 channel). DEX diperiksa `uji-dex-program/verifikasi-dex.py`
 wajib 0 kesalahan. Build GitHub Actions dari sumber,
-artefak PlaUjiPemutar, prerelease uji-v0.12.
+artefak PlaUjiPemutar, prerelease uji-v0.13.

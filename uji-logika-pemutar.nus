@@ -1013,6 +1013,18 @@ fungsi utama() {
     klik_slot(indeks_label("LAGU TIDAK DISUKAI"))
     periksa("klik slot luar layar membuka tidak disukai",
         layar, "tidak_disukai")
+    // uji-v0.13: tidak ada satu pun pemberhentian
+    // TalkBack berlabel kosong di semua layar yang
+    // dilewati skenario ini; label kosong = tidak
+    // dibacakan/tidak jelas di HP Bos.
+    isi label_kosong = 0
+    untuk lab dalam catatan_label {
+        jika panjang(lab) == 0 { label_kosong = label_kosong + 1 }
+    }
+    periksa("semua label TalkBack tidak kosong",
+        label_kosong, 0)
+    periksa("label TalkBack tercatat banyak",
+        panjang(catatan_label) > 200, benar)
     cetak("PERIKSA", jumlah_periksa, "GAGAL", jumlah_gagal)
     jika jumlah_gagal == 0 {
         cetak("SEMUA LULUS")
