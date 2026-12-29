@@ -975,15 +975,74 @@ fungsi utama() {
         layar, "beranda")
     // Mood dialog: semua pilihan satu daftar, tanpa gulir
     // tombol; pilihan terakhir terlihat/digulir.
+    // uji-v0.18 keluhan Bos: Pilihan lain dan Mood jadi
+    // layar penuh, mestinya satu menu dialog seperti
+    // AlertDialog asli. Panel di tengah tidak selebar/
+    // setinggi layar, layar asal tetap tergambar di
+    // belakang, sapuan hanya judul dan isi dialog.
+    layar = "beranda"
+    daftar_tampil = daftar_panjang
+    gulir_daftar = 0
+    pesan = "Beranda uji dialog"
     buka_mood()
     periksa_tanpa_tombol_gulir("mood")
     periksa("mood pilihan terakhir ada",
         ada_label("Campursari dan Jawa"), benar)
-    // Menu titik tiga.
+    gambar()
+    periksa("dialog mood panel tidak layar penuh",
+        dialog_lebar < layar_lebar() dan dialog_x > 0 dan
+            dialog_y > 0 dan
+            dialog_tinggi < layar_tinggi(), benar)
+    periksa("dialog mood urutan judul lalu pilihan",
+        mengandung(label_sekarang(),
+            "Pilihan Mood dan Kategori|Saran Beranda " +
+            "(biasa)|Mood Santai|Mood Semangat"), benar)
+    periksa("dialog mood tanpa mini dan navigasi",
+        mengandung(label_sekarang(), "Mini player") atau
+            mengandung(label_sekarang(), "Beranda|Riwayat"),
+        salah)
+    periksa("dialog mood beranda tetap di belakang",
+        ada_teks_gambar("PLA Player"), benar)
+    periksa("dialog mood geometri benar",
+        urutan_geometri_benar(), benar)
+    periksa("fokus pilihan mood terakhir menggulir",
+        akses_fokus_slot(
+            indeks_label("Campursari dan Jawa")), benar)
+    gambar()
+    periksa("pilihan mood terakhir terlihat sesudah fokus",
+        di_luar_label("Campursari dan Jawa"), salah)
+    // Ketuk di luar panel menutup dialog ke Beranda.
+    klik_isi(10, 10)
+    periksa("ketuk luar dialog mood kembali beranda",
+        layar, "beranda")
+    // Menu titik tiga satu menu dialog di atas Beranda.
     buka_menu_lagu("idpanjang18")
     periksa_tanpa_tombol_gulir("menu lagu")
     periksa("menu lagu unduh ada",
         ada_label("Unduh Audio"), benar)
+    gambar()
+    periksa("dialog menu panel tidak layar penuh",
+        dialog_lebar < layar_lebar() dan dialog_x > 0 dan
+            dialog_y > 0 dan
+            dialog_tinggi < layar_tinggi(), benar)
+    periksa("dialog menu urutan satu menu persis asli",
+        mengandung(label_sekarang(),
+            "Lagu Panjang 18|Sukai|Tidak disukai|Bagikan|" +
+            "Putar Berikutnya|Tambah ke Antrean|Simpan ke " +
+            "Playlist...|Unduh Audio"), benar)
+    periksa("dialog menu tanpa mini dan navigasi",
+        mengandung(label_sekarang(), "Mini player") atau
+            mengandung(label_sekarang(), "Beranda|Riwayat"),
+        salah)
+    periksa("dialog menu beranda tetap di belakang",
+        ada_teks_gambar("PLA Player"), benar)
+    periksa("dialog menu geometri benar",
+        urutan_geometri_benar(), benar)
+    // Ketuk pilihan menutup dialog kembali ke Beranda.
+    periksa("ketuk Bagikan dialog menu",
+        ketuk("Bagikan"), benar)
+    periksa("dialog menu tertutup sesudah pilihan",
+        layar, "beranda")
     // Antrean panjang.
     atur_antrian(daftar_panjang)
     layar = "antrean"

@@ -1,4 +1,27 @@
+// Tutup dialog Pilihan lain/Mood kembali ke layar
+// asal persis seperti AlertDialog asli ditutup:
+// daftar, guliran, dan keadaan asal tidak di-reset.
+fungsi tutup_dialog() {
+    isi asal = "beranda"
+    jika layar == "mood" { asal = mood_dari }
+    jika layar == "menu_lagu" { asal = menu_dari }
+    jika asal == "mood" atau asal == "menu_lagu" atau
+            asal == "" {
+        asal = "beranda"
+    }
+    layar = asal
+    gulir_daftar = gulir_sebelum_dialog
+    kembali kosong
+}
+
+
 fungsi buka_menu_lagu(id) {
+    // Dialog Pilihan lain di atas layar asal seperti
+    // SongMenu.show AlertDialog asli, bukan layar
+    // penuh. Asal, pesan, dan guliran disimpan supaya
+    // dialog ditutup kembali persis seperti semula.
+    pesan_sebelum_dialog = pesan
+    gulir_sebelum_dialog = gulir_daftar
     gulir_daftar = 0
     menu_dari = layar
     untuk lagu dalam daftar_tampil {

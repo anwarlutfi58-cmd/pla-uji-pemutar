@@ -233,6 +233,12 @@ fungsi buka_pengaturan() {
 }
 
 fungsi buka_mood() {
+    // Dialog di atas layar asal seperti
+    // showMoodChooser AlertDialog asli, bukan pindah
+    // layar penuh. Asal, pesan, dan guliran disimpan.
+    mood_dari = layar
+    pesan_sebelum_dialog = pesan
+    gulir_sebelum_dialog = gulir_daftar
     layar = "mood"
     gulir_daftar = 0
     pesan = "Pilihan Mood dan Kategori"

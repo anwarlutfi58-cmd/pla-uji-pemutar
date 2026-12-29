@@ -62,6 +62,11 @@ fungsi terlihat_di_jendela(y, tinggi) {
 // baris terlihat. Fokus mendarat -> gulir -> batas
 // nyata penuh seperti RecyclerView asli.
 fungsi catat(x, y, lebar, tinggi, label, akses) {
+    // Layar asal di belakang dialog hanya digambar,
+    // tombolnya tidak dicatat: dialog modal seperti
+    // AlertDialog asli, sapuan tidak bocor ke Beranda,
+    // mini player, atau navigasi di belakangnya.
+    jika catat_nonaktif { kembali salah }
     isi yy = y
     isi tt = tinggi
     isi di_luar = salah

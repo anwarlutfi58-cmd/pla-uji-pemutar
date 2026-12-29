@@ -1,0 +1,121 @@
+// Dialog satu menu seperti AlertDialog PLA Player
+// asli: SongMenu.show (Pilihan lain titik tiga) dan
+// showMoodChooser (Pilihan Mood dan Kategori) sama-
+// sama AlertDialog.Builder setTitle + setItems daftar
+// vertikal satu pilihan per baris di panel tengah.
+// Keluhan Bos uji-v0.17: Pilihan lain jadi layar
+// penuh, tidak satu menu. Sekarang panel dialog di
+// tengah di atas layar asal; layar asal (Beranda dan
+// lagu-lagunya, mini player, navigasi) tetap
+// tergambar di belakang panel, tetapi tombolnya
+// tidak dicatat, jadi sapuan TalkBack hanya judul
+// dialog lalu isi dialog berurutan, tidak bocor ke
+// lagu, mini player, atau navigasi di belakangnya.
+// Ketuk pilihan menutup dialog kembali ke layar asal
+// seperti AlertDialog asli; ketuk di luar panel dan
+// tombol Kembali juga menutup dialog.
+
+// Gambar layar asal di belakang dialog tanpa mencatat
+// tombolnya. Pesan dan guliran asal dipakai supaya
+// belakangnya persis seperti sebelum dialog dibuka.
+fungsi gambar_layar_asal_dialog(asal, l, t) {
+    isi layar_simpan = layar
+    isi pesan_simpan = pesan
+    isi gulir_simpan = gulir_daftar
+    isi asal_bersih = asal
+    jika asal_bersih == "mood" atau
+            asal_bersih == "menu_lagu" atau
+            asal_bersih == "" {
+        asal_bersih = "beranda"
+    }
+    layar = asal_bersih
+    pesan = pesan_sebelum_dialog
+    gulir_daftar = gulir_sebelum_dialog
+    catat_nonaktif = benar
+    gambar_cabang_utama(l, t)
+    gambar_cabang_cari(l, t)
+    gambar_cabang_unduhan(l, t)
+    gambar_cabang_pengaturan(l, t)
+    gambar_cabang_tidak_disukai(l, t)
+    gambar_cabang_antrean(l, t)
+    gambar_cabang_putar(l, t)
+    catat_nonaktif = salah
+    layar = layar_simpan
+    pesan = pesan_simpan
+    gulir_daftar = gulir_simpan
+    // Jendela gulir layar asal tidak boleh tertinggal:
+    // yang berlaku sesudah ini jendela dialog sendiri.
+    selesai_jendela_gulir()
+    gulir_jenis = ""
+    gulir_maks = 0
+    atur_gulir_akses(salah)
+    kembali kosong
+}
+
+// Satu baris pilihan dialog: teks putih di dalam
+// panel, batas tombol selebar panel, label TalkBack
+// utuh satu kali sama teksnya seperti setItems asli.
+fungsi baris_dialog(y, label) {
+    isi l = layar_lebar()
+    isi t = l * 0.135
+    jika terlihat_di_jendela(y, t) {
+        gambar_teks(dialog_x + l * 0.06, y + t * 0.32,
+            ukuran_baris(), potong_teks_muat(label, 34),
+            255, 255, 255)
+    }
+    catat(dialog_x, y, dialog_lebar, t, label, label)
+    kembali y + t
+}
+
+// Panel dialog tengah: judul tebal di atas, garis
+// pemisah, daftar pilihan vertikal digulir di dalam
+// panel bila lebih panjang dari panel (Mood 13
+// pilihan), sapuan mentok menggulir sendiri seperti
+// daftar AlertDialog asli tanpa mengusap layar.
+fungsi gambar_dialog(judul, daftar) {
+    isi l = layar_lebar()
+    isi tinggi_layar = layar_tinggi()
+    dialog_judul = judul
+    dialog_lebar = l * 0.88
+    dialog_x = l * 0.06
+    isi t_judul = l * 0.14
+    isi t_baris = l * 0.135
+    isi t_bawah = l * 0.03
+    dialog_tinggi = t_judul +
+        panjang(daftar) * t_baris + t_bawah
+    isi tinggi_maks = tinggi_layar * 0.8
+    jika dialog_tinggi > tinggi_maks {
+        dialog_tinggi = tinggi_maks
+    }
+    dialog_y = (tinggi_layar - dialog_tinggi) / 2
+    // Tepi panel supaya terpisah jelas dari layar asal
+    // di belakangnya, panel gelap seperti dialog tema
+    // Material gelap asli, sudut membulat.
+    gambar_kotak_bulat(dialog_x - 3, dialog_y - 3,
+        dialog_lebar + 6, dialog_tinggi + 6,
+        l * 0.03, 80, 80, 80)
+    gambar_kotak_bulat(dialog_x, dialog_y,
+        dialog_lebar, dialog_tinggi, l * 0.03,
+        33, 33, 33)
+    gambar_teks_tebal(dialog_x + l * 0.06,
+        dialog_y + l * 0.045, l * 0.04,
+        potong_teks_muat(judul, 30), 255, 255, 255)
+    gambar_kotak(dialog_x, dialog_y + t_judul - 2,
+        dialog_lebar, 2, 60, 60, 60)
+    // Judul dialog pemberhentian TalkBack pertama,
+    // seperti judul AlertDialog asli dibacakan dulu.
+    catat(dialog_x, dialog_y, dialog_lebar, t_judul,
+        judul, judul)
+    isi y_isi = dialog_y + t_judul
+    isi y_bawah = dialog_y + dialog_tinggi - t_bawah
+    isi geser = mulai_jendela_gulir("daftar", y_isi,
+        y_bawah, panjang(daftar) * t_baris)
+    isi i = 0
+    selama i < panjang(daftar) {
+        baris_dialog(y_isi - geser + i * t_baris,
+            daftar[i])
+        i = i + 1
+    }
+    selesai_jendela_gulir()
+    kembali kosong
+}

@@ -103,27 +103,20 @@ fungsi gambar_cabang_utama(l, t) {
 
 fungsi gambar_cabang_mood(l, t) {
     jika layar == "mood" {
-        isi y = kepala("Pilihan Mood dan Kategori", benar)
+        // Satu menu dialog di atas layar asal seperti
+        // showMoodChooser AlertDialog asli: judul
+        // Pilihan Mood dan Kategori, daftar vertikal
+        // Saran Beranda (biasa) lalu kategori, Beranda
+        // tetap terlihat di belakang panel.
         isi daftar_mood = ["Saran Beranda (biasa)",
             "Mood Santai", "Mood Semangat", "Mood Bahagia",
             "Mood Sedih", "Mood Fokus",
             "Mood Tidur dan Relaksasi", "Berita", "Dangdut",
             "Pop Indonesia", "Religi dan Sholawat",
             "Lagu Anak", "Campursari dan Jawa"]
-        isi y_bawah = bawah_jendela_daftar(benar)
-        isi geser = mulai_jendela_gulir("daftar", y,
-            y_bawah, panjang(daftar_mood) * tinggi_baris())
-        isi i_mood = 0
-        selama i_mood < panjang(daftar_mood) {
-            isi y_baris = y - geser +
-                i_mood * tinggi_baris()
-            baris_polos(y_baris, daftar_mood[i_mood],
-                daftar_mood[i_mood])
-            i_mood = i_mood + 1
-        }
-        selesai_jendela_gulir()
-        gambar_mini_bawah(benar)
-        gambar_nav_bawah()
+        gambar_layar_asal_dialog(mood_dari, l, t)
+        gambar_dialog("Pilihan Mood dan Kategori",
+            daftar_mood)
     }
     kembali kosong
 }

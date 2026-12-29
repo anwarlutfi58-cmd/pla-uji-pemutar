@@ -131,6 +131,19 @@ fungsi sentuh(x, y, jenis) {
 // melewati baris di luar jendela gulir (batasnya dijepit
 // ke tepi jendela dan tidak boleh mencuri ketukan).
 fungsi klik_isi(x, y) {
+    // Ketuk di luar panel dialog menutup dialog
+    // kembali ke layar asal, seperti AlertDialog asli
+    // yang bisa dibatalkan dari luar.
+    jika layar == "mood" atau layar == "menu_lagu" {
+        jika x < dialog_x atau
+                x > dialog_x + dialog_lebar atau
+                y < dialog_y atau
+                y > dialog_y + dialog_tinggi {
+            pesan = pesan_sebelum_dialog
+            tutup_dialog()
+            kembali kosong
+        }
+    }
     isi i = 0
     selama i < panjang(tombol) {
         isi t = tombol[i]
@@ -160,6 +173,15 @@ fungsi klik_slot(slot) {
 }
 fungsi klik_tombol(t) {
             isi label = t[4]
+            // Judul dialog hanya dibacakan, diketuk tidak
+            // menjalankan apa-apa seperti judul
+            // AlertDialog asli.
+            jika (layar == "mood" atau
+                    layar == "menu_lagu") dan
+                    label == dialog_judul {
+                kembali kosong
+            }
+            isi layar_sebelum_klik = layar
             jika panjang(t) >= 7 {
                 jika t[6] == "lagu" {
                     jika layar == "unduhan" {
@@ -216,20 +238,29 @@ fungsi klik_tombol(t) {
                 }
                 kembali kosong
             }
-            jika klik_bagian_navigasi(label) {
-                kembali kosong
+            isi klik_jalan = klik_bagian_navigasi(label)
+            jika bukan klik_jalan {
+                klik_jalan =
+                    klik_bagian_mood_playlist(label)
             }
-            jika klik_bagian_mood_playlist(label) {
-                kembali kosong
+            jika bukan klik_jalan {
+                klik_jalan = klik_bagian_kontrol(label)
             }
-            jika klik_bagian_kontrol(label) {
-                kembali kosong
+            jika bukan klik_jalan {
+                klik_jalan =
+                    klik_bagian_antrean_menu(label)
             }
-            jika klik_bagian_antrean_menu(label) {
-                kembali kosong
+            jika bukan klik_jalan {
+                klik_jalan = klik_bagian_sisa(label)
             }
-            jika klik_bagian_sisa(label) {
-                kembali kosong
+            // Pilihan dialog Pilihan lain yang sudah
+            // jalan menutup dialog kembali ke layar asal
+            // seperti AlertDialog asli, kecuali aksinya
+            // sendiri sudah pindah layar (mis. Hapus
+            // Unduhan membuka Unduhan).
+            jika layar_sebelum_klik == "menu_lagu" dan
+                    layar == "menu_lagu" {
+                tutup_dialog()
             }
             kembali kosong
 }

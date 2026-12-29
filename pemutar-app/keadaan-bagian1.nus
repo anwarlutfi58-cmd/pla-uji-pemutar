@@ -51,6 +51,23 @@ isi riwayat_cari = []
 isi tidak_disukai = []
 isi lagu_menu = kosong
 isi menu_dari = ""
+isi mood_dari = "beranda"
+// Dialog Pilihan lain dan Mood seperti AlertDialog
+// PLA Player asli (SongMenu.show, showMoodChooser):
+// satu menu panel di tengah di atas layar asal, bukan
+// layar penuh. Layar asal tetap tergambar di belakang
+// tetapi tombolnya tidak dicatat (catat_nonaktif),
+// jadi sapuan TalkBack hanya judul dan isi dialog.
+// Pesan dan guliran daftar layar asal disimpan supaya
+// dialog ditutup kembali persis seperti semula.
+isi catat_nonaktif = salah
+isi pesan_sebelum_dialog = ""
+isi gulir_sebelum_dialog = 0
+isi dialog_judul = ""
+isi dialog_x = 0
+isi dialog_y = 0
+isi dialog_lebar = 0
+isi dialog_tinggi = 0
 isi kategori_label = ""
 isi kecepatan_label = "1x"
 isi timer_label = "Timer Tidur"

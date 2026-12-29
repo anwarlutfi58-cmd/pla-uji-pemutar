@@ -3,6 +3,27 @@
 Aplikasi uji terpisah (paket `id.pla.ujipemutar`), BUKAN
 PLA Player resmi dan tidak masuk katalog PLA Store.
 
+uji-v0.18 memperbaiki keluhan Bos atas uji-v0.17:
+Pilihan lain jadi layar penuh, tidak satu menu.
+Di PLA Player asli SongMenu.show dan showMoodChooser
+sama-sama AlertDialog satu menu: judul lagu atau
+Pilihan Mood dan Kategori, daftar vertikal Sukai,
+Tidak disukai, Bagikan, Putar Berikutnya, Tambah ke
+Antrean, Simpan ke Playlist..., Unduh Audio di panel
+tengah di atas Beranda. Sekarang Pilihan lain dan
+Mood panel dialog di tengah, layar asal tetap
+tergambar di belakang tetapi tombolnya tidak dicatat
+(catat_nonaktif), sapuan TalkBack hanya judul lalu
+isi dialog berurutan, tidak bocor ke lagu, mini
+player, atau navigasi. Ketuk pilihan, ketuk di luar
+panel, dan tombol Kembali menutup dialog kembali ke
+layar asal persis seperti semula (pesan dan guliran
+asal disimpan). Daftar Mood digulir di dalam panel,
+sapuan mentok menggulir sendiri. Urutan sapuan per
+lagu utuh uji-v0.17 dipertahankan. Uji logika 283
+pemeriksaan. Bukti komputer saja; belum terbukti
+di HP Bos.
+
 uji-v0.17 memperbaiki keluhan Bos atas uji-v0.16:
 urutan sapuan berantakan, mini player menyela di
 tengah lagu lalu Simpan ke Playlist, Pilihan lain,

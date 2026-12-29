@@ -133,17 +133,17 @@ fungsi gambar_cabang_tidak_disukai(l, t) {
 
 fungsi gambar_cabang_menu(l, t) {
     jika layar == "menu_lagu" {
+        // Satu menu dialog di atas layar asal seperti
+        // SongMenu.show AlertDialog asli: judul lagu,
+        // daftar Sukai, Tidak disukai, Bagikan, Putar
+        // Berikutnya, Tambah ke Antrean, Simpan ke
+        // Playlist..., Unduh Audio. Bukan layar penuh;
+        // Beranda, mini player, dan navigasi tetap
+        // terlihat di belakang panel tetapi tidak ikut
+        // sapuan TalkBack.
         isi judul_menu = "Menu lagu"
         jika lagu_menu != kosong { judul_menu = lagu_menu[1] }
-        isi y = kepala(judul_menu, benar)
         isi daftar_menu = []
-        // Menu dialog di atas layar asal: dari layar
-        // utama mini+navigasi lima, dari Unduhan/Antrean
-        // mini saja tanpa navigasi, seperti aslinya.
-        isi ada_nav_menu = menu_dari == "beranda" atau
-            menu_dari == "riwayat" atau
-            menu_dari == "playlist" atau
-            menu_dari == "mood"
         jika menu_dari == "antrean" {
             daftar_menu = ["Putar Sekarang",
                 "Hapus dari Antrean"]
@@ -168,20 +168,8 @@ fungsi gambar_cabang_menu(l, t) {
                     "Hapus dari Playlist Playlist Saya")
             }
         }
-        isi y_bawah = bawah_jendela_daftar(ada_nav_menu)
-        isi geser = mulai_jendela_gulir("daftar", y,
-            y_bawah, panjang(daftar_menu) * tinggi_baris())
-        isi i_menu = 0
-        selama i_menu < panjang(daftar_menu) {
-            isi y_baris = y - geser +
-                i_menu * tinggi_baris()
-            baris_polos(y_baris, daftar_menu[i_menu],
-                daftar_menu[i_menu])
-            i_menu = i_menu + 1
-        }
-        selesai_jendela_gulir()
-        gambar_mini_bawah(ada_nav_menu)
-        jika ada_nav_menu { gambar_nav_bawah() }
+        gambar_layar_asal_dialog(menu_dari, l, t)
+        gambar_dialog(judul_menu, daftar_menu)
     }
     kembali kosong
 }

@@ -29,7 +29,12 @@ fungsi kembali_ke_daftar() {
 }
 
 fungsi kembali_layar() {
-    jika layar == "putar" atau layar == "menu_lagu" {
+    jika layar == "mood" atau layar == "menu_lagu" {
+        pesan = pesan_sebelum_dialog
+        tutup_dialog()
+        kembali 1
+    }
+    jika layar == "putar" {
         kembali_ke_daftar()
         kembali 1
     }
