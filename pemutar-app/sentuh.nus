@@ -1,10 +1,54 @@
 // Sentuhan mengikuti label PLA Player lama persis.
+// Ketuk dua kali TalkBack masuk klik_pada dan langsung
+// jalan. Sentuh jari: tekan lalu angkat tanpa geser =
+// ketuk; geser layar di Pengaturan/Sedang Diputar =
+// gulir isi seperti ScrollView asli.
 fungsi klik_pada(x, y) {
-    sentuh(x, y, 0)
+    klik_isi(x, y)
     kembali kosong
 }
 fungsi sentuh(x, y, jenis) {
-    jika jenis != 0 { kembali kosong }
+    jika jenis == 0 {
+        sentuh_aktif = benar
+        sentuh_geser = salah
+        sentuh_mulai_y = y
+        sentuh_awal_gulir = gulir_atur
+        jika layar == "putar" {
+            sentuh_awal_gulir = gulir_putar
+        }
+        kembali kosong
+    }
+    jika jenis == 1 {
+        jika sentuh_aktif dan
+                (layar == "pengaturan" atau
+                 layar == "putar") {
+            isi geser = sentuh_mulai_y - y
+            isi jauh = geser
+            jika jauh < 0 { jauh = 0 - jauh }
+            jika jauh > 24 { sentuh_geser = benar }
+            jika sentuh_geser {
+                isi gulir_baru = sentuh_awal_gulir + geser
+                jika gulir_baru < 0 { gulir_baru = 0 }
+                jika layar == "pengaturan" {
+                    gulir_atur = gulir_baru
+                } kalau tidak {
+                    gulir_putar = gulir_baru
+                }
+            }
+        }
+        kembali kosong
+    }
+    jika jenis == 2 {
+        isi jalan_klik = sentuh_aktif dan
+            bukan sentuh_geser
+        sentuh_aktif = salah
+        sentuh_geser = salah
+        jika jalan_klik { klik_isi(x, y) }
+        kembali kosong
+    }
+    kembali kosong
+}
+fungsi klik_isi(x, y) {
     untuk t dalam tombol {
         jika x >= t[0] dan x <= t[0] + t[2] dan
            y >= t[1] dan y <= t[1] + t[3] {
@@ -35,10 +79,25 @@ fungsi sentuh(x, y, jenis) {
                 } kalau tidak jika t[6] == "mini" {
                     // Mini player diketuk langsung membuka
                     // layar lagu penuh, seperti aslinya.
-                    layar = "putar"
-                    pesan = "Sedang Diputar, " +
-                        pustaka_pemutar_judul_sekarang(
-                            pemutar)
+                    buka_putar()
+                } kalau tidak jika t[6] == "batal_tolak" {
+                    isi sisa_tolak = []
+                    untuk id_lama dalam tidak_disukai {
+                        jika id_lama != t[5] {
+                            tambah(sisa_tolak, id_lama)
+                        }
+                    }
+                    tidak_disukai = sisa_tolak
+                    simpan_semua()
+                    isi lagu_batal = kosong
+                    jika ada(peta_lagu, t[5]) {
+                        lagu_batal = peta_lagu[t[5]]
+                    }
+                    jika lagu_batal != kosong {
+                        pesan = "Tanda Tidak disukai " +
+                            "dibatalkan: " + lagu_batal[1] +
+                            ". Lagu ini boleh tampil lagi."
+                    }
                 }
                 kembali kosong
             }
@@ -171,8 +230,73 @@ fungsi sentuh(x, y, jenis) {
                     kecepatan_label + "."
             } kalau tidak jika label == "Lihat Antrean" {
                 layar = "antrean"
-                pesan = "Antrean: " +
-                    teks(panjang(daftar_lagu)) + " lagu."
+                jika panjang(daftar_lagu) == 0 {
+                    pesan = "Antrean masih kosong. Cari " +
+                        "dan putar lagu dulu, antreannya " +
+                        "muncul di sini."
+                } kalau tidak {
+                    pesan = "Antrean: " +
+                        teks(panjang(daftar_lagu)) +
+                        " lagu. Sedang diputar nomor " +
+                        teks(pemutar["indeks"] + 1) + ": " +
+                        pustaka_pemutar_judul_sekarang(
+                            pemutar) + ". Ketuk lagu untuk " +
+                        "melompat, titik tiga untuk " +
+                        "menghapus dari antrean."
+                }
+            } kalau tidak jika label == "Putar Sekarang" {
+                jika lagu_menu != kosong {
+                    layar = "antrean"
+                    putar_dari_daftar(lagu_menu[0])
+                }
+            } kalau tidak jika label ==
+                    "Hapus dari Antrean" {
+                aksi_hapus_antrean(lagu_menu)
+                layar = "antrean"
+            } kalau tidak jika label == "Putar Offline" {
+                pesan = "Unduhan lagu ini belum selesai. " +
+                    "Tunggu sampai selesai, lalu ketuk lagi."
+                layar = "unduhan"
+            } kalau tidak jika label == "Hapus Unduhan" {
+                pesan = "Unduhan tidak ditemukan."
+                layar = "unduhan"
+            } kalau tidak jika label == "Gulir ke bawah" {
+                isi langkah = layar_lebar() * 1.1
+                jika layar == "pengaturan" {
+                    gulir_atur = gulir_atur + langkah
+                    pesan = "Pengaturan digulir ke bawah."
+                } kalau tidak jika layar == "putar" {
+                    gulir_putar = gulir_putar + langkah
+                    pesan = "Sedang Diputar digulir ke " +
+                        "bawah."
+                }
+            } kalau tidak jika label == "Gulir ke atas" {
+                isi langkah = layar_lebar() * 1.1
+                jika layar == "pengaturan" {
+                    gulir_atur = gulir_atur - langkah
+                    jika gulir_atur < 0 { gulir_atur = 0 }
+                    pesan = "Pengaturan digulir ke atas."
+                } kalau tidak jika layar == "putar" {
+                    gulir_putar = gulir_putar - langkah
+                    jika gulir_putar < 0 { gulir_putar = 0 }
+                    pesan = "Sedang Diputar digulir ke atas."
+                }
+            } kalau tidak jika label == "Tutup" {
+                buka_pengaturan()
+            } kalau tidak jika label ==
+                    "LAGU TIDAK DISUKAI" {
+                layar = "tidak_disukai"
+                jika panjang(tidak_disukai) == 0 {
+                    pesan = "Belum ada lagu yang ditandai " +
+                        "Tidak disukai. Tandai lewat tombol " +
+                        "Tidak disukai di layar lagu atau " +
+                        "menu titik tiga."
+                } kalau tidak {
+                    pesan = "Lagu Tidak Disukai (" +
+                        teks(panjang(tidak_disukai)) +
+                        "). Ketuk lagu untuk membatalkan " +
+                        "tanda."
+                }
             } kalau tidak jika label == "Equalizer" {
                 pesan = "Equalizer sistem tidak bisa " +
                     "dibuka di perangkat ini."
@@ -234,9 +358,9 @@ fungsi sentuh(x, y, jenis) {
                 pesan = "Membagikan lagu belum tersedia " +
                     "di aplikasi uji ini."
             } kalau tidak jika label == "Putar Berikutnya" {
-                pesan = "Akan diputar berikutnya."
+                sisip_antrean(lagu_menu, benar)
             } kalau tidak jika label == "Tambah ke Antrean" {
-                pesan = "Ditambahkan ke antrean."
+                sisip_antrean(lagu_menu, salah)
             } kalau tidak jika label == "Unduh Audio" {
                 pesan = "Unduh Audio belum tersedia di " +
                     "aplikasi uji ini."
@@ -245,12 +369,14 @@ fungsi sentuh(x, y, jenis) {
                 pesan = pustaka_label_posisi(
                     pustaka_pemutar_posisi(pemutar),
                     pustaka_pemutar_durasi_sekarang(pemutar))
-            } kalau tidak jika label == "Lagu Serupa" atau
-                    label == "Coba Lagi Muat Lagu Serupa" {
+            } kalau tidak jika label == "Lagu Serupa" {
+                pesan = serupa_status
+            } kalau tidak jika label ==
+                    "Coba Lagi Muat Lagu Serupa" {
                 isi lagu_serupa = lagu_sekarang()
                 jika lagu_serupa != kosong {
-                    kategori_label = ""
-                    cari_kata(lagu_serupa[2])
+                    serupa_id = ""
+                    buka_putar()
                 }
             } kalau tidak jika layar == "cari" {
                 kolom_atur_teks(label)
@@ -258,59 +384,71 @@ fungsi sentuh(x, y, jenis) {
                 cari_kata(label)
             } kalau tidak jika layar == "pengaturan" {
                 // Sakelar beralih sungguhan dan pilihan
-                // bulat memilih sungguhan, seperti asli.
+                // bulat memilih sungguhan, pesan sama
+                // SettingsActivity asli, langsung tersimpan.
                 jika label == "Ingat riwayat putar" {
                     atur_riwayat_putar =
                         bukan atur_riwayat_putar
-                    pesan = "Ingat riwayat putar " +
-                        "tersimpan."
+                    jika atur_riwayat_putar {
+                        pesan = "Ingat riwayat putar: hidup."
+                    } kalau tidak {
+                        pesan = "Ingat riwayat putar: mati. " +
+                            "Lagu yang diputar tidak dicatat " +
+                            "ke Riwayat."
+                    }
                 } kalau tidak jika label ==
                         "Ingat riwayat pencarian" {
                     atur_riwayat_cari =
                         bukan atur_riwayat_cari
-                    pesan = "Ingat riwayat pencarian " +
-                        "tersimpan."
+                    jika atur_riwayat_cari {
+                        pesan = "Ingat riwayat pencarian: " +
+                            "hidup."
+                    } kalau tidak {
+                        pesan = "Ingat riwayat pencarian: " +
+                            "mati. Kata yang dicari tidak " +
+                            "dicatat."
+                    }
                 } kalau tidak jika label ==
                         "Ingat posisi terakhir lagu" {
                     atur_posisi = bukan atur_posisi
-                    pesan = "Ingat posisi terakhir lagu " +
-                        "tersimpan."
+                    jika atur_posisi {
+                        pesan = "Ingat posisi terakhir " +
+                            "lagu: hidup."
+                    } kalau tidak {
+                        pesan = "Ingat posisi terakhir " +
+                            "lagu: mati. Lagu selalu mulai " +
+                            "dari awal."
+                    }
                 } kalau tidak jika mengandung(label,
                         "Kualitas: ") {
                     atur_kualitas = potong_teks(label, 10,
                         panjang(label))
-                    pesan = "Kualitas Streaming: " +
-                        atur_kualitas + " tersimpan."
+                    pesan = "Kualitas streaming diganti: " +
+                        atur_kualitas + "."
                 } kalau tidak jika mengandung(label,
                         "Folder: ") {
                     atur_folder = potong_teks(label, 8,
                         panjang(label))
-                    pesan = atur_folder + " tersimpan."
+                    pesan = "Folder unduhan diganti: " +
+                        atur_folder + ". Unduh Audio " +
+                        "berikutnya masuk ke sana."
                 } kalau tidak jika mengandung(label,
                         "Warna: ") {
                     atur_warna = potong_teks(label, 7,
                         panjang(label))
-                    pesan = "Warna Keseluruhan: " +
-                        atur_warna + " tersimpan."
+                    pesan = "Warna keseluruhan diganti: " +
+                        atur_warna + ". Berlaku di seluruh " +
+                        "aplikasi."
                 } kalau tidak jika mengandung(label,
                         "Ukuran Teks: ") {
                     atur_ukuran_teks = potong_teks(label,
                         13, panjang(label))
-                    pesan = "Ukuran Teks Keseluruhan: " +
-                        atur_ukuran_teks + " tersimpan."
-                } kalau tidak jika label ==
-                        "Pengaturan berikutnya" {
-                    halaman_atur = 1
-                    pesan = "Warna Keseluruhan dan " +
-                        "Ukuran Teks Keseluruhan."
-                } kalau tidak jika label ==
-                        "Pengaturan sebelumnya" {
-                    halaman_atur = 0
-                    pesan = "Mengingat data ketika " +
-                        "memutar."
+                    pesan = "Ukuran teks diganti: " +
+                        atur_ukuran_teks + "."
                 } kalau tidak {
-                    pesan = label + " tersimpan."
+                    pesan = label
                 }
+                simpan_pengaturan_app()
             }
             kembali kosong
         }

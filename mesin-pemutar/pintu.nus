@@ -101,6 +101,16 @@ fungsi panggil_mesin(nama, args) {
         mentah_kolom_fokus()
         kembali nilai_kosong()
     }
+    jika nama == "sekarang_ms" {
+        isi hasil_ms = 0
+        coba {
+            hasil_ms = dex_statis("Ljava/lang/System;",
+                "currentTimeMillis", "J", [])
+        } tangkap galat {
+            hasil_ms = 0
+        }
+        kembali nilai_angka(hasil_ms)
+    }
     // Kerja latar YouTube di mesin Nusantara.
     jika nama == "kerja_mulai" {
         kembali nilai_angka(mesin_kerja_mulai(

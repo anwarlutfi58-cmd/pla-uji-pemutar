@@ -66,6 +66,7 @@ fungsi kolom_atur_teks(teks_baru) {
     kembali kosong
 }
 fungsi kolom_fokus() { kembali kosong }
+fungsi sekarang_ms() { kembali 1000000000000 }
 fungsi suara_putar_url(url, posisi) {
     suara_url = url
     suara_pos = posisi
@@ -170,6 +171,61 @@ fungsi mentah_http(url, metode, badan, kepala) {
             "{\"text\":\"3:30\"}]}}}]}}" +
             "]}}"
     }
+    jika mengandung(url, "/browse") {
+        jika mengandung(badan, "UCnoah") {
+            kembali "{\"contents\":{\"daftar\":[" +
+                "{\"videoRenderer\":{\"videoId\":" +
+                "\"idlagu00001\",\"title\":{\"runs\":" +
+                "[{\"text\":\"Separuh Aku\"}]}," +
+                "\"ownerText\":{\"runs\":[{\"text\":" +
+                "\"NOAH\"}]},\"lengthText\":" +
+                "{\"simpleText\":\"4:20\"}}}," +
+                "{\"videoRenderer\":{\"videoId\":" +
+                "\"idnoah00002\",\"title\":{\"runs\":" +
+                "[{\"text\":\"Topeng\"}]}," +
+                "\"ownerText\":{\"runs\":[{\"text\":" +
+                "\"NOAH\"}]},\"lengthText\":" +
+                "{\"simpleText\":\"3:45\"}}}," +
+                "{\"videoRenderer\":{\"videoId\":" +
+                "\"idnoah00003\",\"title\":{\"runs\":" +
+                "[{\"text\":\"Cuplikan #shorts\"}]}," +
+                "\"ownerText\":{\"runs\":[{\"text\":" +
+                "\"NOAH\"}]},\"lengthText\":" +
+                "{\"simpleText\":\"0:30\"}}}," +
+                "{\"lockupViewModel\":{\"contentType\":" +
+                "\"LOCKUP_CONTENT_TYPE_VIDEO\"," +
+                "\"contentId\":\"idnoah00004\"," +
+                "\"metadata\":{\"lockupMetadataViewModel" +
+                "\":{\"title\":{\"content\":" +
+                "\"Hidup Untukmu\"}}}}}]}}"
+        }
+        kembali "{\"contents\":{\"daftar\":[" +
+            "{\"videoRenderer\":{\"videoId\":" +
+            "\"idlagu00002\",\"title\":{\"runs\":" +
+            "[{\"text\":\"Ada Apa Denganmu\"}]}," +
+            "\"ownerText\":{\"runs\":[{\"text\":" +
+            "\"Peterpan\"}]},\"lengthText\":" +
+            "{\"simpleText\":\"4:43\"}}}," +
+            "{\"videoRenderer\":{\"videoId\":" +
+            "\"idpeter0002\",\"title\":{\"runs\":" +
+            "[{\"text\":\"Mungkin Nanti\"}]}," +
+            "\"ownerText\":{\"runs\":[{\"text\":" +
+            "\"Peterpan\"}]},\"lengthText\":" +
+            "{\"simpleText\":\"4:12\"}}}]}}"
+    }
+    jika mengandung(url, "www.youtube.com") dan
+            mengandung(url, "/search") {
+        jika mengandung(badan, "NOAH") {
+            kembali "{\"contents\":{\"daftar\":[" +
+                "{\"channelRenderer\":{\"channelId\":" +
+                "\"UCnoah\",\"title\":{\"simpleText\":" +
+                "\"NOAH\"}}}]}}"
+        }
+        kembali "{\"contents\":{\"daftar\":[" +
+            "{\"channelRenderer\":{\"channelId\":" +
+            "\"UCpeter\",\"title\":{\"simpleText\":" +
+            "\"Peterpan\"}}}]}}"
+    }
     jika mengandung(url, "/player") {
         jika mengandung(badan, "ANDROID") {
             kembali "{\"playabilityStatus\":" +
@@ -240,6 +296,18 @@ fungsi ketuk_mini() {
     }
     kembali salah
 }
+fungsi label_sekarang() {
+    catatan_label = []
+    gambar()
+    kembali gabung_teks(catatan_label, "|")
+}
+fungsi ada_label(label) {
+    gambar()
+    untuk t dalam tombol {
+        jika t[4] == label { kembali benar }
+    }
+    kembali salah
+}
 fungsi y_tombol(label) {
     gambar()
     untuk t dalam tombol {
@@ -258,8 +326,22 @@ fungsi utama() {
         "/tmp/pla-uji-pemutar-uji/favorit.txt.cadangan")
     hapus_berkas(
         "/tmp/pla-uji-pemutar-uji/terakhir.txt.cadangan")
+    untuk nama_berkas dalam ["pengaturan-app.txt",
+            "tidak-disukai.txt", "riwayat-cari.txt",
+            "beranda.txt", "beranda-waktu.txt"] {
+        hapus_berkas("/tmp/pla-uji-pemutar-uji/" +
+            nama_berkas)
+        hapus_berkas("/tmp/pla-uji-pemutar-uji/" +
+            nama_berkas + ".cadangan")
+    }
     utama_aplikasi_tiruan()
     periksa("layar awal beranda", layar, "beranda")
+    periksa("beranda awal hint asli", pesan,
+        "Cari dan putar lagu dulu, nanti di sini muncul " +
+            "lagu-lagu lain dari channel yang pernah " +
+            "Anda dengarkan.")
+    periksa("beranda awal kosong",
+        panjang(daftar_tampil), 0)
     gambar()
     periksa("menu beranda ada",
             mengandung(gabung_teks(catatan_label, "|"),
@@ -345,8 +427,29 @@ fungsi utama() {
     periksa("mini beranda ke sedang diputar",
             layar, "putar")
     buka_beranda()
-    periksa("beranda berisi terakhir",
-            panjang(daftar_tampil) > 0, benar)
+    gambar()
+    periksa("beranda status channel sama", pesan,
+        "Beranda: lagu-lagu lain dari channel yang " +
+            "pernah Anda dengarkan: NOAH, Peterpan.")
+    periksa("beranda umpan tiga lagu",
+        panjang(daftar_tampil), 3)
+    periksa("beranda lagu lain pertama",
+        daftar_tampil[0][1], "Topeng")
+    periksa("beranda selang-seling channel",
+        daftar_tampil[1][1], "Mungkin Nanti")
+    periksa("beranda lockup channel terisi",
+        daftar_tampil[2][2], "NOAH")
+    isi id_umpan = daftar_tampil[0][0] + "," +
+        daftar_tampil[1][0] + "," + daftar_tampil[2][0]
+    periksa("beranda mengeluarkan lagu diputar",
+        mengandung(id_umpan, "idlagu00001"), salah)
+    periksa("beranda menyaring shorts",
+        mengandung(id_umpan, "idnoah00003"), salah)
+    periksa("nav utama lima ada unduhan",
+        mengandung(label_sekarang(),
+            "Beranda|Riwayat putar|Playlist|Unduhan, " +
+                "lagu yang bisa diputar offline|" +
+                "Pengaturan"), benar)
     periksa("ketuk Playlist nav", ketuk("Playlist"), benar)
     periksa("layar playlist", layar, "playlist")
     periksa("ketuk lagu favorit", ketuk("Separuh Aku"),
@@ -363,9 +466,15 @@ fungsi utama() {
             mengandung(baca_berkas(
                 "/tmp/pla-uji-pemutar-uji/terakhir.txt"),
                 "idlagu00001"), benar)
+    buka_putar()
     periksa("label posisi ada",
-            mengandung(gabung_teks(catatan_label, "|"),
-                       "Posisi"), benar)
+        mengandung(label_sekarang(), "Posisi lagu"),
+        benar)
+    periksa("serupa channel sama tampil",
+        panjang(daftar_serupa) > 0, benar)
+    periksa("nav putar tanpa nav bawah",
+        mengandung(label_sekarang(), "Unduhan"), salah)
+    buka_playlist()
     // Pengaturan seperti asli: sakelar beralih,
     // pilihan bulat memilih, nav tidak kepotong.
     periksa("ketuk Pengaturan nav",
@@ -385,11 +494,60 @@ fungsi utama() {
             ketuk("Kualitas: Tinggi"), benar)
     periksa("kualitas jadi Tinggi", atur_kualitas,
             "Tinggi")
-    periksa("ketuk pengaturan berikutnya",
-            ketuk("Pengaturan berikutnya"), benar)
-    periksa("ketuk warna Biru", ketuk("Warna: Biru"),
-            benar)
+    periksa("pesan kualitas asli", pesan,
+        "Kualitas streaming diganti: Tinggi.")
+    isi label_atur = label_sekarang()
+    periksa("nav pengaturan empat urutan asli",
+        mengandung(label_atur,
+            "Beranda|Riwayat putar|Playlist|Pengaturan"),
+        benar)
+    periksa("nav pengaturan tanpa unduhan",
+        mengandung(label_atur, "Unduhan, lagu"), salah)
+    periksa("tanpa pengaturan berikutnya",
+        ada_label("Pengaturan berikutnya"), salah)
+    periksa("warna belum terlihat sebelum gulir",
+        ada_label("Warna: Biru"), salah)
+    periksa("ketuk gulir ke bawah",
+        ketuk("Gulir ke bawah"), benar)
+    periksa("gulir pengaturan bergerak",
+        gulir_atur > 0, benar)
+    periksa("ketuk warna Biru sesudah gulir",
+        ketuk("Warna: Biru"), benar)
     periksa("warna jadi Biru", atur_warna, "Biru")
+    periksa("pesan warna asli", pesan,
+        "Warna keseluruhan diganti: Biru. Berlaku di " +
+            "seluruh aplikasi.")
+    periksa("ketuk gulir ke bawah lagi",
+        ketuk("Gulir ke bawah"), benar)
+    gambar()
+    periksa("tombol lagu tidak disukai terlihat",
+        ada_label("LAGU TIDAK DISUKAI"), benar)
+    periksa("ketuk ukuran Sangat Besar",
+        ketuk("Ukuran Teks: Sangat Besar"), benar)
+    periksa("ukuran jadi Sangat Besar",
+        atur_ukuran_teks, "Sangat Besar")
+    periksa("ketuk lagu tidak disukai",
+        ketuk("LAGU TIDAK DISUKAI"), benar)
+    periksa("layar tidak disukai", layar,
+        "tidak_disukai")
+    periksa("ketuk tutup tidak disukai",
+        ketuk("Tutup"), benar)
+    periksa("kembali pengaturan", layar, "pengaturan")
+    gulir_atur = 0
+    gambar()
+    sentuh(540, 1500, 0)
+    sentuh(540, 900, 1)
+    sentuh(540, 900, 2)
+    periksa("geser jari menggulir pengaturan",
+        gulir_atur > 500, benar)
+    periksa("geser jari tidak mengubah sakelar",
+        atur_riwayat_putar, benar)
+    periksa("ketuk gulir ke atas",
+        ketuk("Gulir ke atas"), benar)
+    periksa("pengaturan tersimpan berkas",
+        mengandung(baca_berkas(
+            "/tmp/pla-uji-pemutar-uji/" +
+                "pengaturan-app.txt"), "Biru"), benar)
     periksa("nav pengaturan tidak kepotong",
             y_tombol("Pengaturan") > 2200, benar)
     periksa("pengumuman memutar ada",
@@ -404,6 +562,6 @@ fungsi utama() {
 fungsi utama_aplikasi_tiruan() {
     siapkan_pemutar()
     layar = "beranda"
-    daftar_tampil = daftar_beranda()
+    muat_beranda_cerdas()
     kembali kosong
 }

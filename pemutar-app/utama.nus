@@ -3,28 +3,42 @@ fungsi utama() {
     siapkan_pemutar()
     layar = "beranda"
     layar_daftar_terakhir = "beranda"
-    pesan = "Ketik judul lagu lalu tekan tombol Cari."
+    // Beranda Cerdas dimuat sejak awal seperti
+    // loadHomeFeed asli; cache tampil seketika.
+    muat_beranda_cerdas()
     cetak(pesan)
 }
 
+fungsi kembali_ke_daftar() {
+    jika layar_daftar_terakhir == "hasil" {
+        layar = "hasil"
+        pesan = "Hasil pencarian " + kata_cari_terakhir
+    } kalau tidak jika layar_daftar_terakhir ==
+            "playlist" {
+        buka_playlist()
+    } kalau tidak jika layar_daftar_terakhir ==
+            "riwayat" {
+        buka_riwayat()
+    } kalau tidak jika layar_daftar_terakhir ==
+            "unduhan" {
+        buka_unduhan()
+    } kalau tidak {
+        buka_beranda()
+    }
+    kembali kosong
+}
+
 fungsi kembali_layar() {
-    jika layar == "putar" {
-        jika layar_daftar_terakhir == "hasil" {
-            layar = "hasil"
-            pesan = "Hasil pencarian " +
-                kata_cari_terakhir
-        } kalau tidak jika layar_daftar_terakhir ==
-                "playlist" {
-            buka_playlist()
-        } kalau tidak jika layar_daftar_terakhir ==
-                "riwayat" {
-            buka_riwayat()
-        } kalau tidak jika layar_daftar_terakhir ==
-                "unduhan" {
-            buka_unduhan()
-        } kalau tidak {
-            buka_beranda()
-        }
+    jika layar == "putar" atau layar == "menu_lagu" {
+        kembali_ke_daftar()
+        kembali 1
+    }
+    jika layar == "antrean" {
+        buka_putar()
+        kembali 1
+    }
+    jika layar == "tidak_disukai" {
+        buka_pengaturan()
         kembali 1
     }
     jika layar != "beranda" {

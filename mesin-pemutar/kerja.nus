@@ -84,6 +84,60 @@ fungsi mesin_kerja_hasil_putar(id_video) {
         "\t" + id_video
 }
 
+// Beranda Cerdas: arg nama-nama channel dipisah baris
+// baru (maks 3, peringkat tamu). Hasil per channel
+// dipisah baris SALURAN supaya tamu mencampur selang-
+// seling seperti InterestFeed.buildFeed. Satu channel
+// gagal tidak mengosongkan yang lain.
+fungsi mesin_kerja_hasil_beranda(arg) {
+    isi baris = ["OK"]
+    isi jumlah = 0
+    untuk nama dalam pisah_teks(arg, "\n") {
+        isi nama_rapi = rapikan_teks(nama)
+        jika nama_rapi != "" {
+            tambah(baris, "SALURAN\t" + nama_rapi)
+            isi karya = []
+            coba {
+                karya = mesin_lagu_saluran(nama_rapi)
+            } tangkap galat {
+                karya = []
+            }
+            untuk lagu_satu dalam karya {
+                tambah(baris, lagu_satu[0] + "\t" +
+                    lagu_satu[1] + "\t" + lagu_satu[2] +
+                    "\t" + teks(lagu_satu[3]))
+                jumlah = jumlah + 1
+            }
+        }
+    }
+    KERJA_PESAN = ""
+    kembali gabung_teks(baris, "\n")
+}
+
+// Lagu Serupa: arg "id\tchannel". Karya lain channel
+// yang sama; lagu yang sedang diputar dikeluarkan tamu.
+fungsi mesin_kerja_hasil_serupa(arg) {
+    isi bagian = pisah_teks(arg, "\t")
+    isi channel = ""
+    jika panjang(bagian) >= 2 { channel = bagian[1] }
+    isi karya = []
+    jika channel != "" {
+        coba {
+            karya = mesin_lagu_saluran(channel)
+        } tangkap galat {
+            karya = []
+        }
+    }
+    isi baris = ["OK\t" + teks(panjang(karya))]
+    untuk lagu_satu dalam karya {
+        tambah(baris, lagu_satu[0] + "\t" + lagu_satu[1] +
+            "\t" + lagu_satu[2] + "\t" +
+            teks(lagu_satu[3]))
+    }
+    KERJA_PESAN = ""
+    kembali gabung_teks(baris, "\n")
+}
+
 // Pintu utas latar (PendengarKerja). Kerja jaringan dan
 // penguraian jalan tanpa kunci utama supaya gambar dan
 // ketukan tetap hidup; kunci hanya untuk menyimpan hasil.
@@ -96,6 +150,10 @@ fungsi jb_kerja_jalan() {
             hasil = mesin_kerja_hasil_cari(arg)
         } kalau tidak jika jenis == "putar" {
             hasil = mesin_kerja_hasil_putar(arg)
+        } kalau tidak jika jenis == "beranda" {
+            hasil = mesin_kerja_hasil_beranda(arg)
+        } kalau tidak jika jenis == "serupa" {
+            hasil = mesin_kerja_hasil_serupa(arg)
         } kalau tidak {
             hasil = "GAGAL\tKerja tidak dikenal"
         }

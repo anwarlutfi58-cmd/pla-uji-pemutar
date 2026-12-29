@@ -77,6 +77,7 @@ fungsi kolom_atur_teks(teks_baru) {
     kembali kosong
 }
 fungsi kolom_fokus() { kembali kosong }
+fungsi sekarang_ms() { kembali 1000000000000 }
 fungsi suara_putar_url(url, posisi) {
     suara_url = url
     suara_pos = posisi
@@ -181,6 +182,61 @@ fungsi mentah_http(url, metode, badan, kepala) {
             "{\"text\":\"3:30\"}]}}}]}}" +
             "]}}"
     }
+    jika mengandung(url, "/browse") {
+        jika mengandung(badan, "UCnoah") {
+            kembali "{\"contents\":{\"daftar\":[" +
+                "{\"videoRenderer\":{\"videoId\":" +
+                "\"idlagu00001\",\"title\":{\"runs\":" +
+                "[{\"text\":\"Separuh Aku\"}]}," +
+                "\"ownerText\":{\"runs\":[{\"text\":" +
+                "\"NOAH\"}]},\"lengthText\":" +
+                "{\"simpleText\":\"4:20\"}}}," +
+                "{\"videoRenderer\":{\"videoId\":" +
+                "\"idnoah00002\",\"title\":{\"runs\":" +
+                "[{\"text\":\"Topeng\"}]}," +
+                "\"ownerText\":{\"runs\":[{\"text\":" +
+                "\"NOAH\"}]},\"lengthText\":" +
+                "{\"simpleText\":\"3:45\"}}}," +
+                "{\"videoRenderer\":{\"videoId\":" +
+                "\"idnoah00003\",\"title\":{\"runs\":" +
+                "[{\"text\":\"Cuplikan #shorts\"}]}," +
+                "\"ownerText\":{\"runs\":[{\"text\":" +
+                "\"NOAH\"}]},\"lengthText\":" +
+                "{\"simpleText\":\"0:30\"}}}," +
+                "{\"lockupViewModel\":{\"contentType\":" +
+                "\"LOCKUP_CONTENT_TYPE_VIDEO\"," +
+                "\"contentId\":\"idnoah00004\"," +
+                "\"metadata\":{\"lockupMetadataViewModel" +
+                "\":{\"title\":{\"content\":" +
+                "\"Hidup Untukmu\"}}}}}]}}"
+        }
+        kembali "{\"contents\":{\"daftar\":[" +
+            "{\"videoRenderer\":{\"videoId\":" +
+            "\"idlagu00002\",\"title\":{\"runs\":" +
+            "[{\"text\":\"Ada Apa Denganmu\"}]}," +
+            "\"ownerText\":{\"runs\":[{\"text\":" +
+            "\"Peterpan\"}]},\"lengthText\":" +
+            "{\"simpleText\":\"4:43\"}}}," +
+            "{\"videoRenderer\":{\"videoId\":" +
+            "\"idpeter0002\",\"title\":{\"runs\":" +
+            "[{\"text\":\"Mungkin Nanti\"}]}," +
+            "\"ownerText\":{\"runs\":[{\"text\":" +
+            "\"Peterpan\"}]},\"lengthText\":" +
+            "{\"simpleText\":\"4:12\"}}}]}}"
+    }
+    jika mengandung(url, "www.youtube.com") dan
+            mengandung(url, "/search") {
+        jika mengandung(badan, "NOAH") {
+            kembali "{\"contents\":{\"daftar\":[" +
+                "{\"channelRenderer\":{\"channelId\":" +
+                "\"UCnoah\",\"title\":{\"simpleText\":" +
+                "\"NOAH\"}}}]}}"
+        }
+        kembali "{\"contents\":{\"daftar\":[" +
+            "{\"channelRenderer\":{\"channelId\":" +
+            "\"UCpeter\",\"title\":{\"simpleText\":" +
+            "\"Peterpan\"}}}]}}"
+    }
     jika mengandung(url, "/player") {
         jika mengandung(badan, "ANDROID") {
             kembali "{\"playabilityStatus\":" +
@@ -220,26 +276,64 @@ masukkan "pemutar-app/sentuh.nus"
 fungsi utama() {
     buat_folder("/tmp/pla-uji-pemutar-uji")
     siapkan_pemutar()
+    atur_riwayat_putar = benar
+    atur_riwayat_cari = benar
+    atur_posisi = benar
+    atur_kualitas = "Menengah"
+    atur_folder = "Folder Unduhan"
+    atur_warna = "Merah"
+    atur_ukuran_teks = "Sedang"
+    mode_lanjut = "Campur"
+    riwayat_cari = []
     isi lagu1 = ["idlagu00001", "Separuh Aku", "NOAH", 260]
     isi lagu2 = ["idlagu00002", "Ada Apa Denganmu",
         "Peterpan", 283]
+    isi lagu3 = ["idnoah00002", "Topeng", "NOAH", 225]
+    isi lagu4 = ["idpeter0002", "Mungkin Nanti",
+        "Peterpan", 252]
+    isi lagu5 = ["idnoah00004", "Hidup Untukmu",
+        "NOAH", 240]
     catat_peta(lagu1)
     catat_peta(lagu2)
-    daftar_tampil = [lagu1, lagu2]
+    catat_peta(lagu3)
+    catat_peta(lagu4)
+    catat_peta(lagu5)
+    pemutar["terakhir"] = ["idlagu00001", "idlagu00002"]
+    pemutar["favorit"] = ["idlagu00001"]
+    saluran_beranda = ["NOAH", "Peterpan"]
+    umpan_beranda = [lagu3, lagu4, lagu5]
+    daftar_tampil = daftar_beranda()
     atur_antrian([lagu1, lagu2])
     pustaka_pemutar_putar(pemutar)
     layar = "beranda"
-    pesan = "Siap. Cari lagu atau pilih dari daftar."
+    pesan = status_beranda()
     cetak("LAYAR beranda")
     gambar()
     buka_pengaturan()
     cetak("LAYAR pengaturan")
     gambar()
-    halaman_atur = 1
-    cetak("LAYAR pengaturan2")
+    gulir_atur = 1500
+    cetak("LAYAR pengaturan-bawah")
     gambar()
+    gulir_atur = 99999
+    cetak("LAYAR pengaturan-akhir")
+    gambar()
+    buka_unduhan()
+    cetak("LAYAR unduhan")
+    gambar()
+    buka_cari()
+    cetak("LAYAR cari")
+    gambar()
+    serupa_id = "idlagu00001"
+    daftar_serupa = [lagu3, lagu5]
+    serupa_status = "Lagu Serupa: 2 lagu dari channel " +
+        "yang sama. Ketuk lagu untuk langsung memutarnya."
     layar = "putar"
+    gulir_putar = 0
     pesan = "Memutar, Separuh Aku"
     cetak("LAYAR putar")
+    gambar()
+    gulir_putar = 99999
+    cetak("LAYAR putar-bawah")
     gambar()
 }
