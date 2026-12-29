@@ -23,7 +23,7 @@ pustaka_pemutar_siapkan_lengkap(pemutar)
 
 isi daftar_lagu = []
 isi daftar_tampil = []
-isi halaman = 0
+isi gulir_daftar = 0
 isi peta_lagu = kamus()
 isi kata_cari_terakhir = ""
 isi sedang_kerja = ""
@@ -55,23 +55,31 @@ isi atur_kualitas = "Menengah"
 isi atur_folder = "Folder Unduhan"
 isi atur_warna = "Merah"
 isi atur_ukuran_teks = "Sedang"
-// Pengaturan SATU halaman digulir seperti ScrollView
-// activity_settings.xml asli, bukan halaman berikutnya/
-// sebelumnya. gulir_atur/gulir_putar adalah geseran isi
-// dalam piksel; klip membatasi tombol yang dicatat hanya
-// yang terlihat di jendela gulir (TalkBack tidak
-// menemukan tombol di bawah navigasi).
+// Semua isi panjang digulir seperti asli: daftar lagu
+// RecyclerView, Pengaturan dan Sedang Diputar ScrollView,
+// dialog Mood/menu daftar vertikal. Tanpa tombol Gulir
+// dan tanpa halaman Lagu Berikutnya/Sebelumnya. Geseran
+// dalam piksel; klip membatasi gambar dan tombol yang
+// dicatat hanya yang terlihat di jendela gulir, jadi
+// TalkBack tidak menemukan tombol di bawah mini player
+// atau navigasi. Aksi gulir TalkBack dua jari diteruskan
+// jembatan ke akses_gulir.
 isi gulir_atur = 0
 isi gulir_putar = 0
 isi klip_aktif = salah
 isi klip_atas = 0
 isi klip_bawah = 0
+isi gulir_jenis = ""
+isi gulir_jendela_atas = 0
+isi gulir_jendela_bawah = 0
+isi gulir_maks = 0
 // Keadaan geser sentuh: ketuk biasa jalan saat jari
 // diangkat tanpa geser; geser layar menggulir isi.
 isi sentuh_aktif = salah
 isi sentuh_geser = salah
 isi sentuh_mulai_y = 0
 isi sentuh_awal_gulir = 0
+isi sentuh_jenis_gulir = ""
 // Beranda Cerdas seperti MainActivity.loadHomeFeed +
 // InterestFeed.kt asli: channel peringkat dari riwayat/
 // favorit/kata pencarian, lagu LAIN dari channel itu,

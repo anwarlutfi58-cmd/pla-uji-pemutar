@@ -45,6 +45,15 @@ fungsi gambar_teks_tebal(x, y, ukuran, isi_teks, r, g, b) {
         teks(r), teks(g), teks(b), isi_teks)
     kembali kosong
 }
+fungsi gambar_klip(x, y, l, t) {
+    cetak("KLIP", teks(x), teks(y), teks(l), teks(t))
+    kembali kosong
+}
+fungsi gambar_klip_lepas() {
+    cetak("KLIP_LEPAS")
+    kembali kosong
+}
+fungsi atur_gulir_akses(bisa) { kembali kosong }
 fungsi gambar_kotak(x, y, l, t, r, g, b) {
     cetak("KOTAK", teks(x), teks(y), teks(l), teks(t),
         teks(r), teks(g), teks(b))
@@ -314,13 +323,29 @@ fungsi utama() {
     pemutar["favorit"] = ["idlagu00001"]
     saluran_beranda = ["NOAH", "Peterpan"]
     umpan_beranda = [lagu3, lagu4, lagu5]
-    daftar_tampil = daftar_beranda()
-    atur_antrian([lagu1, lagu2])
+    isi i_panjang = 1
+    selama i_panjang <= 9 {
+        isi lagu_panjang = ["idpanjang0" +
+            teks(i_panjang), "Lagu Panjang 0" +
+            teks(i_panjang), "Channel Panjang", 240]
+        catat_peta(lagu_panjang)
+        tambah(umpan_beranda, lagu_panjang)
+        i_panjang = i_panjang + 1
+    }
+    daftar_tampil = umpan_beranda
+    isi lagu_judul_panjang = ["idjudulpanjang01",
+        "DIRANTAI DIGELANGI RINDU", "Laila Ayu", 300]
+    catat_peta(lagu_judul_panjang)
+    atur_antrian([lagu_judul_panjang, lagu2])
     pustaka_pemutar_putar(pemutar)
     layar = "beranda"
     pesan = status_beranda()
     cetak("LAYAR beranda")
     gambar()
+    gulir_daftar = 900
+    cetak("LAYAR beranda-gulir")
+    gambar()
+    gulir_daftar = 0
     buka_pengaturan()
     cetak("LAYAR pengaturan")
     gambar()

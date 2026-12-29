@@ -1,8 +1,43 @@
 // Sentuhan mengikuti label PLA Player lama persis.
 // Ketuk dua kali TalkBack masuk klik_pada dan langsung
 // jalan. Sentuh jari: tekan lalu angkat tanpa geser =
-// ketuk; geser layar di Pengaturan/Sedang Diputar =
-// gulir isi seperti ScrollView asli.
+// ketuk; geser di jendela isi = gulir daftar/ScrollView
+// seperti asli, tanpa tombol Gulir dan tanpa halaman.
+fungsi atur_gulir_jenis(jenis, nilai) {
+    jika jenis == "atur" {
+        gulir_atur = nilai
+    } kalau tidak jika jenis == "putar" {
+        gulir_putar = nilai
+    } kalau tidak jika jenis == "daftar" {
+        gulir_daftar = nilai
+    }
+    kembali kosong
+}
+fungsi nilai_gulir_jenis(jenis) {
+    jika jenis == "atur" { kembali gulir_atur }
+    jika jenis == "putar" { kembali gulir_putar }
+    jika jenis == "daftar" { kembali gulir_daftar }
+    kembali 0
+}
+// Aksi gulir TalkBack (geser dua jari) dari jembatan:
+// arah 1 ke bawah, -1 ke atas. Hanya jendela yang sedang
+// tampil dan memang lebih panjang dari layar yang jalan.
+fungsi akses_gulir(arah) {
+    jika gulir_jenis == "" atau gulir_maks <= 0 {
+        kembali salah
+    }
+    isi langkah = (gulir_jendela_bawah -
+        gulir_jendela_atas) * 0.85
+    isi lama = nilai_gulir_jenis(gulir_jenis)
+    isi nilai_baru = lama + arah * langkah
+    jika nilai_baru < 0 { nilai_baru = 0 }
+    jika nilai_baru > gulir_maks {
+        nilai_baru = gulir_maks
+    }
+    jika nilai_baru == lama { kembali salah }
+    atur_gulir_jenis(gulir_jenis, nilai_baru)
+    kembali benar
+}
 fungsi klik_pada(x, y) {
     klik_isi(x, y)
     kembali kosong
@@ -12,28 +47,36 @@ fungsi sentuh(x, y, jenis) {
         sentuh_aktif = benar
         sentuh_geser = salah
         sentuh_mulai_y = y
-        sentuh_awal_gulir = gulir_atur
-        jika layar == "putar" {
-            sentuh_awal_gulir = gulir_putar
+        sentuh_jenis_gulir = ""
+        sentuh_awal_gulir = 0
+        // Hanya geseran yang mulai di jendela isi yang
+        // menggulir; kepala, mini player, dan navigasi
+        // tetap tombol ketuk seperti asli.
+        jika gulir_jenis != "" dan gulir_maks > 0 dan
+                y >= gulir_jendela_atas dan
+                y < gulir_jendela_bawah {
+            sentuh_jenis_gulir = gulir_jenis
+            sentuh_awal_gulir =
+                nilai_gulir_jenis(gulir_jenis)
         }
         kembali kosong
     }
     jika jenis == 1 {
         jika sentuh_aktif dan
-                (layar == "pengaturan" atau
-                 layar == "putar") {
+                sentuh_jenis_gulir != "" {
             isi geser = sentuh_mulai_y - y
             isi jauh = geser
             jika jauh < 0 { jauh = 0 - jauh }
             jika jauh > 24 { sentuh_geser = benar }
             jika sentuh_geser {
-                isi gulir_baru = sentuh_awal_gulir + geser
+                isi gulir_baru =
+                    sentuh_awal_gulir + geser
                 jika gulir_baru < 0 { gulir_baru = 0 }
-                jika layar == "pengaturan" {
-                    gulir_atur = gulir_baru
-                } kalau tidak {
-                    gulir_putar = gulir_baru
+                jika gulir_baru > gulir_maks {
+                    gulir_baru = gulir_maks
                 }
+                atur_gulir_jenis(sentuh_jenis_gulir,
+                    gulir_baru)
             }
         }
         kembali kosong
@@ -43,6 +86,7 @@ fungsi sentuh(x, y, jenis) {
             bukan sentuh_geser
         sentuh_aktif = salah
         sentuh_geser = salah
+        sentuh_jenis_gulir = ""
         jika jalan_klik { klik_isi(x, y) }
         kembali kosong
     }
@@ -160,7 +204,7 @@ fungsi klik_isi(x, y) {
                         "channel dan " +
                         teks(panjang(hasil_cari)) + " lagu."
                 }
-                halaman = 0
+                gulir_daftar = 0
             } kalau tidak jika mengandung(label,
                     "Channel: ") dan layar == "hasil" {
                 buka_karya_saluran()
@@ -215,12 +259,6 @@ fungsi klik_isi(x, y) {
                 pesan = "Urutan Playlist diganti: " +
                     urutan_playlist
                 buka_playlist()
-            } kalau tidak jika label == "Lagu Berikutnya" {
-                halaman = halaman + 1
-                pesan = "Halaman " + teks(halaman + 1)
-            } kalau tidak jika label == "Lagu Sebelumnya" {
-                halaman = halaman - 1
-                pesan = "Halaman " + teks(halaman + 1)
             } kalau tidak jika label == "Putar" atau
                     label == "Jeda" {
                 aksi_putar_jeda()
@@ -264,6 +302,7 @@ fungsi klik_isi(x, y) {
                     kecepatan_label + "."
             } kalau tidak jika label == "Lihat Antrean" {
                 layar = "antrean"
+                gulir_daftar = 0
                 jika panjang(daftar_lagu) == 0 {
                     pesan = "Antrean masih kosong. Cari " +
                         "dan putar lagu dulu, antreannya " +
@@ -291,32 +330,12 @@ fungsi klik_isi(x, y) {
                 aksi_putar_offline(lagu_menu)
             } kalau tidak jika label == "Hapus Unduhan" {
                 aksi_hapus_unduhan(lagu_menu)
-            } kalau tidak jika label == "Gulir ke bawah" {
-                isi langkah = layar_lebar() * 1.1
-                jika layar == "pengaturan" {
-                    gulir_atur = gulir_atur + langkah
-                    pesan = "Pengaturan digulir ke bawah."
-                } kalau tidak jika layar == "putar" {
-                    gulir_putar = gulir_putar + langkah
-                    pesan = "Sedang Diputar digulir ke " +
-                        "bawah."
-                }
-            } kalau tidak jika label == "Gulir ke atas" {
-                isi langkah = layar_lebar() * 1.1
-                jika layar == "pengaturan" {
-                    gulir_atur = gulir_atur - langkah
-                    jika gulir_atur < 0 { gulir_atur = 0 }
-                    pesan = "Pengaturan digulir ke atas."
-                } kalau tidak jika layar == "putar" {
-                    gulir_putar = gulir_putar - langkah
-                    jika gulir_putar < 0 { gulir_putar = 0 }
-                    pesan = "Sedang Diputar digulir ke atas."
-                }
             } kalau tidak jika label == "Tutup" {
                 buka_pengaturan()
             } kalau tidak jika label ==
                     "LAGU TIDAK DISUKAI" {
                 layar = "tidak_disukai"
+                gulir_daftar = 0
                 jika panjang(tidak_disukai) == 0 {
                     pesan = "Belum ada lagu yang ditandai " +
                         "Tidak disukai. Tandai lewat tombol " +

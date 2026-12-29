@@ -31,20 +31,80 @@ fungsi warna_aksen() {
 }
 
 // Catat tombol TalkBack/sentuh. Saat klip gulir aktif,
-// hanya tombol yang titik tengahnya di jendela gulir
-// yang dicatat, seperti ScrollView asli menyembunyikan
-// isi di luar jendela dari TalkBack dan sentuhan.
+// batas tombol dijepit ke jendela gulir: baris separuh
+// terlihat tetap bisa diketuk pada bagian yang terlihat,
+// bagian di bawah kepala/mini player/navigasi tidak
+// mencuri ketukan dan tidak ditemukan TalkBack.
 fungsi catat(x, y, lebar, tinggi, label, akses) {
+    isi yy = y
+    isi tt = tinggi
     jika klip_aktif {
-        isi tengah = y + tinggi / 2
-        jika tengah < klip_atas atau
-                tengah > klip_bawah {
-            kembali salah
+        jika yy < klip_atas {
+            tt = tt - (klip_atas - yy)
+            yy = klip_atas
         }
+        jika yy + tt > klip_bawah {
+            tt = klip_bawah - yy
+        }
+        jika tt <= 0 { kembali salah }
     }
-    tambah(tombol, [x, y, lebar, tinggi, label])
-    catat_tombol(x, y, lebar, tinggi, akses)
+    tambah(tombol, [x, yy, lebar, tt, label])
+    catat_tombol(x, yy, lebar, tt, akses)
     kembali benar
+}
+// Teks tampil dipotong dengan elipsis seperti asli
+// (ellipsize end), label TalkBack tetap utuh. Ini yang
+// mencegah judul mini player menimpa ikon Putar.
+fungsi potong_teks_muat(isi_teks, maks_huruf) {
+    jika panjang(isi_teks) <= maks_huruf {
+        kembali isi_teks
+    }
+    jika maks_huruf < 2 { kembali isi_teks }
+    kembali potong_teks(isi_teks, 0, maks_huruf - 1) +
+        "…"
+}
+// Buka jendela gulir isi panjang: hitung batas geser,
+// jepit geseran sekarang, klip gambar ke jendela, dan
+// beri tahu jembatan aksi gulir TalkBack tersedia.
+// Kembali geseran yang sudah dijepit.
+fungsi mulai_jendela_gulir(jenis, atas, bawah,
+        tinggi_isi) {
+    gulir_jenis = jenis
+    gulir_jendela_atas = atas
+    gulir_jendela_bawah = bawah
+    gulir_maks = tinggi_isi - (bawah - atas)
+    jika gulir_maks < 0 { gulir_maks = 0 }
+    isi nilai = 0
+    jika jenis == "atur" { nilai = gulir_atur }
+    jika jenis == "putar" { nilai = gulir_putar }
+    jika jenis == "daftar" { nilai = gulir_daftar }
+    jika nilai < 0 { nilai = 0 }
+    jika nilai > gulir_maks { nilai = gulir_maks }
+    jika jenis == "atur" { gulir_atur = nilai }
+    jika jenis == "putar" { gulir_putar = nilai }
+    jika jenis == "daftar" { gulir_daftar = nilai }
+    klip_aktif = benar
+    klip_atas = atas
+    klip_bawah = bawah
+    gambar_klip(0, atas, layar_lebar(), bawah - atas)
+    atur_gulir_akses(gulir_maks > 0)
+    kembali nilai
+}
+fungsi selesai_jendela_gulir() {
+    klip_aktif = salah
+    gambar_klip_lepas()
+    kembali kosong
+}
+// Tepi bawah jendela daftar: di atas mini player bila
+// ada lagu, di atas navigasi bawah bila layar ber-nav.
+fungsi bawah_jendela_daftar(ada_nav) {
+    isi l = layar_lebar()
+    isi bawah = layar_tinggi()
+    jika ada_nav { bawah = bawah - l * 0.17 }
+    jika lagu_sekarang() != kosong {
+        bawah = bawah - l * 0.17
+    }
+    kembali bawah
 }
 fungsi teks_tengah(x, y, lebar, ukuran, isi_teks,
         r, g, b) {
@@ -161,41 +221,14 @@ fungsi gambar_ikon_sebelumnya(x, y, ukuran, r, g, b) {
     }
     kembali kosong
 }
-// Tombol gulir aksesibel di atas navigasi: TalkBack
-// menggeser isi selangkah, label utuh. Geser layar
-// dengan jari juga bekerja lewat sentuh.
-fungsi gambar_tombol_gulir(y_bawah) {
-    isi l = layar_lebar()
-    isi t = l * 0.11
-    isi y = y_bawah - t
-    gambar_kotak(0, y, l, t, 15, 15, 15)
-    isi tepi = l * 0.033
-    isi satu = (l - tepi * 2 - l * 0.02) / 2
-    gambar_kotak_bulat(tepi, y + l * 0.012, satu,
-        t - l * 0.024, 20, 39, 39, 39)
-    teks_tengah(tepi, y + t * 0.32, satu, l * 0.036,
-        "Gulir ke atas", 255, 255, 255)
-    catat(tepi, y, satu, t, "Gulir ke atas",
-        "Gulir ke atas, tampilkan bagian sebelumnya")
-    gambar_kotak_bulat(tepi + satu + l * 0.02,
-        y + l * 0.012, satu, t - l * 0.024, 20,
-        39, 39, 39)
-    teks_tengah(tepi + satu + l * 0.02, y + t * 0.32,
-        satu, l * 0.036, "Gulir ke bawah",
-        255, 255, 255)
-    catat(tepi + satu + l * 0.02, y, satu, t,
-        "Gulir ke bawah",
-        "Gulir ke bawah, tampilkan bagian berikutnya")
-    kembali y
-}
-
 // Baris polos seperti daftar asli: teks putih di kiri,
 // tanpa kotak tombol.
 fungsi baris_polos(y, label, akses) {
     isi l = layar_lebar()
     isi t = tinggi_baris()
     gambar_teks(tepi_layar(), y + t * 0.3,
-        ukuran_baris(), label, 255, 255, 255)
+        ukuran_baris(), potong_teks_muat(label, 38),
+        255, 255, 255)
     catat(0, y, l, t, label, akses)
     kembali y + t
 }
@@ -213,14 +246,16 @@ fungsi baris_tombol(y, label, akses, merah) {
             24, 39, 39, 39)
     }
     teks_tengah(tepi, y + t * 0.3, l - tepi * 2,
-        ukuran_baris(), label, 255, 255, 255)
+        ukuran_baris(), potong_teks_muat(label, 36),
+        255, 255, 255)
     catat(tepi, y, l - tepi * 2, t, label, akses)
     kembali y + t + l * 0.02
 }
 fungsi judul_bagian(y, isi_teks) {
     isi l = layar_lebar()
     gambar_teks_tebal(tepi_layar(), y + l * 0.03,
-        l * 0.05, isi_teks, 255, 255, 255)
+        l * 0.05, potong_teks_muat(isi_teks, 34),
+        255, 255, 255)
     kembali y + l * 0.11
 }
 // Sakelar asli: teks di kiri, sakelar di kanan, hijau
@@ -229,7 +264,8 @@ fungsi baris_sakelar(y, label, nyala) {
     isi l = layar_lebar()
     isi t = tinggi_baris()
     gambar_teks(tepi_layar(), y + t * 0.3,
-        ukuran_baris(), label, 255, 255, 255)
+        ukuran_baris(), potong_teks_muat(label, 32),
+        255, 255, 255)
     isi lebar_sakelar = l * 0.115
     isi tinggi_sakelar = l * 0.06
     isi x = l - tepi_layar() - lebar_sakelar
@@ -287,7 +323,8 @@ fungsi baris_pilihan(y, tampil, label, terpilih, akses) {
             bulat * 0.76, bulat * 0.38, 15, 15, 15)
     }
     gambar_teks(x + bulat + l * 0.035, y + t * 0.3,
-        ukuran_baris(), tampil, 255, 255, 255)
+        ukuran_baris(), potong_teks_muat(tampil, 34),
+        255, 255, 255)
     catat(0, y, l, t, label, akses)
     kembali y + t
 }
@@ -324,17 +361,14 @@ fungsi baris_lagu(y, lagu) {
     gambar_lagu(tepi, y + l * 0.02, l * 0.2,
         l * 0.15, lagu[0])
     isi x_teks = tepi + l * 0.23
-    isi judul = lagu[1]
-    jika panjang(judul) > 34 {
-        judul = potong_teks(judul, 0, 34)
-    }
+    isi judul = potong_teks_muat(lagu[1], 24)
     gambar_teks(x_teks, y + l * 0.035, l * 0.044,
         judul, 255, 255, 255)
-    isi meta = lagu[2] + " • " +
+    isi meta = potong_teks_muat(lagu[2], 24) + " • " +
         format_durasi(lagu[3])
     gambar_teks(x_teks, y + l * 0.105, l * 0.036,
         meta, 170, 170, 170)
-    isi tercatat = catat(0, y, l * 0.72, t, judul,
+    isi tercatat = catat(0, y, l * 0.72, t, lagu[1],
         label_lagu(lagu))
     jika tercatat {
         tambah(tombol[panjang(tombol) - 1], lagu[0])
@@ -374,37 +408,27 @@ fungsi baris_lagu(y, lagu) {
     }
     kembali y + t
 }
-fungsi gambar_daftar(y, kata_kosong) {
+// Daftar lagu panjang seperti RecyclerView asli:
+// semua lagu satu daftar digulir geser jari/TalkBack,
+// tanpa Halaman dan tanpa Lagu Berikutnya/Sebelumnya.
+// Hanya baris yang bersinggungan jendela yang digambar
+// dan dicatat, seperti RecyclerView memakai ulang baris.
+fungsi gambar_daftar(y_atas, y_bawah) {
+    isi l = layar_lebar()
     isi jumlah = panjang(daftar_tampil)
-    isi per = 5
-    isi hal = lantai((jumlah + per - 1) / per)
-    jika hal < 1 { hal = 1 }
-    jika halaman >= hal { halaman = hal - 1 }
-    jika halaman < 0 { halaman = 0 }
-    jika jumlah == 0 {
-        // Daftar kosong seperti asli: status di atas
-        // yang menjelaskan, tanpa baris dobel.
-        kembali y
-    }
-    isi awal = halaman * per
-    isi akhir = awal + per
-    jika akhir > jumlah { akhir = jumlah }
-    isi i = awal
-    selama i < akhir {
-        y = baris_lagu(y, daftar_tampil[i])
+    isi tinggi_isi = jumlah * l * 0.21
+    isi geser = mulai_jendela_gulir("daftar", y_atas,
+        y_bawah, tinggi_isi)
+    isi i = 0
+    selama i < jumlah {
+        isi y = y_atas - geser + i * l * 0.21
+        jika y + l * 0.21 > y_atas dan y < y_bawah {
+            baris_lagu(y, daftar_tampil[i])
+        }
         i = i + 1
     }
-    jika halaman + 1 < hal {
-        y = baris_polos(y, "Lagu Berikutnya",
-            "Lagu Berikutnya, halaman " +
-                teks(halaman + 2) + " dari " + teks(hal))
-    }
-    jika halaman > 0 {
-        y = baris_polos(y, "Lagu Sebelumnya",
-            "Lagu Sebelumnya, halaman " + teks(halaman) +
-                " dari " + teks(hal))
-    }
-    kembali y
+    selesai_jendela_gulir()
+    kembali y_bawah
 }
 // Mini player asli: bilah gelap tepat di atas navigasi
 // bawah, gambar kecil, judul dan channel, ikon
@@ -422,19 +446,16 @@ fungsi gambar_mini_bawah(ada_nav) {
         l * 0.125, l * 0.125, 10, 39, 39, 39)
     gambar_lagu(l * 0.022, y + l * 0.022,
         l * 0.125, l * 0.125, lagu[0])
-    isi judul = lagu[1]
-    jika panjang(judul) > 26 {
-        judul = potong_teks(judul, 0, 26)
-    }
+    // Judul berhenti sebelum daerah ikon Putar/Jeda
+    // (0,66 lebar), ikon Putar 0,705-0,775 dan Berikutnya
+    // 0,865-0,935: tidak bertumpuk seperti tangkapan Bos.
+    isi judul = potong_teks_muat(lagu[1], 20)
     gambar_teks(l * 0.17, y + t * 0.22, l * 0.042,
         judul, 255, 255, 255)
-    isi channel = lagu[2]
-    jika panjang(channel) > 30 {
-        channel = potong_teks(channel, 0, 30)
-    }
+    isi channel = potong_teks_muat(lagu[2], 25)
     gambar_teks(l * 0.17, y + t * 0.55, l * 0.036,
         channel, 170, 170, 170)
-    isi tercatat = catat(0, y, l * 0.66, t, judul,
+    isi tercatat = catat(0, y, l * 0.66, t, lagu[1],
         "Mini player. Sedang diputar: " + lagu[1] +
             ", oleh " + lagu[2] + ". Ketuk dua kali " +
             "untuk membuka layar lagu penuh.")
@@ -550,7 +571,8 @@ fungsi kepala(judul, dengan_status) {
     isi l = layar_lebar()
     gambar_latar(15, 15, 15)
     gambar_teks_tebal(tepi_layar(), l * 0.035,
-        l * 0.066, judul, 255, 255, 255)
+        l * 0.066, potong_teks_muat(judul, 26),
+        255, 255, 255)
     isi y = l * 0.135
     jika dengan_status {
         gambar_teks(tepi_layar(), y, l * 0.039, pesan,
@@ -563,6 +585,10 @@ fungsi gambar() {
     terima_kerja()
     samakan_posisi()
     tombol = []
+    gulir_jenis = ""
+    gulir_maks = 0
+    klip_aktif = salah
+    atur_gulir_akses(salah)
     catat_status(pesan)
     isi l = layar_lebar()
     isi t = tinggi_baris()
@@ -604,7 +630,8 @@ fungsi gambar() {
             gambar_kotak_bulat(tepi_kotak, y, satu,
                 t_kotak, 18, 39, 39, 39)
             teks_tengah(tepi_kotak, y + t_kotak * 0.34,
-                satu, l * 0.03, "Playlist: Playlist Saya",
+                satu, l * 0.03,
+                potong_teks_muat("Playlist: Playlist Saya", 20),
                 255, 255, 255)
             catat(tepi_kotak, y, satu, t_kotak,
                 "Playlist: Playlist Saya",
@@ -634,18 +661,7 @@ fungsi gambar() {
                     urutan_playlist)
             y = y + t_kotak + l * 0.02
         }
-        isi kosong_kata = "Cari dan putar lagu dulu, nanti " +
-            "di sini muncul lagu-lagu lain dari channel " +
-            "yang pernah Anda dengarkan."
-        jika layar == "riwayat" {
-            kosong_kata = "Riwayat putar masih kosong. " +
-                "Putar lagu dulu, nanti riwayatnya muncul " +
-                "di sini."
-        }
-        jika layar == "playlist" {
-            kosong_kata = "Playlist Playlist Saya masih kosong."
-        }
-        y = gambar_daftar(y, kosong_kata)
+        gambar_daftar(y, bawah_jendela_daftar(benar))
         gambar_mini_bawah(benar)
         gambar_nav_bawah()
     }
@@ -657,9 +673,21 @@ fungsi gambar() {
             "Mood Tidur dan Relaksasi", "Berita", "Dangdut",
             "Pop Indonesia", "Religi dan Sholawat",
             "Lagu Anak", "Campursari dan Jawa"]
-        untuk nama dalam daftar_mood {
-            y = baris_polos(y, nama, nama)
+        isi y_bawah = layar_tinggi()
+        isi geser = mulai_jendela_gulir("daftar", y,
+            y_bawah, panjang(daftar_mood) * tinggi_baris())
+        isi i_mood = 0
+        selama i_mood < panjang(daftar_mood) {
+            isi y_baris = y - geser +
+                i_mood * tinggi_baris()
+            jika y_baris + tinggi_baris() > y dan
+                    y_baris < y_bawah {
+                baris_polos(y_baris, daftar_mood[i_mood],
+                    daftar_mood[i_mood])
+            }
+            i_mood = i_mood + 1
         }
+        selesai_jendela_gulir()
     }
     jika layar == "cari" atau layar == "hasil" {
         isi y = kepala("Pencarian", salah)
@@ -690,43 +718,87 @@ fungsi gambar() {
             204, 204, 204)
         y = y + tinggi_status()
         jika layar == "cari" {
+            isi y_bawah = bawah_jendela_daftar(salah)
             jika panjang(riwayat_cari) == 0 {
-                y = baris_polos(y,
+                mulai_jendela_gulir("daftar", y, y_bawah,
+                    tinggi_baris())
+                baris_polos(y - gulir_daftar,
                     "Ketik judul lagu, saran pencarian " +
                         "muncul di bawah kolom.",
                     "Ketik judul lagu, saran pencarian " +
                         "muncul di bawah kolom.")
+                selesai_jendela_gulir()
             } kalau tidak {
-                untuk kata dalam riwayat_cari {
-                    y = baris_polos(y, kata,
-                        "Saran pencarian, " + kata)
+                // Saran RecyclerView digulir; Hapus semua
+                // tetap di bawah daftar seperti layout asli.
+                isi y_daftar_bawah = y_bawah - tinggi_baris()
+                isi geser = mulai_jendela_gulir("daftar",
+                    y, y_daftar_bawah,
+                    panjang(riwayat_cari) * tinggi_baris())
+                isi i_saran = 0
+                selama i_saran < panjang(riwayat_cari) {
+                    isi y_baris = y - geser +
+                        i_saran * tinggi_baris()
+                    jika y_baris + tinggi_baris() > y dan
+                            y_baris < y_daftar_bawah {
+                        baris_polos(y_baris,
+                            riwayat_cari[i_saran],
+                            "Saran pencarian, " +
+                                riwayat_cari[i_saran])
+                    }
+                    i_saran = i_saran + 1
                 }
-                y = baris_polos(y,
+                selesai_jendela_gulir()
+                baris_polos(y_daftar_bawah,
                     "Hapus semua riwayat pencarian",
                     "Hapus semua riwayat pencarian")
             }
         } kalau tidak {
-            jika saluran_cari != "" dan
-                    filter_cari != "Lagu" {
-                y = baris_polos(y,
-                    "Channel: " + saluran_cari,
-                    "Channel, " + saluran_cari +
-                        ". Ketuk dua kali untuk membuka " +
-                        "karya-karya dari channel ini.")
+            // Kepala channel dan hasil satu RecyclerView
+            // panjang seperti SongAdapter asli.
+            isi ada_channel = saluran_cari != "" dan
+                filter_cari != "Lagu"
+            isi tinggi_channel = 0
+            jika ada_channel {
+                tinggi_channel = tinggi_baris()
             }
+            isi jumlah_hasil = 0
             jika filter_cari != "Channel" {
-                y = gambar_daftar(y,
-                    "Belum ada hasil. Tunggu pencarian " +
-                        "selesai atau cari kata lain.")
+                jumlah_hasil = panjang(daftar_tampil)
             }
+            isi y_bawah = bawah_jendela_daftar(salah)
+            isi geser = mulai_jendela_gulir("daftar", y,
+                y_bawah, tinggi_channel +
+                    jumlah_hasil * l * 0.21)
+            isi y_isi = y - geser
+            jika ada_channel {
+                jika y_isi + tinggi_baris() > y dan
+                        y_isi < y_bawah {
+                    baris_polos(y_isi,
+                        "Channel: " + saluran_cari,
+                        "Channel, " + saluran_cari +
+                            ". Ketuk dua kali untuk membuka " +
+                            "karya-karya dari channel ini.")
+                }
+                y_isi = y_isi + tinggi_baris()
+            }
+            isi i_hasil = 0
+            selama i_hasil < jumlah_hasil {
+                isi y_baris = y_isi + i_hasil * l * 0.21
+                jika y_baris + l * 0.21 > y dan
+                        y_baris < y_bawah {
+                    baris_lagu(y_baris,
+                        daftar_tampil[i_hasil])
+                }
+                i_hasil = i_hasil + 1
+            }
+            selesai_jendela_gulir()
         }
         gambar_mini_bawah(salah)
     }
     jika layar == "unduhan" {
         isi y = kepala("Unduhan", benar)
-        y = gambar_daftar(y,
-            "Belum ada unduhan. Unduh lagu dari menu " +
-                "titik tiga di baris lagu.")
+        gambar_daftar(y, bawah_jendela_daftar(benar))
         gambar_mini_bawah(benar)
         gambar_nav_bawah()
     }
@@ -738,22 +810,13 @@ fungsi gambar() {
         // navigasi EMPAT kolom tanpa Unduhan.
         isi y_kepala = kepala("Pengaturan", benar)
         isi y_nav = layar_tinggi() - l * 0.11
-        isi y_gulir = y_nav - l * 0.11
+        // ScrollView asli sampai tepat di atas navigasi:
+        // tidak ada baris tombol Gulir di antaranya.
         // Tinggi isi tetap: 5 judul, 3 sakelar, 15
-        // pilihan, tombol akhir. Klip sebelum gambar
-        // supaya geser jauh tidak mengosongkan layar.
-        isi tinggi_isi_awal = l * 3.17
-        isi maks_awal = tinggi_isi_awal -
-            (y_gulir - y_kepala)
-        jika maks_awal < 0 { maks_awal = 0 }
-        jika gulir_atur > maks_awal {
-            gulir_atur = maks_awal
-        }
-        jika gulir_atur < 0 { gulir_atur = 0 }
-        klip_aktif = benar
-        klip_atas = y_kepala
-        klip_bawah = y_gulir
-        isi y = y_kepala - gulir_atur
+        // pilihan, tombol akhir.
+        isi geser = mulai_jendela_gulir("atur", y_kepala,
+            y_nav, l * 3.17)
+        isi y = y_kepala - geser
         y = judul_bagian(y, "Mengingat data ketika memutar")
         y = baris_sakelar(y, "Ingat riwayat putar",
             atur_riwayat_putar)
@@ -805,29 +868,23 @@ fungsi gambar() {
             "Lagu Tidak Disukai. Ketuk dua kali untuk " +
                 "melihat daftarnya dan membatalkan " +
                 "tanda.", benar)
-        isi tinggi_isi = y + gulir_atur - y_kepala
-        isi maks_gulir = tinggi_isi - (y_gulir - y_kepala)
-        jika maks_gulir < 0 { maks_gulir = 0 }
-        jika gulir_atur > maks_gulir {
-            gulir_atur = maks_gulir
-        }
-        jika gulir_atur < 0 { gulir_atur = 0 }
-        klip_aktif = salah
-        // Kepala digambar ulang menutup isi yang tergulir
-        // ke atas, seperti ScrollView asli.
-        gambar_kotak(0, 0, l, y_kepala, 15, 15, 15)
-        gambar_teks_tebal(tepi_layar(), l * 0.035,
-            l * 0.066, "Pengaturan", 255, 255, 255)
-        gambar_teks(tepi_layar(), l * 0.135, l * 0.039,
-            pesan, 204, 204, 204)
-        gambar_tombol_gulir(y_nav)
+        selesai_jendela_gulir()
         gambar_nav_pengaturan()
     }
     jika layar == "tidak_disukai" {
         isi y = kepala("Lagu Tidak Disukai (" +
             teks(panjang(tidak_disukai)) + ")", benar)
+        // Daftar dialog digulir; Tutup tetap di bawah
+        // daftar, navigasi Pengaturan paling bawah.
+        isi y_nav = layar_tinggi() - l * 0.11
+        isi y_daftar_bawah = y_nav - tinggi_baris()
+        isi jumlah_baris = panjang(tidak_disukai)
+        jika jumlah_baris == 0 { jumlah_baris = 1 }
+        isi geser = mulai_jendela_gulir("daftar", y,
+            y_daftar_bawah,
+            jumlah_baris * tinggi_baris())
         jika panjang(tidak_disukai) == 0 {
-            y = baris_polos(y,
+            baris_polos(y - geser,
                 "Belum ada lagu yang ditandai Tidak " +
                     "disukai.",
                 "Belum ada lagu yang ditandai Tidak " +
@@ -835,15 +892,21 @@ fungsi gambar() {
                     "disukai di layar lagu atau menu " +
                     "titik tiga.")
         } kalau tidak {
-            untuk id_tolak dalam tidak_disukai {
+            isi i_tolak = 0
+            selama i_tolak < panjang(tidak_disukai) {
+                isi id_tolak = tidak_disukai[i_tolak]
                 isi lagu_tolak = kosong
                 jika ada(peta_lagu, id_tolak) {
                     lagu_tolak = peta_lagu[id_tolak]
                 }
-                jika lagu_tolak != kosong {
+                isi y_baris = y - geser +
+                    i_tolak * tinggi_baris()
+                jika lagu_tolak != kosong dan
+                        y_baris + tinggi_baris() > y dan
+                        y_baris < y_daftar_bawah {
                     isi label_tolak = lagu_tolak[1] +
                         " — " + lagu_tolak[2]
-                    y = baris_polos(y, label_tolak,
+                    baris_polos(y_baris, label_tolak,
                         label_tolak + ". Ketuk untuk " +
                             "membatalkan tanda.")
                     tambah(tombol[panjang(tombol) - 1],
@@ -851,62 +914,67 @@ fungsi gambar() {
                     tambah(tombol[panjang(tombol) - 1],
                         "batal_tolak")
                 }
+                i_tolak = i_tolak + 1
             }
         }
-        y = baris_polos(y, "Tutup", "Tutup")
+        selesai_jendela_gulir()
+        baris_polos(y_daftar_bawah, "Tutup", "Tutup")
         gambar_nav_pengaturan()
     }
     jika layar == "menu_lagu" {
         isi judul_menu = "Menu lagu"
         jika lagu_menu != kosong { judul_menu = lagu_menu[1] }
         isi y = kepala(judul_menu, benar)
+        isi daftar_menu = []
+        isi ada_nav_menu = salah
         jika menu_dari == "antrean" {
-            y = baris_polos(y, "Putar Sekarang",
-                "Putar Sekarang")
-            y = baris_polos(y, "Hapus dari Antrean",
-                "Hapus dari Antrean")
-            gambar_mini_bawah(salah)
+            daftar_menu = ["Putar Sekarang",
+                "Hapus dari Antrean"]
         } kalau tidak jika menu_dari == "unduhan" {
-            y = baris_polos(y, "Putar Offline",
-                "Putar Offline")
-            y = baris_polos(y, "Hapus Unduhan",
-                "Hapus Unduhan")
-            gambar_mini_bawah(benar)
-            gambar_nav_bawah()
+            daftar_menu = ["Putar Offline",
+                "Hapus Unduhan"]
+            ada_nav_menu = benar
         } kalau tidak {
-        isi sukai = "Sukai"
-        jika lagu_menu != kosong dan
-                pustaka_pemutar_adalah_favorit(pemutar,
-                                               lagu_menu[0]) {
-            sukai = "Sukai, terpilih"
+            isi sukai = "Sukai"
+            jika lagu_menu != kosong dan
+                    pustaka_pemutar_adalah_favorit(pemutar,
+                                                   lagu_menu[0]) {
+                sukai = "Sukai, terpilih"
+            }
+            daftar_menu = [sukai, "Tidak disukai",
+                "Bagikan", "Putar Berikutnya",
+                "Tambah ke Antrean", "Simpan ke Playlist...",
+                "Unduh Audio"]
+            jika lagu_menu != kosong dan
+                    pustaka_pemutar_adalah_favorit(pemutar,
+                                                   lagu_menu[0]) {
+                tambah(daftar_menu,
+                    "Hapus dari Playlist Playlist Saya")
+            }
         }
-        y = baris_polos(y, sukai, sukai)
-        y = baris_polos(y, "Tidak disukai", "Tidak disukai")
-        y = baris_polos(y, "Bagikan", "Bagikan")
-        y = baris_polos(y, "Putar Berikutnya",
-                        "Putar Berikutnya")
-        y = baris_polos(y, "Tambah ke Antrean",
-                        "Tambah ke Antrean")
-        y = baris_polos(y, "Simpan ke Playlist...",
-                        "Simpan ke Playlist...")
-        y = baris_polos(y, "Unduh Audio", "Unduh Audio")
-        jika lagu_menu != kosong dan
-                pustaka_pemutar_adalah_favorit(pemutar,
-                                               lagu_menu[0]) {
-            y = baris_polos(y,
-                "Hapus dari Playlist Playlist Saya",
-                "Hapus dari Playlist Playlist Saya")
+        isi y_bawah = bawah_jendela_daftar(ada_nav_menu)
+        isi geser = mulai_jendela_gulir("daftar", y,
+            y_bawah, panjang(daftar_menu) * tinggi_baris())
+        isi i_menu = 0
+        selama i_menu < panjang(daftar_menu) {
+            isi y_baris = y - geser +
+                i_menu * tinggi_baris()
+            jika y_baris + tinggi_baris() > y dan
+                    y_baris < y_bawah {
+                baris_polos(y_baris, daftar_menu[i_menu],
+                    daftar_menu[i_menu])
+            }
+            i_menu = i_menu + 1
         }
-        gambar_mini_bawah(salah)
-        }
+        selesai_jendela_gulir()
+        gambar_mini_bawah(ada_nav_menu)
+        jika ada_nav_menu { gambar_nav_bawah() }
     }
     jika layar == "antrean" {
         isi y = kepala("Antrean", benar)
         isi simpan_tampil = daftar_tampil
         daftar_tampil = daftar_lagu
-        y = gambar_daftar(y,
-            "Antrean masih kosong. Cari dan putar lagu " +
-                "dulu, antreannya muncul di sini.")
+        gambar_daftar(y, bawah_jendela_daftar(salah))
         daftar_tampil = simpan_tampil
         gambar_mini_bawah(salah)
     }
@@ -920,7 +988,9 @@ fungsi gambar() {
         isi lagu = lagu_sekarang()
         isi judul = pustaka_pemutar_judul_sekarang(pemutar)
         isi y_kepala = kepala("Sedang Diputar", salah)
-        isi y_gulir = layar_tinggi() - l * 0.11
+        // ScrollView asli sampai tepi bawah layar:
+        // tidak ada baris tombol Gulir.
+        isi y_gulir = layar_tinggi()
         isi jumlah_serupa = panjang(daftar_serupa)
         jika jumlah_serupa > 10 { jumlah_serupa = 10 }
         isi tinggi_serupa = l * 0.16
@@ -929,17 +999,9 @@ fungsi gambar() {
         }
         isi tinggi_isi_awal = l * 2.85 +
             tinggi_status() + tinggi_serupa
-        isi maks_awal = tinggi_isi_awal -
-            (y_gulir - y_kepala)
-        jika maks_awal < 0 { maks_awal = 0 }
-        jika gulir_putar > maks_awal {
-            gulir_putar = maks_awal
-        }
-        jika gulir_putar < 0 { gulir_putar = 0 }
-        klip_aktif = benar
-        klip_atas = y_kepala
-        klip_bawah = y_gulir
-        isi y = y_kepala - gulir_putar
+        isi geser = mulai_jendela_gulir("putar",
+            y_kepala, y_gulir, tinggi_isi_awal)
+        isi y = y_kepala - geser
         gambar_kotak_bulat(tepi_layar(), y,
             l - tepi_layar() * 2, l * 0.42, 18, 39, 39, 39)
         jika lagu != kosong {
@@ -949,18 +1011,15 @@ fungsi gambar() {
         catat(0, y, l, l * 0.42, "Gambar lagu",
             "Gambar lagu yang sedang diputar")
         y = y + l * 0.46
-        isi judul_tampil = judul
-        jika panjang(judul_tampil) > 40 {
-            judul_tampil = potong_teks(judul_tampil, 0, 40)
-        }
+        isi judul_tampil = potong_teks_muat(judul, 32)
         gambar_teks_tebal(tepi_layar(), y, l * 0.055,
             judul_tampil, 255, 255, 255)
-        catat(0, y, l, l * 0.09, judul_tampil, judul)
+        catat(0, y, l, l * 0.09, judul, judul)
         y = y + l * 0.09
         isi channel = ""
         jika lagu != kosong { channel = lagu[2] }
-        gambar_teks(tepi_layar(), y, l * 0.044, channel,
-            170, 170, 170)
+        gambar_teks(tepi_layar(), y, l * 0.044,
+            potong_teks_muat(channel, 38), 170, 170, 170)
         catat(0, y, l, l * 0.08, channel, channel)
         y = y + l * 0.1
         isi posisi = pustaka_pemutar_posisi(pemutar)
@@ -1030,10 +1089,8 @@ fungsi gambar() {
             isi x_k = tepi_k + i_tiga * (satu_k + l * 0.01)
             gambar_kotak_bulat(x_k, y, satu_k, t_tombol,
                 20, 39, 39, 39)
-            isi tampil_k = label_tiga[i_tiga]
-            jika panjang(tampil_k) > 16 {
-                tampil_k = potong_teks(tampil_k, 0, 16)
-            }
+            isi tampil_k =
+                potong_teks_muat(label_tiga[i_tiga], 17)
             teks_tengah(x_k, y + t_tombol * 0.34, satu_k,
                 l * 0.032, tampil_k, 255, 255, 255)
             catat(x_k, y, satu_k, t_tombol,
@@ -1091,21 +1148,14 @@ fungsi gambar() {
             isi i_serupa = 0
             selama i_serupa < panjang(daftar_serupa) dan
                     i_serupa < 10 {
-                y = baris_lagu(y, daftar_serupa[i_serupa])
+                jika y + l * 0.21 > y_kepala dan
+                        y < y_gulir {
+                    baris_lagu(y, daftar_serupa[i_serupa])
+                }
+                y = y + l * 0.21
                 i_serupa = i_serupa + 1
             }
         }
-        isi tinggi_isi = y + gulir_putar - y_kepala
-        isi maks_gulir = tinggi_isi - (y_gulir - y_kepala)
-        jika maks_gulir < 0 { maks_gulir = 0 }
-        jika gulir_putar > maks_gulir {
-            gulir_putar = maks_gulir
-        }
-        jika gulir_putar < 0 { gulir_putar = 0 }
-        klip_aktif = salah
-        gambar_kotak(0, 0, l, y_kepala, 15, 15, 15)
-        gambar_teks_tebal(tepi_layar(), l * 0.035,
-            l * 0.066, "Sedang Diputar", 255, 255, 255)
-        gambar_tombol_gulir(layar_tinggi())
+        selesai_jendela_gulir()
     }
 }

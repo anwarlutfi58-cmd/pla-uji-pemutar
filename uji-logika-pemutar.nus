@@ -26,6 +26,9 @@ isi catatan_bagikan = ""
 isi catatan_equalizer = 0
 isi catatan_unduh = ""
 isi catatan_gambar = []
+isi catatan_teks = []
+isi catatan_klip = 0
+isi gulir_akses_terakhir = salah
 isi jumlah_periksa = 0
 isi jumlah_gagal = 0
 
@@ -33,12 +36,23 @@ fungsi layar_lebar() { kembali 1080 }
 fungsi layar_tinggi() { kembali 2400 }
 fungsi gambar_latar(r, g, b) { kembali kosong }
 fungsi gambar_teks(x, y, ukuran, isi_teks, r, g, b) {
+    tambah(catatan_teks, isi_teks)
+    kembali kosong
+}
+fungsi gambar_klip(x, y, l, t) {
+    catatan_klip = catatan_klip + 1
+    kembali kosong
+}
+fungsi gambar_klip_lepas() { kembali kosong }
+fungsi atur_gulir_akses(bisa) {
+    gulir_akses_terakhir = bisa
     kembali kosong
 }
 fungsi gambar_kotak_bulat(x, y, l, t, sudut, r, g, b) {
     kembali kosong
 }
 fungsi gambar_teks_tebal(x, y, ukuran, isi_teks, r, g, b) {
+    tambah(catatan_teks, isi_teks)
     kembali kosong
 }
 fungsi gambar_kotak(x, y, l, t, r, g, b) {
@@ -351,6 +365,32 @@ fungsi y_tombol(label) {
     }
     kembali 0 - 1
 }
+fungsi ada_teks_gambar(teks_dicari) {
+    catatan_teks = []
+    gambar()
+    untuk teks_satu dalam catatan_teks {
+        jika teks_satu == teks_dicari { kembali benar }
+    }
+    kembali salah
+}
+fungsi batas_tombol(label) {
+    gambar()
+    untuk t dalam tombol {
+        jika t[4] == label { kembali t }
+    }
+    kembali []
+}
+fungsi periksa_tanpa_tombol_gulir(nama_layar) {
+    periksa(nama_layar + " tanpa tombol Gulir ke atas",
+        ada_label("Gulir ke atas"), salah)
+    periksa(nama_layar + " tanpa tombol Gulir ke bawah",
+        ada_label("Gulir ke bawah"), salah)
+    periksa(nama_layar + " tanpa Lagu Berikutnya halaman",
+        ada_label("Lagu Berikutnya"), salah)
+    periksa(nama_layar + " tanpa Lagu Sebelumnya halaman",
+        ada_label("Lagu Sebelumnya"), salah)
+    kembali kosong
+}
 fungsi utama() {
     buat_folder("/tmp/pla-uji-pemutar-uji")
     hapus_berkas("/tmp/pla-uji-pemutar-uji/posisi.txt")
@@ -511,6 +551,15 @@ fungsi utama() {
         panjang(daftar_serupa) > 0, benar)
     periksa("nav putar tanpa nav bawah",
         mengandung(label_sekarang(), "Unduhan"), salah)
+    periksa_tanpa_tombol_gulir("sedang diputar")
+    periksa("gulir akses sedang diputar tersedia",
+        gulir_akses_terakhir, benar)
+    periksa("akses gulir sedang diputar ke bawah",
+        akses_gulir(1), benar)
+    periksa("sedang diputar bergerak",
+        gulir_putar > 0, benar)
+    periksa("akses gulir sedang diputar ke atas",
+        akses_gulir(0 - 1), benar)
     buka_playlist()
     // Pengaturan seperti asli: sakelar beralih,
     // pilihan bulat memilih, nav tidak kepotong.
@@ -542,10 +591,13 @@ fungsi utama() {
         mengandung(label_atur, "Unduhan, lagu"), salah)
     periksa("tanpa pengaturan berikutnya",
         ada_label("Pengaturan berikutnya"), salah)
-    periksa("warna belum terlihat sebelum gulir",
-        ada_label("Warna: Biru"), salah)
-    periksa("ketuk gulir ke bawah",
-        ketuk("Gulir ke bawah"), benar)
+    periksa_tanpa_tombol_gulir("pengaturan")
+    periksa("gulir akses pengaturan tersedia",
+        gulir_akses_terakhir, benar)
+    periksa("hijau belum terlihat sebelum gulir",
+        ada_label("Warna: Hijau"), salah)
+    periksa("akses gulir pengaturan ke bawah",
+        akses_gulir(1), benar)
     periksa("gulir pengaturan bergerak",
         gulir_atur > 0, benar)
     periksa("ketuk warna Biru sesudah gulir",
@@ -554,8 +606,8 @@ fungsi utama() {
     periksa("pesan warna asli", pesan,
         "Warna keseluruhan diganti: Biru. Berlaku di " +
             "seluruh aplikasi.")
-    periksa("ketuk gulir ke bawah lagi",
-        ketuk("Gulir ke bawah"), benar)
+    periksa("akses gulir pengaturan ke bawah lagi",
+        akses_gulir(1), benar)
     gambar()
     periksa("tombol lagu tidak disukai terlihat",
         ada_label("LAGU TIDAK DISUKAI"), benar)
@@ -579,8 +631,11 @@ fungsi utama() {
         gulir_atur > 500, benar)
     periksa("geser jari tidak mengubah sakelar",
         atur_riwayat_putar, benar)
-    periksa("ketuk gulir ke atas",
-        ketuk("Gulir ke atas"), benar)
+    isi gulir_sebelum_atas = gulir_atur
+    periksa("akses gulir pengaturan ke atas",
+        akses_gulir(0 - 1), benar)
+    periksa("gulir pengaturan berkurang",
+        gulir_atur < gulir_sebelum_atas, benar)
     periksa("pengaturan tersimpan berkas",
         mengandung(baca_berkas(
             "/tmp/pla-uji-pemutar-uji/" +
@@ -684,6 +739,168 @@ fungsi utama() {
     periksa("notifikasi dihapus saat berhenti",
         catatan_notif[panjang(catatan_notif) - 1],
         "hapus")
+    // Audit gulir semua layar lawan asli: daftar panjang
+    // satu guliran, tanpa Halaman/tombol Gulir, mini
+    // player judul tidak menimpa Putar/Berikutnya.
+    isi daftar_panjang = []
+    isi i_panjang = 1
+    selama i_panjang <= 12 {
+        isi nomor = teks(i_panjang)
+        jika i_panjang < 10 { nomor = "0" + nomor }
+        isi lagu_panjang = ["idpanjang" + nomor,
+            "Lagu Panjang " + nomor, "Channel Panjang",
+            240]
+        catat_peta(lagu_panjang)
+        tambah(daftar_panjang, lagu_panjang)
+        i_panjang = i_panjang + 1
+    }
+    isi lagu_judul_panjang = ["idjudulpanjang01",
+        "DIRANTAI DIGELANGI RINDU", "Laila Ayu", 300]
+    catat_peta(lagu_judul_panjang)
+    atur_antrian([lagu_judul_panjang,
+        daftar_panjang[11]])
+    pemutar["indeks"] = 0
+    pustaka_pemutar_putar(pemutar)
+    layar = "beranda"
+    kategori_label = "Uji Daftar Panjang"
+    daftar_tampil = daftar_panjang
+    gulir_daftar = 0
+    pesan = "Daftar panjang uji"
+    gambar()
+    periksa_tanpa_tombol_gulir("beranda daftar panjang")
+    periksa("daftar panjang lagu pertama terlihat",
+        ada_label("Lagu Panjang 01"), benar)
+    periksa("daftar panjang lagu terakhir belum terlihat",
+        ada_label("Lagu Panjang 12"), salah)
+    periksa("daftar panjang gulir akses tersedia",
+        gulir_akses_terakhir, benar)
+    periksa("daftar panjang jendela diklip",
+        catatan_klip > 0, benar)
+    isi batas_mini = batas_tombol(
+        "DIRANTAI DIGELANGI RINDU")
+    isi batas_putar = batas_tombol("Jeda")
+    isi batas_berikut = batas_tombol("Lagu berikutnya")
+    periksa("mini player ada", panjang(batas_mini) > 0,
+        benar)
+    periksa("mini tidak menimpa tombol Putar",
+        batas_mini[0] + batas_mini[2] <= batas_putar[0] + 1,
+        benar)
+    periksa("Putar tidak menimpa Berikutnya",
+        batas_putar[0] + batas_putar[2] <=
+            batas_berikut[0] + 1, benar)
+    periksa("judul mini dipotong elipsis",
+        ada_teks_gambar("DIRANTAI DIGELANGI …"), benar)
+    periksa("judul mini utuh tidak digambar menimpa ikon",
+        ada_teks_gambar("DIRANTAI DIGELANGI RINDU"), salah)
+    gambar()
+    isi y_mulai_geser = gulir_jendela_atas + 600
+    sentuh(540, y_mulai_geser, 0)
+    sentuh(540, y_mulai_geser - 500, 1)
+    sentuh(540, y_mulai_geser - 500, 2)
+    periksa("geser jari menggulir daftar panjang",
+        gulir_daftar > 400, benar)
+    periksa("geser daftar tidak memutar lagu",
+        id_sekarang(), "idjudulpanjang01")
+    akses_gulir(1)
+    akses_gulir(1)
+    gambar()
+    periksa("daftar panjang sampai lagu terakhir",
+        ada_label("Lagu Panjang 12"), benar)
+    periksa("ketuk lagu terakhir sesudah gulir",
+        ketuk("Lagu Panjang 12"), benar)
+    periksa("lagu terakhir diputar",
+        id_sekarang(), "idpanjang12")
+    periksa("ketuk lagu panjang tetap beranda",
+        layar, "beranda")
+    // Mood dialog: semua pilihan satu daftar, tanpa gulir
+    // tombol; pilihan terakhir terlihat/digulir.
+    buka_mood()
+    periksa_tanpa_tombol_gulir("mood")
+    periksa("mood pilihan terakhir ada",
+        ada_label("Campursari dan Jawa"), benar)
+    // Menu titik tiga.
+    buka_menu_lagu("idpanjang12")
+    periksa_tanpa_tombol_gulir("menu lagu")
+    periksa("menu lagu unduh ada",
+        ada_label("Unduh Audio"), benar)
+    // Antrean panjang.
+    atur_antrian(daftar_panjang)
+    layar = "antrean"
+    gulir_daftar = 0
+    pesan = "Antrean panjang uji"
+    gambar()
+    periksa_tanpa_tombol_gulir("antrean")
+    periksa("antrean terakhir belum terlihat",
+        ada_label("Lagu Panjang 12"), salah)
+    akses_gulir(1)
+    akses_gulir(1)
+    periksa("antrean digulir sampai terakhir",
+        ada_label("Lagu Panjang 12"), benar)
+    // Unduhan panjang.
+    layar = "unduhan"
+    daftar_tampil = daftar_panjang
+    gulir_daftar = 0
+    pesan = "Unduhan panjang uji"
+    gambar()
+    periksa_tanpa_tombol_gulir("unduhan")
+    akses_gulir(1)
+    akses_gulir(1)
+    periksa("unduhan digulir sampai terakhir",
+        ada_label("Lagu Panjang 12"), benar)
+    // Saran pencarian panjang, Hapus tetap di bawah.
+    riwayat_cari = []
+    isi i_saran_uji = 1
+    selama i_saran_uji <= 12 {
+        tambah(riwayat_cari,
+            "Saran Panjang " + teks(i_saran_uji))
+        i_saran_uji = i_saran_uji + 1
+    }
+    layar = "cari"
+    gulir_daftar = 0
+    pesan = "Saran panjang uji"
+    gambar()
+    periksa_tanpa_tombol_gulir("pencarian saran")
+    periksa("saran terakhir belum terlihat",
+        ada_label("Saran Panjang 12"), salah)
+    periksa("hapus riwayat tetap terlihat",
+        ada_label("Hapus semua riwayat pencarian"), benar)
+    akses_gulir(1)
+    akses_gulir(1)
+    periksa("saran digulir sampai terakhir",
+        ada_label("Saran Panjang 12"), benar)
+    // Hasil pencarian + kepala channel satu guliran.
+    layar = "hasil"
+    saluran_cari = "Channel Panjang"
+    filter_cari = "Semua"
+    daftar_tampil = daftar_panjang
+    gulir_daftar = 0
+    pesan = "Hasil panjang uji"
+    gambar()
+    periksa_tanpa_tombol_gulir("hasil pencarian")
+    periksa("kepala channel hasil terlihat",
+        ada_label("Channel: Channel Panjang"), benar)
+    akses_gulir(1)
+    akses_gulir(1)
+    akses_gulir(1)
+    periksa("hasil digulir sampai terakhir",
+        ada_label("Lagu Panjang 12"), benar)
+    // Lagu Tidak Disukai panjang, Tutup tetap terlihat.
+    tidak_disukai = []
+    untuk lagu_tolak_uji dalam daftar_panjang {
+        tambah(tidak_disukai, lagu_tolak_uji[0])
+    }
+    layar = "tidak_disukai"
+    gulir_daftar = 0
+    pesan = "Tidak disukai panjang uji"
+    gambar()
+    periksa_tanpa_tombol_gulir("tidak disukai")
+    periksa("tutup tidak disukai tetap terlihat",
+        ada_label("Tutup"), benar)
+    akses_gulir(1)
+    akses_gulir(1)
+    periksa("tidak disukai digulir sampai terakhir",
+        ada_label("Lagu Panjang 12 — Channel Panjang"),
+        benar)
     cetak("PERIKSA", jumlah_periksa, "GAGAL", jumlah_gagal)
     jika jumlah_gagal == 0 {
         cetak("SEMUA LULUS")

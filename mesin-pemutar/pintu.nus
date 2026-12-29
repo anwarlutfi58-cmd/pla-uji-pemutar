@@ -57,6 +57,22 @@ fungsi panggil_mesin(nama, args) {
                            arg_angka(args, 6))
         kembali nilai_kosong()
     }
+    jika nama == "gambar_klip" {
+        mentah_gambar_klip(arg_angka(args, 0),
+                           arg_angka(args, 1),
+                           arg_angka(args, 2),
+                           arg_angka(args, 3))
+        kembali nilai_kosong()
+    }
+    jika nama == "gambar_klip_lepas" {
+        mentah_gambar_klip_lepas()
+        kembali nilai_kosong()
+    }
+    jika nama == "atur_gulir_akses" {
+        mentah_atur_gulir_akses(
+            arg_angka(args, 0) != 0)
+        kembali nilai_kosong()
+    }
     jika nama == "catat_tombol" {
         mentah_catat_tombol(arg_angka(args, 0),
                             arg_angka(args, 1),

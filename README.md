@@ -3,6 +3,29 @@
 Aplikasi uji terpisah (paket `id.pla.ujipemutar`), BUKAN
 PLA Player resmi dan tidak masuk katalog PLA Store.
 
+uji-v0.9 memperbaiki tangkapan Bos atas uji-v0.8:
+tombol terlihat Gulir ke atas/Gulir ke bawah dibuang
+karena tidak ada di PLA Player asli; Pengaturan dan
+Sedang Diputar digulir dengan geser layar seperti
+ScrollView asli sampai tepi navigasi/bawah layar;
+daftar lagu Beranda/Riwayat/Playlist/Unduhan/Antrean,
+saran dan hasil pencarian, Mood, menu titik tiga, dan
+Lagu Tidak Disukai satu daftar panjang digulir seperti
+RecyclerView/dialog asli, tanpa Halaman dan tanpa
+Lagu Berikutnya/Lagu Sebelumnya. TalkBack mendapat
+aksi gulir dua jari dari wadah gulir aksesibilitas
+seperti ScrollView asli, bukan tombol terlihat. Isi
+yang tergulir diklip Canvas di jendela daftar supaya
+tidak menggambar di bawah kepala, mini player, atau
+navigasi; tombol transparan baris separuh terlihat
+dijepit ke bagian terlihat. Mini player judul/channel
+dipotong elipsis di daerah judul, ikon Putar/Jeda dan
+Berikutnya terpisah tidak bertumpuk, label TalkBack
+tetap judul utuh. Audit layar yang sama memeriksa
+Beranda, Riwayat, Playlist, Mood, Pencarian, hasil,
+Unduhan, Pengaturan, Lagu Tidak Disukai, menu lagu,
+Antrean, dan Sedang Diputar.
+
 uji-v0.8 menyambungkan sekalian yang kemarin belum
 berfungsi, atas perintah Bos: notifikasi latar dengan
 layanan depan mediaPlayback dan aksi Sebelumnya,
@@ -31,9 +54,7 @@ Folder Unduhan 3 pilihan, Warna Keseluruhan
 Merah/Biru/Hijau/Ungu/Oranye, Ukuran Teks
 Kecil/Sedang/Besar/Sangat Besar, tombol merah penuh
 LAGU TIDAK DISUKAI), tanpa halaman Pengaturan
-berikutnya/sebelumnya. Gulir bekerja dengan geser layar
-dan tombol aksesibel Gulir ke atas/Gulir ke bawah
-berlabel utuh. Navigasi bawah per layar seperti asli:
+berikutnya/sebelumnya. Navigasi bawah per layar seperti asli:
 layar utama dan Unduhan lima kolom ikon+label
 Beranda/Riwayat/Playlist/Unduhan/Pengaturan; layar
 Pengaturan empat kolom label saja
@@ -77,7 +98,7 @@ tersimpan di folder aplikasi.
 
 Bukti layar komputer di `bukti-layar/` dirender ulang
 dari panggilan gambar sungguhan `rekam-layar.nus`
-(`bukti-layar/render-bukti.py`): beranda, pengaturan,
+(`bukti-layar/render-bukti.py`): beranda, beranda-gulir, pengaturan,
 pengaturan-bawah, pengaturan-akhir, unduhan, cari,
 putar, putar-bawah, gabungan. Itu bukan tangkapan HP
 dan belum membuktikan sama persis di HP Bos.
@@ -105,25 +126,29 @@ ulang di Nusantara di `mesin-pemutar/youtube.nus`):
 Batas jujur tahap ini: notifikasi, unduhan, bagikan,
 equalizer, dan gambar lagu sudah disambungkan di kode
 dan teruji logikanya di komputer, tetapi belum terbukti
-di HP Bos; equalizer bergantung perangkat menyediakan
-panel sistem; daftar lagu memakai halaman Lagu
-Berikutnya/Sebelumnya,
-bukan gulir RecyclerView; Mood dan menu titik tiga
-layar penuh, bukan dialog; jalur NewPipeExtractor lama
+di HP Bos; rasa geser dan gulir dua jari TalkBack juga
+belum terbukti di HP Bos; equalizer bergantung
+perangkat menyediakan panel sistem; Mood dan menu
+titik tiga layar penuh, bukan dialog; jalur
+NewPipeExtractor lama
 tidak dibawa. Belum selesai sebelum diuji di HP Bos dan
 dinyatakan beres.
 
 Cara uji Bos: pengelola repo, pilih pla-uji-pemutar,
 menu 7 Unduh APK terbaru, pasang, buka PlaUjiPemutar.
-Putar lagu lalu tutup aplikasi: lagu harus tetap bunyi
+Beranda geser daftar panjang ke bawah, Pengaturan
+geser sampai LAGU TIDAK DISUKAI, mini player ketuk
+Putar/Jeda dan Berikutnya, ketuk mini masuk Sedang
+Diputar lalu geser. Putar lagu lalu tutup aplikasi:
+lagu harus tetap bunyi
 dan notifikasi ada tombol Sebelumnya, Jeda, Berikutnya,
 Berhenti. Menu titik tiga lagu: Bagikan dan Unduh
 Audio. Halaman Unduhan: ketuk lagu selesai memutar
 offline. Sedang Diputar: Equalizer dan gambar lagu.
 
-Uji komputer: `uji-logika-pemutar.nus` 136 pemeriksaan
+Uji komputer: `uji-logika-pemutar.nus` 209 pemeriksaan
 SEMUA LULUS dengan jaringan tiruan bentuk jawaban
 YouTube (termasuk cari channel dan browse karya
 channel). DEX diperiksa `uji-dex-program/verifikasi-dex.py`
 wajib 0 kesalahan. Build GitHub Actions dari sumber,
-artefak PlaUjiPemutar, prerelease uji-v0.8.
+artefak PlaUjiPemutar, prerelease uji-v0.9.

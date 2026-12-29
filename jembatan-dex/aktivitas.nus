@@ -113,6 +113,7 @@ fungsi jb_gambar_ulang_dalam() {
         JB_PERLU_GAMBAR = benar
         kembali 0
     }
+    jb_klip_bersihkan()
     JB_SEDANG_MENGGAMBAR = benar
     JB_ELEMEN_BARU = []
     jika JB_VM_SIAP dan bukan vm_gagal {
@@ -286,6 +287,8 @@ fungsi jb_aktivitas_hancur(aktivitas) {
     JB_PENDENGAR_KLIK = kosong
     JB_PENDENGAR_SINKRON = kosong
     JB_PENDENGAR_GAMBAR = kosong
+    JB_DELEGASI_AKSES = kosong
+    JB_GULIR_AKSES = salah
     JB_KOLOM = kosong
     JB_PENDENGAR_KOLOM = kosong
     JB_FRAME_TERPOSTING = salah

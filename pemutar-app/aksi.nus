@@ -171,7 +171,7 @@ fungsi terima_kerja() {
         jika layar == "beranda" dan
                 kategori_label == "" {
             daftar_tampil = daftar_beranda()
-            halaman = 0
+            gulir_daftar = 0
             pesan = status_beranda()
             umumkan(pesan)
         }
@@ -192,7 +192,7 @@ fungsi terima_kerja() {
         }
         hasil_cari = daftar
         daftar_tampil = daftar
-        halaman = 0
+        gulir_daftar = 0
         layar = "hasil"
         layar_daftar_terakhir = "hasil"
         pesan = "Karya dari channel " + saluran_cari +
@@ -278,7 +278,7 @@ fungsi terima_kerja() {
         } kalau tidak {
             daftar_tampil = daftar
         }
-        halaman = 0
+        gulir_daftar = 0
         jika kategori_label != "" {
             layar = "beranda"
             layar_daftar_terakhir = "beranda"
@@ -352,7 +352,7 @@ fungsi cari_kata(kata) {
             kerja_status() == "jalan" {
         kata_tunda = kata
         daftar_tampil = []
-        halaman = 0
+        gulir_daftar = 0
         layar = "hasil"
         layar_daftar_terakhir = "hasil"
         pesan = "Mencari lagu " + kata + " di YouTube"
@@ -366,7 +366,7 @@ fungsi cari_kata(kata) {
         kembali kosong
     }
     daftar_tampil = []
-    halaman = 0
+    gulir_daftar = 0
     layar = "hasil"
     layar_daftar_terakhir = "hasil"
     pesan = "Mencari lagu " + kata + " di YouTube"
@@ -641,7 +641,7 @@ fungsi muat_beranda_cerdas() {
         lagu_dari_id(pemutar["favorit"]),
         riwayat_cari)
     daftar_tampil = daftar_beranda()
-    halaman = 0
+    gulir_daftar = 0
     pesan = status_beranda()
     jika panjang(saluran_beranda) == 0 {
         kembali kosong
@@ -764,6 +764,7 @@ fungsi buka_putar() {
 
 fungsi buka_cari() {
     layar = "cari"
+    gulir_daftar = 0
     perlu_fokus_kolom = benar
     pesan = "Ketik judul lagu, saran pencarian muncul " +
         "di bawah kolom."
@@ -774,7 +775,7 @@ fungsi buka_favorit() {
     layar = "favorit"
     layar_daftar_terakhir = "favorit"
     daftar_tampil = lagu_dari_id(pemutar["favorit"])
-    halaman = 0
+    gulir_daftar = 0
     pesan = "Favorit, " + teks(panjang(daftar_tampil)) +
         " lagu"
     kembali kosong
@@ -784,7 +785,7 @@ fungsi buka_terakhir() {
     layar = "terakhir"
     layar_daftar_terakhir = "terakhir"
     daftar_tampil = lagu_dari_id(pemutar["terakhir"])
-    halaman = 0
+    gulir_daftar = 0
     pesan = "Terakhir Didengar, " +
         teks(panjang(daftar_tampil)) + " lagu"
     kembali kosong
@@ -827,7 +828,7 @@ fungsi buka_riwayat() {
     layar = "riwayat"
     layar_daftar_terakhir = "riwayat"
     daftar_tampil = lagu_dari_id(pemutar["terakhir"])
-    halaman = 0
+    gulir_daftar = 0
     jika panjang(daftar_tampil) == 0 {
         pesan = "Riwayat putar masih kosong. Putar lagu " +
             "dulu, nanti riwayatnya muncul di sini."
@@ -843,7 +844,7 @@ fungsi buka_playlist() {
     layar_daftar_terakhir = "playlist"
     daftar_tampil = urutkan_playlist(
         lagu_dari_id(pemutar["favorit"]))
-    halaman = 0
+    gulir_daftar = 0
     jika panjang(daftar_tampil) == 0 {
         pesan = "Playlist Playlist Saya masih kosong. " +
             "Simpan lagu dengan tombol hati di baris lagu, " +
@@ -868,7 +869,7 @@ fungsi buka_unduhan() {
         tambah(daftar_tampil, catatan[0])
         jika catatan[3] { selesai = selesai + 1 }
     }
-    halaman = 0
+    gulir_daftar = 0
     jika panjang(daftar_unduhan) == 0 {
         pesan = "Belum ada unduhan. Unduh lagu dari menu " +
             "titik tiga di baris lagu, nanti lagunya " +
@@ -900,6 +901,7 @@ fungsi buka_pengaturan() {
 
 fungsi buka_mood() {
     layar = "mood"
+    gulir_daftar = 0
     pesan = "Pilihan Mood dan Kategori"
     kembali kosong
 }
@@ -963,6 +965,7 @@ fungsi aksi_tidak_disukai(lagu) {
 }
 
 fungsi buka_menu_lagu(id) {
+    gulir_daftar = 0
     menu_dari = layar
     untuk lagu dalam daftar_tampil {
         jika lagu[0] == id { lagu_menu = lagu }

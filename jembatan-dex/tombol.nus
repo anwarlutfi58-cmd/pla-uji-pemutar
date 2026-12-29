@@ -97,9 +97,22 @@ fungsi jb_buat_lapisan(aktivitas, permukaan) {
     }
     jika akar == kosong { kembali kosong }
     JB_AKAR = akar
-    // Akar dan permukaan bukan perhentian TalkBack; yang
-    // dijelajahi hanya Button asli di atas gambar.
-    jb_view_int(akar, "setImportantForAccessibility", 2)
+    // Akar adalah wadah gulir aksesibilitas seperti
+    // ScrollView/RecyclerView asli, bukan perhentian
+    // TalkBack sendiri; yang dijelajahi Button di atas
+    // gambar. Delegasi memberi aksi gulir dua jari.
+    jb_view_int(akar, "setImportantForAccessibility", 1)
+    JB_DELEGASI_AKSES = jb_buat_objek("DelegasiAkses")
+    jika JB_DELEGASI_AKSES != kosong {
+        coba {
+            dex_panggil(akar, "Landroid/view/View;",
+                "setAccessibilityDelegate", "V",
+                ["Landroid/view/View$AccessibilityDelegate;"],
+                JB_DELEGASI_AKSES)
+        } tangkap galat {
+            JB_DELEGASI_AKSES = kosong
+        }
+    }
     jb_view_bool(akar, "setFocusable", salah)
     jb_view_int(permukaan, "setImportantForAccessibility", 2)
     jb_view_bool(permukaan, "setFocusable", salah)
@@ -254,6 +267,67 @@ fungsi jb_umumkan_sekarang(teks_umum) {
         teks_umum = teks_umum
     }
     kembali kosong
+}
+
+// Program tamu memberi tahu jendela sekarang bisa
+// digulir; delegasi akar hanya menawarkan aksi gulir
+// TalkBack saat itu, tanpa tombol Gulir terlihat.
+fungsi mentah_atur_gulir_akses(bisa) {
+    JB_GULIR_AKSES = bisa
+    kembali kosong
+}
+fungsi jb_akses_info(host, node) {
+    jika bukan JB_GULIR_AKSES atau node == kosong {
+        kembali kosong
+    }
+    coba {
+        dex_panggil(node,
+            "Landroid/view/accessibility/AccessibilityNodeInfo;",
+            "setScrollable", "V", ["Z"], benar)
+        dex_panggil(node,
+            "Landroid/view/accessibility/AccessibilityNodeInfo;",
+            "addAction", "V", ["I"], 4096)
+        dex_panggil(node,
+            "Landroid/view/accessibility/AccessibilityNodeInfo;",
+            "addAction", "V", ["I"], 8192)
+        dex_panggil(node,
+            "Landroid/view/accessibility/AccessibilityNodeInfo;",
+            "setClassName", "V",
+            ["Ljava/lang/CharSequence;"],
+            dex_teks_java("android.widget.ScrollView"))
+    } tangkap galat {
+        host = host
+    }
+    kembali kosong
+}
+fungsi jb_akses_aksi(host, aksi, argumen) {
+    isi arah = 0
+    jika aksi == 4096 { arah = 1 }
+    jika aksi == 8192 { arah = 0 - 1 }
+    jika arah == 0 atau bukan JB_VM_SIAP atau
+            bukan JB_UTAMA_SUDAH {
+        kembali salah
+    }
+    jb_kunci()
+    isi ditangani = salah
+    jika cari_fungsi("akses_gulir") >= 0 {
+        coba {
+            isi hasil = panggil_vm("akses_gulir",
+                [nilai_angka(arah)])
+            ditangani = nilai_ke_angka(hasil) != 0
+        } tangkap galat {
+            VM_GAGAL = benar
+        }
+    }
+    jika ditangani { jb_gambar_ulang_dalam() }
+    jb_lepas_kunci()
+    jika ditangani dan arah > 0 {
+        jb_umumkan_sekarang("Digulir ke bawah")
+    }
+    jika ditangani dan arah < 0 {
+        jb_umumkan_sekarang("Digulir ke atas")
+    }
+    kembali ditangani
 }
 
 // Runnable sinkron: sinkronkan Button lalu umumkan yang

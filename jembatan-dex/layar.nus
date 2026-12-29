@@ -34,6 +34,42 @@ fungsi mentah_gambar_latar(r, g, b) {
     kembali kosong
 }
 
+// Klip jendela gulir: isi ScrollView/RecyclerView tidak
+// menggambar di bawah kepala, mini player, atau navigasi.
+fungsi mentah_gambar_klip(x, y, l, t) {
+    jika JB_KANVAS == kosong { kembali kosong }
+    coba {
+        dex_panggil(JB_KANVAS, "Landroid/graphics/Canvas;",
+            "save", "I", [])
+        dex_panggil(JB_KANVAS, "Landroid/graphics/Canvas;",
+            "clipRect", "Z", ["F", "F", "F", "F"],
+            x, y, x + l, y + t)
+    } tangkap galat {
+        x = x
+    }
+    kembali kosong
+}
+fungsi mentah_gambar_klip_lepas() {
+    jika JB_KANVAS == kosong { kembali kosong }
+    coba {
+        dex_panggil(JB_KANVAS, "Landroid/graphics/Canvas;",
+            "restore", "V", [])
+    } tangkap galat {
+        JB_KANVAS = JB_KANVAS
+    }
+    kembali kosong
+}
+fungsi jb_klip_bersihkan() {
+    jika JB_KANVAS == kosong { kembali kosong }
+    coba {
+        dex_panggil(JB_KANVAS, "Landroid/graphics/Canvas;",
+            "restoreToCount", "V", ["I"], 1)
+    } tangkap galat {
+        JB_KANVAS = JB_KANVAS
+    }
+    kembali kosong
+}
+
 fungsi mentah_gambar_kotak(x, y, l, t, r, g, b) {
     jika JB_KANVAS == kosong { kembali kosong }
     coba {

@@ -57,9 +57,30 @@ def gambar_teks(draw, x, y, ukuran, teks, warna, tebal):
 def render(nama, perintah):
     img = Image.new("RGB", (LEBAR, TINGGI), (15, 15, 15))
     draw = ImageDraw.Draw(img)
+    klip = None
+    lapisan = None
+    gambar_lapisan = None
     for baris in perintah:
         bagian = baris.split(" ")
         jenis = bagian[0]
+        if jenis == "KLIP":
+            klip = tuple(float(v) for v in bagian[1:5])
+            lapisan = Image.new("RGBA", (LEBAR, TINGGI),
+                                (0, 0, 0, 0))
+            gambar_lapisan = ImageDraw.Draw(lapisan)
+            draw = gambar_lapisan
+            continue
+        if jenis == "KLIP_LEPAS":
+            if klip is not None and lapisan is not None:
+                x, y, l, t = klip
+                kotak = (max(0, int(x)), max(0, int(y)),
+                         min(LEBAR, int(x + l)),
+                         min(TINGGI, int(y + t)))
+                img.paste(lapisan.crop(kotak), kotak[:2],
+                          lapisan.crop(kotak))
+            klip = lapisan = gambar_lapisan = None
+            draw = ImageDraw.Draw(img)
+            continue
         if jenis == "LATAR":
             r, g, b = (int(float(v)) for v in bagian[1:4])
             draw.rectangle([0, 0, LEBAR, TINGGI], fill=(r, g, b))
@@ -103,7 +124,8 @@ def main():
                 layar[nama] = perintah
             nama, perintah = baris[6:].strip(), []
         elif nama and baris.split(" ")[0] in (
-                "LATAR", "TEKS", "TEBAL", "KOTAK", "BULAT"):
+                "LATAR", "TEKS", "TEBAL", "KOTAK", "BULAT",
+                "KLIP", "KLIP_LEPAS"):
             perintah.append(baris)
     if nama:
         layar[nama] = perintah
