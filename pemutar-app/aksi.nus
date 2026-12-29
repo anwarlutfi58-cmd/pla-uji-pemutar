@@ -130,7 +130,7 @@ fungsi terima_kerja() {
                 pesan = status_beranda()
             }
         }
-        jika jenis == "serupa" {
+    jika jenis == "serupa" {
             serupa_status = "Lagu serupa belum bisa " +
                 "dimuat. Periksa koneksi internet, lalu " +
                 "coba lagi."
@@ -169,6 +169,30 @@ fungsi terima_kerja() {
             pesan = status_beranda()
             umumkan(pesan)
         }
+        teruskan_tunda()
+        kembali kosong
+    }
+    jika jenis == "saluran" {
+        isi daftar = []
+        isi i = 1
+        selama i < panjang(baris) {
+            isi lagu = lagu_dari_baris(baris[i])
+            jika lagu != kosong dan
+                    bukan id_ditolak(lagu[0]) dan
+                    bukan lagu_pendek(lagu) {
+                tambah(daftar, lagu)
+            }
+            i = i + 1
+        }
+        hasil_cari = daftar
+        daftar_tampil = daftar
+        halaman = 0
+        layar = "hasil"
+        layar_daftar_terakhir = "hasil"
+        pesan = "Karya dari channel " + saluran_cari +
+            ": " + teks(panjang(daftar)) + " lagu. " +
+            "Tekan tombol Kembali untuk hasil pencarian."
+        saluran_cari = ""
         teruskan_tunda()
         kembali kosong
     }
@@ -219,7 +243,35 @@ fungsi terima_kerja() {
             }
             i = i + 1
         }
-        daftar_tampil = daftar
+        hasil_cari = daftar
+        saluran_cari = ""
+        jika kategori_label == "" {
+            // Kepala channel seperti SearchRanker.
+            // channelMatch: nama channel hasil yang
+            // persis/mengandung kata pencarian.
+            isi q = normalisasi_teks(kata_cari_terakhir)
+            isi skor_terbaik = 1
+            untuk lagu_satu dalam daftar {
+                isi n = normalisasi_teks(lagu_satu[2])
+                isi skor = 0 - 1
+                jika n != "" dan n == q { skor = 3 }
+                jika n != "" dan skor < 0 dan
+                        (mengandung(n, q) atau
+                         mengandung(q, n)) {
+                    skor = 2
+                }
+                jika skor > skor_terbaik {
+                    skor_terbaik = skor
+                    saluran_cari = lagu_satu[2]
+                }
+            }
+        }
+        jika filter_cari == "Channel" dan
+                kategori_label == "" {
+            daftar_tampil = []
+        } kalau tidak {
+            daftar_tampil = daftar
+        }
         halaman = 0
         jika kategori_label != "" {
             layar = "beranda"
@@ -640,8 +692,32 @@ fungsi aksi_hapus_antrean(lagu) {
 fungsi buka_beranda() {
     layar = "beranda"
     layar_daftar_terakhir = "beranda"
-    kategori_label = ""
+    jika kategori_label != "" {
+        // Kategori mood tetap berkumpul di Beranda
+        // seperti mode RESULTS asli.
+        pesan = kategori_label + ": " +
+            teks(panjang(daftar_tampil)) +
+            " lagu berkumpul di Beranda. Ketuk lagu " +
+            "untuk memutar, antrean mengikuti daftar ini."
+        kembali kosong
+    }
     muat_beranda_cerdas()
+    kembali kosong
+}
+
+fungsi buka_karya_saluran() {
+    jika saluran_cari == "" { kembali kosong }
+    pesan = "Membuka karya dari channel " +
+        saluran_cari + "..."
+    jika sedang_kerja != "" {
+        kembali kosong
+    }
+    sedang_kerja = "saluran"
+    jika kerja_mulai("saluran", "\t" + saluran_cari) != 1 {
+        sedang_kerja = ""
+        pesan = "Gagal membuka channel " + saluran_cari +
+            ". Periksa koneksi internet lalu coba lagi."
+    }
     kembali kosong
 }
 

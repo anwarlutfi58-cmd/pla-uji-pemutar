@@ -81,6 +81,8 @@ isi umpan_beranda = []
 isi umpan_waktu_ms = 0
 isi beranda_sedang_muat = salah
 isi kata_tunda = ""
+isi saluran_cari = ""
+isi hasil_cari = []
 // Lagu Serupa layar Sedang Diputar: karya lain channel
 // yang sama, dimuat di latar seperti asli.
 isi daftar_serupa = []

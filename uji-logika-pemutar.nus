@@ -550,6 +550,34 @@ fungsi utama() {
                 "pengaturan-app.txt"), "Biru"), benar)
     periksa("nav pengaturan tidak kepotong",
             y_tombol("Pengaturan") > 2200, benar)
+    // Kepala channel + filter seperti Pencarian asli.
+    filter_cari = "Semua"
+    buka_cari()
+    kolom_isi = "NOAH"
+    periksa("ketuk Cari NOAH", ketuk("Cari"), benar)
+    gambar()
+    periksa("kepala channel NOAH", saluran_cari, "NOAH")
+    periksa("baris channel tampil",
+        ada_label("Channel: NOAH"), benar)
+    periksa("ketuk filter ke Lagu",
+        ketuk("Filter: Semua"), benar)
+    periksa("filter Lagu pesan asli", pesan,
+        "Filter Lagu: menampilkan 3 lagu.")
+    periksa("filter Lagu tanpa kepala channel",
+        ada_label("Channel: NOAH"), salah)
+    periksa("ketuk filter ke Channel",
+        ketuk("Filter: Lagu"), benar)
+    periksa("filter Channel daftar kosong",
+        panjang(daftar_tampil), 0)
+    periksa("ketuk baris channel",
+        ketuk("Channel: NOAH"), benar)
+    gambar()
+    periksa("karya channel pesan asli", pesan,
+        "Karya dari channel NOAH: 3 lagu. Tekan tombol " +
+            "Kembali untuk hasil pencarian.")
+    periksa("karya channel lagu lain tampil",
+        daftar_tampil[1][1], "Topeng")
+    filter_cari = "Semua"
     periksa("pengumuman memutar ada",
             mengandung(gabung_teks(catatan_umum, "|"),
                        "Memutar"), benar)

@@ -681,9 +681,19 @@ fungsi gambar() {
                     "Hapus semua riwayat pencarian")
             }
         } kalau tidak {
-            y = gambar_daftar(y,
-                "Belum ada hasil. Tunggu pencarian selesai " +
-                    "atau cari kata lain.")
+            jika saluran_cari != "" dan
+                    filter_cari != "Lagu" {
+                y = baris_polos(y,
+                    "Channel: " + saluran_cari,
+                    "Channel, " + saluran_cari +
+                        ". Ketuk dua kali untuk membuka " +
+                        "karya-karya dari channel ini.")
+            }
+            jika filter_cari != "Channel" {
+                y = gambar_daftar(y,
+                    "Belum ada hasil. Tunggu pencarian " +
+                        "selesai atau cari kata lain.")
+            }
         }
         gambar_mini_bawah(salah)
     }

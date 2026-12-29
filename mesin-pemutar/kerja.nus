@@ -152,7 +152,8 @@ fungsi jb_kerja_jalan() {
             hasil = mesin_kerja_hasil_putar(arg)
         } kalau tidak jika jenis == "beranda" {
             hasil = mesin_kerja_hasil_beranda(arg)
-        } kalau tidak jika jenis == "serupa" {
+        } kalau tidak jika jenis == "serupa" atau
+                jenis == "saluran" {
             hasil = mesin_kerja_hasil_serupa(arg)
         } kalau tidak {
             hasil = "GAGAL\tKerja tidak dikenal"

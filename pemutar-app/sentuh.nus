@@ -102,7 +102,6 @@ fungsi klik_isi(x, y) {
                 kembali kosong
             }
             jika label == "Beranda" {
-                kategori_label = ""
                 buka_beranda()
             } kalau tidak jika label == "Riwayat" {
                 buka_riwayat()
@@ -129,7 +128,34 @@ fungsi klik_isi(x, y) {
                 } kalau tidak {
                     filter_cari = "Semua"
                 }
-                pesan = "Filter " + filter_cari
+                simpan_pengaturan_app()
+                jika filter_cari == "Channel" {
+                    daftar_tampil = []
+                    jika saluran_cari == "" {
+                        pesan = "Filter Channel: tidak ada " +
+                            "channel yang cocok dengan " +
+                            "pencarian ini. Ganti filter ke " +
+                            "Semua untuk melihat lagu."
+                    } kalau tidak {
+                        pesan = "Filter Channel: " +
+                            "menampilkan channel " +
+                            saluran_cari + ". Ketuk untuk " +
+                            "melihat karyanya."
+                    }
+                } kalau tidak jika filter_cari == "Lagu" {
+                    daftar_tampil = hasil_cari
+                    pesan = "Filter Lagu: menampilkan " +
+                        teks(panjang(hasil_cari)) + " lagu."
+                } kalau tidak {
+                    daftar_tampil = hasil_cari
+                    pesan = "Filter Semua: menampilkan " +
+                        "channel dan " +
+                        teks(panjang(hasil_cari)) + " lagu."
+                }
+                halaman = 0
+            } kalau tidak jika mengandung(label,
+                    "Channel: ") dan layar == "hasil" {
+                buka_karya_saluran()
             } kalau tidak jika label ==
                     "Hapus semua riwayat pencarian" {
                 riwayat_cari = []

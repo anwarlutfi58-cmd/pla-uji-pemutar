@@ -102,7 +102,7 @@ DISUKAI, navigasi bawah Pengaturan empat dan Beranda
 lima, cari lagu, ketuk lagu, mini player, Sedang
 Diputar digulir sampai Lagu Serupa.
 
-Uji komputer: `uji-logika-pemutar.nus` 100 pemeriksaan
+Uji komputer: `uji-logika-pemutar.nus` 111 pemeriksaan
 SEMUA LULUS dengan jaringan tiruan bentuk jawaban
 YouTube (termasuk cari channel dan browse karya
 channel). DEX diperiksa `uji-dex-program/verifikasi-dex.py`
