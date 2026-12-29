@@ -197,7 +197,8 @@ fungsi simpan_semua() {
             baris_simpanan(pemutar["terakhir"]))
     }
     isi jalur_posisi = jalur_simpan("posisi.txt")
-    jika jalur_posisi != "" dan id_sekarang() != "" {
+    jika jalur_posisi != "" dan id_sekarang() != "" dan
+            atur_posisi {
         isi pengaturan = kamus()
         pengaturan["id"] = id_sekarang()
         pengaturan["posisi_detik"] =

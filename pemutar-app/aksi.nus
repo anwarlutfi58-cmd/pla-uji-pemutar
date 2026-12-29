@@ -33,7 +33,8 @@ fungsi minta_aliran(posisi) {
         kembali benar
     }
     sedang_kerja = "putar"
-    jika kerja_mulai("putar", lagu[0]) != 1 {
+    jika kerja_mulai("putar", lagu[0] + "\t" +
+            atur_kualitas) != 1 {
         sedang_kerja = ""
         pesan = "Masih ada kerja berjalan. Tunggu " +
             "sebentar lalu ketuk Putar lagi."

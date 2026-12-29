@@ -10,7 +10,25 @@
 // nav Beranda Riwayat Playlist Unduhan Pengaturan.
 fungsi tepi_layar() { kembali layar_lebar() * 0.044 }
 fungsi tinggi_baris() { kembali layar_lebar() * 0.145 }
-fungsi ukuran_baris() { kembali layar_lebar() * 0.044 }
+fungsi ukuran_baris() {
+    isi faktor = 1
+    jika atur_ukuran_teks == "Kecil" { faktor = 0.85 }
+    jika atur_ukuran_teks == "Besar" { faktor = 1.15 }
+    jika atur_ukuran_teks == "Sangat Besar" {
+        faktor = 1.3
+    }
+    kembali layar_lebar() * 0.044 * faktor
+}
+// Warna Keseluruhan pilihan Bos sebagai aksen.
+fungsi warna_aksen() {
+    jika atur_warna == "Biru" { kembali [33, 150, 243] }
+    jika atur_warna == "Hijau" { kembali [76, 175, 80] }
+    jika atur_warna == "Ungu" { kembali [156, 39, 176] }
+    jika atur_warna == "Oranye" {
+        kembali [255, 152, 0]
+    }
+    kembali [255, 60, 60]
+}
 
 // Catat tombol TalkBack/sentuh. Saat klip gulir aktif,
 // hanya tombol yang titik tengahnya di jendela gulir
@@ -467,7 +485,10 @@ fungsi gambar_nav_bawah() {
                 layar == "unduhan" { terpilih = benar }
         jika nama[i] == "Pengaturan" dan
                 layar == "pengaturan" { terpilih = benar }
-        jika terpilih { r = 255; g = 60; b = 60 }
+        jika terpilih {
+            isi aksen = warna_aksen()
+            r = aksen[0]; g = aksen[1]; b = aksen[2]
+        }
         isi ikon = l * 0.062
         gambar_ikon_nav(nama[i],
             i * satu + (satu - ikon) / 2, y + l * 0.022,

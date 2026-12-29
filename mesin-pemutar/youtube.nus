@@ -616,6 +616,7 @@ fungsi mesin_lagu_saluran(nama) {
 // Pilih format audio: audio/mp4 didahulukan (MediaPlayer),
 // bitrate terdekat 112 kbps seperti Menengah lama.
 // Format: [url, mime, bitrate].
+isi YT_TARGET_BITRATE = 112000
 fungsi yt_pilih_format(format) {
     isi terbaik = kosong
     isi selisih_terbaik = 0 - 1
@@ -629,7 +630,7 @@ fungsi yt_pilih_format(format) {
             // Lewati webm bila ada mp4: MediaPlayer pasti.
             selisih_lewat = selisih_lewat + 1
         } kalau tidak {
-        isi selisih = f[2] - 112000
+        isi selisih = f[2] - YT_TARGET_BITRATE
         jika selisih < 0 { selisih = 0 - selisih }
         jika selisih_terbaik < 0 atau
                 selisih < selisih_terbaik {
@@ -738,7 +739,16 @@ fungsi yt_aliran_invidious(id_video) {
 // Rantai aliran lama jalur ringan: InnerTube ANDROID,
 // WEB, lalu Invidious. Kembali [url, mime, bitrate, sumber]
 // atau kosong.
-fungsi mesin_aliran_youtube(id_video) {
+fungsi mesin_aliran_youtube(id_video, kualitas) {
+    // Kualitas Streaming Pengaturan: Rendah hemat data,
+    // Menengah 112 kbps, Tinggi paling jernih.
+    YT_TARGET_BITRATE = 112000
+    jika kualitas == "Rendah" {
+        YT_TARGET_BITRATE = 64000
+    }
+    jika kualitas == "Tinggi" {
+        YT_TARGET_BITRATE = 256000
+    }
     isi format = yt_player_satu(id_video, "ANDROID",
         YT_KUNCI_ANDROID, "3", "19.02.35", YT_UA_ANDROID)
     isi pilihan = yt_pilih_format(format)

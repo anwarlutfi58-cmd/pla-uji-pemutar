@@ -70,8 +70,12 @@ fungsi mesin_kerja_hasil_cari(kata) {
     kembali gabung_teks(baris, "\n")
 }
 
-fungsi mesin_kerja_hasil_putar(id_video) {
-    isi aliran = mesin_aliran_youtube(id_video)
+fungsi mesin_kerja_hasil_putar(arg) {
+    isi bagian = pisah_teks(arg, "\t")
+    isi id_video = bagian[0]
+    isi kualitas = "Menengah"
+    jika panjang(bagian) >= 2 { kualitas = bagian[1] }
+    isi aliran = mesin_aliran_youtube(id_video, kualitas)
     jika aliran == kosong {
         KERJA_PESAN = "Aliran lagu ini tidak bisa diambil " +
             "sekarang. Coba lagu lain atau ulangi sebentar " +
