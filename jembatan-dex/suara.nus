@@ -279,6 +279,17 @@ fungsi jb_suara_selesai_jalan(alat) {
     jb_kunci()
     JB_SUARA_SELESAI = benar
     JB_SUARA_MAUKAN = salah
+    // Lanjut lagu berikutnya di latar belakang tidak
+    // boleh menunggu gambar layar: teruskan langsung
+    // ke samakan_posisi program tamu.
+    coba {
+        jika JB_VM_SIAP dan JB_UTAMA_SUDAH dan
+                cari_fungsi("samakan_posisi") >= 0 {
+            panggil_vm("samakan_posisi", [])
+        }
+    } tangkap galat {
+        alat = alat
+    }
     jb_lepas_kunci()
     mentah_gambar_ulang()
     kembali kosong
@@ -288,6 +299,14 @@ fungsi jb_suara_galat_jalan(alat, apa, tambahan) {
     jb_kunci()
     JB_SUARA_GALAT = benar
     JB_SUARA_MAUKAN = salah
+    coba {
+        jika JB_VM_SIAP dan JB_UTAMA_SUDAH dan
+                cari_fungsi("samakan_posisi") >= 0 {
+            panggil_vm("samakan_posisi", [])
+        }
+    } tangkap galat {
+        alat = alat
+    }
     jb_lepas_kunci()
     mentah_gambar_ulang()
     kembali benar

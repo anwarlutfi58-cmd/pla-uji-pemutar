@@ -50,34 +50,41 @@ fungsi label_lagu(lagu) {
         ", durasi " + format_durasi(lagu[3]) +
         ". Ketuk dua kali untuk memutar."
 }
-// Baris lagu asli: gambar kecil, judul putih, keterangan
-// abu-abu di bawahnya, Sukai dan titik tiga di kanan.
+// Baris lagu persis item_song.xml PLA Player asli
+// (gambar kedua Bos lebih rapi): bantalan 10dp, gambar
+// 72x54dp centerCrop, jarak 12dp, judul 16sp maks dua
+// baris, keterangan 13sp abu-abu, hati dan titik tiga
+// tombol 44dp rapat di kanan tengah baris, tinggi
+// baris 76dp. Angka di bawah pecahan lebar 360dp.
+fungsi tinggi_baris_lagu() {
+    kembali layar_lebar() * 0.211
+}
 fungsi baris_lagu(y, lagu) {
     isi l = layar_lebar()
-    isi t = l * 0.165
+    isi t = tinggi_baris_lagu()
     isi tepi = l * 0.028
     isi terlihat = terlihat_di_jendela(y, t)
     jika terlihat {
-    gambar_kotak(tepi, y + l * 0.015, l * 0.19,
-        l * 0.135, 39, 39, 39)
-    gambar_lagu(tepi, y + l * 0.015, l * 0.19,
-        l * 0.135, lagu[0])
-    isi x_teks = tepi + l * 0.22
-    isi baris_judul = dua_baris_teks(lagu[1], 24)
-    gambar_teks(x_teks, y + l * 0.018, l * 0.034,
+    gambar_kotak(tepi, y + l * 0.028, l * 0.2,
+        l * 0.15, 39, 39, 39)
+    gambar_lagu(tepi, y + l * 0.028, l * 0.2,
+        l * 0.15, lagu[0])
+    isi x_teks = l * 0.261
+    isi baris_judul = dua_baris_teks(lagu[1], 19)
+    gambar_teks(x_teks, y + l * 0.028, l * 0.044,
         baris_judul[0], 255, 255, 255)
-    isi y_meta = y + l * 0.07
+    isi y_meta = y + l * 0.083
     jika panjang(baris_judul) > 1 {
-        gambar_teks(x_teks, y + l * 0.062, l * 0.034,
+        gambar_teks(x_teks, y + l * 0.083, l * 0.044,
             baris_judul[1], 255, 255, 255)
-        y_meta = y + l * 0.112
+        y_meta = y + l * 0.138
     }
     isi meta = potong_teks_muat(lagu[2], 24) + " • " +
         format_durasi(lagu[3])
-    gambar_teks(x_teks, y_meta, l * 0.028,
+    gambar_teks(x_teks, y_meta, l * 0.036,
         meta, 170, 170, 170)
     }
-    isi tercatat = catat(0, y, l * 0.72, t, lagu[1],
+    isi tercatat = catat(0, y, l * 0.728, t, lagu[1],
         label_lagu(lagu))
     jika tercatat {
         tambah(tombol[panjang(tombol) - 1], lagu[0])
@@ -94,24 +101,24 @@ fungsi baris_lagu(y, lagu) {
     isi b_sukai = 170
     jika fav { r_sukai = 255; g_sukai = 60; b_sukai = 60 }
     jika terlihat {
-        gambar_hati(l * 0.79, y + t * 0.32, l * 0.05,
-            r_sukai, g_sukai, b_sukai)
+        gambar_hati(l * 0.756, y + t / 2 - l * 0.033,
+            l * 0.067, r_sukai, g_sukai, b_sukai)
     }
-    isi tercatat_s = catat(l * 0.72, y, l * 0.16, t,
+    isi tercatat_s = catat(l * 0.728, y, l * 0.122, t,
         "Sukai", sukai)
     jika tercatat_s {
         tambah(tombol[panjang(tombol) - 1], lagu[0])
         tambah(tombol[panjang(tombol) - 1], "sukai")
     }
-    isi titik = l * 0.012
+    isi titik = l * 0.014
     isi i_titik = 0
     selama terlihat dan i_titik < 3 {
-        gambar_kotak_bulat(l * 0.93,
-            y + t * 0.34 + i_titik * l * 0.035,
+        gambar_kotak_bulat(l * 0.904,
+            y + t / 2 - l * 0.04 + i_titik * l * 0.033,
             titik, titik, titik / 2, 200, 200, 200)
         i_titik = i_titik + 1
     }
-    isi tercatat_m = catat(l * 0.88, y, l * 0.12, t,
+    isi tercatat_m = catat(l * 0.85, y, l * 0.15, t,
         "Titik tiga", "Pilihan lain untuk " + lagu[1])
     jika tercatat_m {
         tambah(tombol[panjang(tombol) - 1], lagu[0])
@@ -129,12 +136,12 @@ fungsi baris_lagu(y, lagu) {
 fungsi gambar_daftar(y_atas, y_bawah) {
     isi l = layar_lebar()
     isi jumlah = panjang(daftar_tampil)
-    isi tinggi_isi = jumlah * l * 0.165
+    isi tinggi_isi = jumlah * tinggi_baris_lagu()
     isi geser = mulai_jendela_gulir("daftar", y_atas,
         y_bawah, tinggi_isi)
     isi i = 0
     selama i < jumlah {
-        isi y = y_atas - geser + i * l * 0.165
+        isi y = y_atas - geser + i * tinggi_baris_lagu()
         baris_lagu(y, daftar_tampil[i])
         i = i + 1
     }

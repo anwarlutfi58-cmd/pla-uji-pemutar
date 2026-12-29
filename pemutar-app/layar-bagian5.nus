@@ -19,7 +19,7 @@ fungsi gambar_cabang_putar(l, t) {
         jika jumlah_serupa > 10 { jumlah_serupa = 10 }
         isi tinggi_serupa = l * 0.16
         jika jumlah_serupa > 0 {
-            tinggi_serupa = jumlah_serupa * l * 0.165
+            tinggi_serupa = jumlah_serupa * tinggi_baris_lagu()
         }
         isi tinggi_isi_awal = l * 2.3 +
             tinggi_status() + tinggi_serupa
@@ -177,7 +177,7 @@ fungsi gambar_cabang_putar(l, t) {
             selama i_serupa < panjang(daftar_serupa) dan
                     i_serupa < 10 {
                 baris_lagu(y, daftar_serupa[i_serupa])
-                y = y + l * 0.165
+                y = y + tinggi_baris_lagu()
                 i_serupa = i_serupa + 1
             }
         }

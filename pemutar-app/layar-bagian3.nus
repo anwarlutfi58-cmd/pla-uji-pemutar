@@ -199,7 +199,7 @@ fungsi gambar_cabang_cari(l, t) {
             isi y_bawah = bawah_jendela_daftar(salah)
             isi geser = mulai_jendela_gulir("daftar", y,
                 y_bawah, tinggi_channel +
-                    jumlah_hasil * l * 0.165)
+                    jumlah_hasil * tinggi_baris_lagu())
             isi y_isi = y - geser
             jika ada_channel {
                 baris_polos(y_isi,
@@ -211,7 +211,7 @@ fungsi gambar_cabang_cari(l, t) {
             }
             isi i_hasil = 0
             selama i_hasil < jumlah_hasil {
-                isi y_baris = y_isi + i_hasil * l * 0.165
+                isi y_baris = y_isi + i_hasil * tinggi_baris_lagu()
                 baris_lagu(y_baris,
                     daftar_tampil[i_hasil])
                 i_hasil = i_hasil + 1

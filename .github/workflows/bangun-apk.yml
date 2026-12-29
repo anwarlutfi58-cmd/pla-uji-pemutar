@@ -3,7 +3,7 @@
 # uji logika komputer, lalu pengemas Nusantara menandatangani
 # APK dengan kunci PLA resmi dari secrets repo. Artefak
 # PlaUjiPemutar untuk menu 7 pengelola repo Bos, dan
-# prerelease uji-v0.18.
+# prerelease uji-v0.19.
 name: Build APK
 on:
   push:
@@ -72,6 +72,18 @@ jobs:
           grep -q "catat_nonaktif" pemutar-app/layar-bagian1.nus
           grep -q "tutup_dialog" pemutar-app/aksi-bagian5.nus
           grep -q "dialog menu urutan satu menu" uji-logika-pemutar.nus
+          # Keluhan Bos uji-v0.18 tidak boleh kembali:
+          # tombol Sebelumnya/Berikutnya latar belakang
+          # wajib jalan tanpa gambar layar (hasil kerja
+          # diteruskan langsung ke terima_kerja, selesai
+          # lagu ke samakan_posisi, callback sesi dengan
+          # Handler utas utama), dan baris lagu persis
+          # item_song.xml asli 76dp hati titik tiga rapat.
+          grep -q "terima_kerja" mesin-pemutar/kerja.nus
+          grep -q "samakan_posisi" jembatan-dex/suara.nus
+          grep -q "Landroid/os/Handler;" jembatan-dex/fitur-bagian4.nus
+          grep -q "tinggi_baris_lagu" pemutar-app/layar-bagian2.nus
+          grep -q "latar belakang berikutnya aliran langsung" uji-logika-pemutar.nus
           grep -q "setMediaSession" jembatan-dex/fitur-bagian1.nus
           grep -q "MediaSession" jembatan-dex/fitur-bagian4.nus
           grep -q "PanggilSesi" jembatan-dex/kelas-android-bagian2-bagian3.nus
@@ -104,16 +116,16 @@ jobs:
           PLA_KEYSTORE_FILE: /tmp/kunci.p12
           PLA_KEYSTORE_PASSWORD: ${{ secrets.PLA_KEYSTORE_PASSWORD }}
         run: |
-          python3 bangun-pengemas-nusantara.py 18 0.18-uji \
+          python3 bangun-pengemas-nusantara.py 19 0.19-uji \
             --dex dist/classes-ujipemutar.dex \
-            --keluaran PlaUjiPemutar-uji-v0.18.apk
-          ls -la PlaUjiPemutar-uji-v0.18.apk
-          sha256sum PlaUjiPemutar-uji-v0.18.apk
+            --keluaran PlaUjiPemutar-uji-v0.19.apk
+          ls -la PlaUjiPemutar-uji-v0.19.apk
+          sha256sum PlaUjiPemutar-uji-v0.19.apk
       - name: Unggah artefak APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: PlaUjiPemutar
-          path: PlaUjiPemutar-uji-v0.18.apk
+          path: PlaUjiPemutar-uji-v0.19.apk
           if-no-files-found: error
           retention-days: 90
       - name: Unggah ke Release prerelease
@@ -121,5 +133,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: anwarlutfi58-cmd/pla-uji-pemutar
         run: |
-          gh release view uji-v0.18 >/dev/null 2>&1 || gh release create uji-v0.18 --prerelease --title "PlaUjiPemutar uji v0.18 (Pilihan lain dan Mood satu menu dialog)" --notes "PlaUjiPemutar uji-v0.18 memperbaiki keluhan Bos atas uji-v0.17: Pilihan lain jadi layar penuh, tidak satu menu. Di PLA Player asli SongMenu.show dan showMoodChooser sama-sama AlertDialog satu menu panel tengah di atas Beranda. Sekarang Pilihan lain dan Mood panel dialog di tengah, layar asal tetap tergambar di belakang tetapi tombolnya tidak dicatat, sapuan TalkBack hanya judul lalu isi dialog Sukai Tidak disukai Bagikan Putar Berikutnya Tambah ke Antrean Simpan ke Playlist Unduh Audio berurutan, tidak bocor ke lagu mini player atau navigasi. Ketuk pilihan, ketuk luar panel, dan Kembali menutup dialog ke layar asal persis semula. Urutan sapuan per lagu utuh dipertahankan. Bukan PLA Player resmi, tidak masuk katalog. Belum selesai sebelum Bos uji di HP."
-          gh release upload uji-v0.18 PlaUjiPemutar-uji-v0.18.apk --clobber
+          gh release view uji-v0.19 >/dev/null 2>&1 || gh release create uji-v0.19 --prerelease --title "PlaUjiPemutar uji v0.19 (tombol latar belakang dan baris lagu asli)" --notes "PlaUjiPemutar uji-v0.19 memperbaiki keluhan Bos atas uji-v0.18: tombol Sebelumnya dan Berikutnya belum berfungsi di latar belakang, dan baris lagu judul hati titik tiga berantakan dibanding asli. Sebab latar belakang: hasil aliran hanya diambil saat gambar layar, gambar ulang diposkan ke View aktivitas yang berhenti, jadi lagu baru tidak dimulai sampai aplikasi dibuka. Sekarang hasil kerja diteruskan langsung ke program tamu, selesai lagu juga langsung lanjut, callback sesi media memakai Handler utas utama. Baris lagu persis item_song.xml asli: gambar 72x54dp, judul 16sp dua baris, keterangan 13sp, hati dan titik tiga tombol 44dp rapat kanan, tinggi baris 76dp. Bukan PLA Player resmi, tidak masuk katalog. Belum selesai sebelum Bos uji di HP."
+          gh release upload uji-v0.19 PlaUjiPemutar-uji-v0.19.apk --clobber

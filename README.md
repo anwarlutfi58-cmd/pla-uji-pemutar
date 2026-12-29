@@ -3,6 +3,26 @@
 Aplikasi uji terpisah (paket `id.pla.ujipemutar`), BUKAN
 PLA Player resmi dan tidak masuk katalog PLA Store.
 
+uji-v0.19 memperbaiki keluhan Bos atas uji-v0.18:
+tombol Sebelumnya dan Berikutnya belum berfungsi
+ketika di latar belakang, dan baris lagu judul hati
+titik tiga berantakan dibanding gambar asli. Sebab
+latar belakang: hasil aliran lagu baru hanya diambil
+terima_kerja saat gambar layar, sedangkan gambar
+ulang diposkan ke View aktivitas yang berhenti di
+latar belakang, jadi lagu berikutnya tidak pernah
+dimulai sampai aplikasi dibuka lagi. Sekarang utas
+kerja meneruskan hasil langsung ke terima_kerja
+program tamu, selesai/galat lagu langsung ke
+samakan_posisi (lanjut otomatis latar belakang), dan
+callback sesi media dipasang dengan Handler utas
+utama eksplisit. Baris lagu persis item_song.xml
+asli: bantalan 10dp, gambar 72x54dp, judul 16sp maks
+dua baris, keterangan 13sp, hati dan titik tiga
+tombol 44dp rapat kanan tengah baris, tinggi 76dp
+(tinggi_baris_lagu). Uji logika 289 pemeriksaan.
+Bukti komputer saja; belum terbukti di HP Bos.
+
 uji-v0.18 memperbaiki keluhan Bos atas uji-v0.17:
 Pilihan lain jadi layar penuh, tidak satu menu.
 Di PLA Player asli SongMenu.show dan showMoodChooser
@@ -345,7 +365,7 @@ Berhenti. Menu titik tiga lagu: Bagikan dan Unduh
 Audio. Halaman Unduhan: ketuk lagu selesai memutar
 offline. Sedang Diputar: Equalizer dan gambar lagu.
 
-Uji komputer: `uji-logika-pemutar.nus` 268 pemeriksaan
+Uji komputer: `uji-logika-pemutar.nus` 289 pemeriksaan
 SEMUA LULUS dengan jaringan tiruan bentuk jawaban
 YouTube (termasuk cari channel dan browse karya
 channel). DEX diperiksa `uji-dex-program/verifikasi-dex.py`

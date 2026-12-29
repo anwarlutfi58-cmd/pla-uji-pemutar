@@ -147,13 +147,13 @@ fungsi mulai_jendela_gulir(jenis, atas, bawah,
     jika jenis == "daftar" { gulir_daftar = nilai }
     // Perkiraan jumlah baris luar jendela dari
     // kepadatan elemen per lebar layar: daftar lagu
-    // 3 elemen per baris 0,165, Pengaturan sekitar
+    // 3 elemen per baris 0,211, Pengaturan sekitar
     // 26 elemen per 3,56, Sedang Diputar kontrol
     // plus trio Lagu Serupa. Pita 1 piksel per baris
     // luar ditambah cadangan, dibatasi supaya
     // jendela terlihat tidak terlalu menyusut.
     isi l = layar_lebar()
-    isi kepadatan = 18.5
+    isi kepadatan = 14.5
     jika jenis == "atur" { kepadatan = 8 }
     jika jenis == "putar" { kepadatan = 12 }
     isi pita_total = 0

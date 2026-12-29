@@ -262,11 +262,15 @@ fungsi cari_kata(kata) {
             "sebentar lalu ketuk Cari lagi."
         kembali kosong
     }
-    daftar_tampil = []
-    gulir_daftar = 0
-    layar = "hasil"
-    layar_daftar_terakhir = "hasil"
-    pesan = "Mencari lagu " + kata + " di YouTube"
+    // Hasil bisa sudah diterima langsung dari utas
+    // latar; jangan timpa hasil dengan keadaan mencari.
+    jika sedang_kerja == "cari" {
+        daftar_tampil = []
+        gulir_daftar = 0
+        layar = "hasil"
+        layar_daftar_terakhir = "hasil"
+        pesan = "Mencari lagu " + kata + " di YouTube"
+    }
     kembali kosong
 }
 

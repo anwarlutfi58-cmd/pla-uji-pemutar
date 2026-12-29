@@ -69,11 +69,22 @@ fungsi jb_sesi_media() {
             "setFlags", "V", ["I"], 3)
         isi panggil = jb_buat_objek("PanggilSesi")
         jika panggil != kosong {
+            // Handler utas utama eksplisit: callback
+            // Sebelumnya/Berikutnya panel media tetap
+            // diantar Android saat aplikasi di latar
+            // belakang, dari utas mana pun sesi dibuat.
+            isi looper = dex_statis(
+                "Landroid/os/Looper;", "getMainLooper",
+                "Landroid/os/Looper;", [])
+            isi penangan = dex_baru(
+                "Landroid/os/Handler;",
+                ["Landroid/os/Looper;"], looper)
             dex_panggil(sesi,
                 "Landroid/media/session/MediaSession;",
                 "setCallback", "V",
-                ["Landroid/media/session/MediaSession$Callback;"],
-                panggil)
+                ["Landroid/media/session/MediaSession$Callback;",
+                    "Landroid/os/Handler;"],
+                panggil, penangan)
         }
         dex_panggil(sesi,
             "Landroid/media/session/MediaSession;",

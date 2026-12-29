@@ -173,6 +173,17 @@ fungsi jb_utas_baru(pendengar, nama) {
 }
 fungsi jb_kunci() { kembali kosong }
 fungsi jb_lepas_kunci() { kembali kosong }
+// Tiruan pintu VM tamu: hasil kerja latar diteruskan
+// langsung ke terima_kerja seperti di HP, supaya
+// tombol notifikasi di latar belakang teruji tanpa
+// gambar layar.
+isi JB_VM_SIAP = benar
+isi JB_UTAMA_SUDAH = benar
+fungsi cari_fungsi(nama) { kembali 0 }
+fungsi panggil_vm(nama, arg) {
+    jika nama == "terima_kerja" { terima_kerja() }
+    kembali kosong
+}
 fungsi mentah_umumkan(teks_umum) {
     tambah(catatan_umum, teks_umum)
     kembali kosong
@@ -834,6 +845,14 @@ fungsi utama() {
     periksa("notifikasi berikutnya pindah lagu",
         pustaka_pemutar_judul_sekarang(pemutar) !=
             judul_sebelum_notif, benar)
+    periksa("latar belakang berikutnya aliran langsung",
+        id_termuat, id_sekarang())
+    aksi_notifikasi("sebelumnya")
+    periksa("notifikasi sebelumnya kembali lagu",
+        pustaka_pemutar_judul_sekarang(pemutar),
+        judul_sebelum_notif)
+    periksa("latar belakang sebelumnya aliran langsung",
+        id_termuat, id_sekarang())
     aksi_notifikasi("berhenti")
     periksa("notifikasi berhenti jeda",
         pustaka_pemutar_sedang_putar(pemutar), salah)
@@ -1356,6 +1375,17 @@ fungsi utama() {
             "Panjang 18|Mini player."), benar)
     periksa("geometri beranda atas benar",
         urutan_geometri_benar(), benar)
+    // Baris lagu persis item_song.xml asli: hati
+    // tombol 44dp mulai 262/360 lebar, titik tiga
+    // 306/360, rapat kanan seperti gambar kedua Bos.
+    isi batas_sukai = batas_tombol("Sukai")
+    periksa("baris lagu hati rapat kanan asli",
+        lantai(batas_sukai[0]), 786)
+    isi batas_titik = batas_tombol("Titik tiga")
+    periksa("baris lagu titik tiga rapat kanan asli",
+        lantai(batas_titik[0]), 918)
+    periksa("baris lagu tinggi 76dp asli",
+        lantai(tinggi_baris_lagu()), 227)
     gulir_daftar = gulir_maks / 2
     periksa("geometri beranda tengah benar",
         urutan_geometri_benar(), benar)

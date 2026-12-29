@@ -172,6 +172,24 @@ fungsi jb_kerja_jalan() {
     KERJA_JALAN = salah
     KERJA_SELESAI = benar
     isi pesan = KERJA_PESAN
+    // Keluhan Bos uji-v0.18: tombol Sebelumnya dan
+    // Berikutnya notifikasi tidak berfungsi di latar
+    // belakang. Sebabnya hasil aliran hanya diambil
+    // terima_kerja saat gambar layar, dan gambar ulang
+    // diposkan ke View aktivitas yang berhenti di latar
+    // belakang, jadi aliran lagu baru tidak pernah
+    // dimulai sampai aplikasi dibuka lagi. Sekarang
+    // hasil diteruskan langsung ke program tamu di
+    // sini, sama seperti penerima aksi notifikasi,
+    // tanpa menunggu gambar layar.
+    coba {
+        jika JB_VM_SIAP dan JB_UTAMA_SUDAH dan
+                cari_fungsi("terima_kerja") >= 0 {
+            panggil_vm("terima_kerja", [])
+        }
+    } tangkap galat {
+        pesan = pesan
+    }
     jb_lepas_kunci()
     jika panjang(pesan) > 0 {
         mentah_umumkan(pesan)
