@@ -1037,6 +1037,171 @@ fungsi utama() {
     klik_slot(indeks_label("LAGU TIDAK DISUKAI"))
     periksa("klik slot luar layar membuka tidak disukai",
         layar, "tidak_disukai")
+    // uji-v0.15 keluhan Bos: sapuan TalkBack mentok di
+    // menu terakhir terlihat Pengaturan. Batas baris
+    // luar jendela tidak boleh identik bertumpuk (sebab
+    // terlewat TalkBack); stripnya berbeda-beda dan
+    // berurutan ke bawah dari tepi bawah jendela.
+    buka_pengaturan()
+    gulir_atur = 0
+    gambar()
+    isi batas_luar = []
+    isi i_luar_uji = 0
+    selama i_luar_uji < panjang(tombol) {
+        jika tombol_nyata[i_luar_uji][2] {
+            tambah(batas_luar, tombol[i_luar_uji])
+        }
+        i_luar_uji = i_luar_uji + 1
+    }
+    periksa("pengaturan baris luar tercatat banyak",
+        panjang(batas_luar) > 5, benar)
+    isi batas_identik = 0
+    isi i_batas = 0
+    selama i_batas < panjang(batas_luar) {
+        isi j_batas = i_batas + 1
+        selama j_batas < panjang(batas_luar) {
+            isi a_batas = batas_luar[i_batas]
+            isi b_batas = batas_luar[j_batas]
+            jika a_batas[0] == b_batas[0] dan
+                    a_batas[1] == b_batas[1] dan
+                    a_batas[2] == b_batas[2] dan
+                    a_batas[3] == b_batas[3] {
+                batas_identik = batas_identik + 1
+            }
+            j_batas = j_batas + 1
+        }
+        i_batas = i_batas + 1
+    }
+    periksa("batas baris luar tidak ada yang identik",
+        batas_identik, 0)
+    periksa("strip luar pertama di tepi bawah jendela",
+        batas_luar[0][1] >= gulir_jendela_bawah, benar)
+    periksa("strip luar berurutan ke bawah",
+        batas_luar[1][1] > batas_luar[0][1] dan
+            batas_luar[2][1] > batas_luar[1][1], benar)
+    // Sapuan berurutan seperti TalkBack: fokus mendarat
+    // slot demi slot dari atas sampai tombol merah,
+    // tiap baris jadi terlihat karena jendela menggulir
+    // sendiri, tanpa usap layar. Slot mini/navigasi
+    // sesudah tombol merah tidak ikut dihitung di sini.
+    isi i_sapu = 0
+    isi sapu_gagal = 0
+    isi sapu_selesai = salah
+    selama i_sapu < panjang(tombol) dan
+            bukan sapu_selesai {
+        isi label_sapu = tombol[i_sapu][4]
+        akses_fokus_slot(i_sapu)
+        gambar()
+        jika tombol_nyata[i_sapu][2] {
+            sapu_gagal = sapu_gagal + 1
+        }
+        jika label_sapu == "LAGU TIDAK DISUKAI" {
+            sapu_selesai = benar
+        }
+        i_sapu = i_sapu + 1
+    }
+    periksa("sapuan berurutan sampai tombol merah",
+        sapu_selesai, benar)
+    periksa("sapuan berurutan semua baris terlihat",
+        sapu_gagal, 0)
+    // Sapuan balik: fokus kembali ke sakelar pertama
+    // menggulir jendela ke atas lagi.
+    periksa("sapuan balik sakelar pertama menggulir",
+        akses_fokus_slot(
+            indeks_label("Ingat riwayat putar")), benar)
+    gambar()
+    periksa("sakelar pertama terlihat lagi",
+        di_luar_label("Ingat riwayat putar"), salah)
+    // Tombol merah utuh di atas mini saat gulir mentok:
+    // gulir akses berkali-kali sampai tidak bergerak,
+    // batas bawah tombol merah tidak melewati tepi atas
+    // mini player dan tombolnya tidak di luar jendela.
+    isi i_mentok = 0
+    selama i_mentok < 6 {
+        akses_gulir(1)
+        i_mentok = i_mentok + 1
+    }
+    gambar()
+    isi batas_merah = batas_tombol("LAGU TIDAK DISUKAI")
+    isi y_mini_uji = 0 - 1
+    untuk t_mini_uji dalam tombol {
+        jika panjang(t_mini_uji) >= 7 dan
+                t_mini_uji[6] == "mini" {
+            y_mini_uji = t_mini_uji[1]
+        }
+    }
+    periksa("mini player ada di pengaturan mentok",
+        y_mini_uji > 0, benar)
+    periksa("tombol merah tidak di luar jendela mentok",
+        di_luar_label("LAGU TIDAK DISUKAI"), salah)
+    periksa("tombol merah utuh di atas mini mentok",
+        batas_merah[1] + batas_merah[3] <= y_mini_uji,
+        benar)
+    periksa("tombol merah ada ruang di atas mini",
+        y_mini_uji - batas_merah[1] - batas_merah[3] > 20,
+        benar)
+    // Beranda daftar panjang: batas lagu luar jendela
+    // tidak identik dan sapuan berurutan slot demi slot
+    // sampai lagu terakhir selalu membuat barisnya
+    // terlihat karena jendela menggulir sendiri.
+    layar = "beranda"
+    daftar_tampil = daftar_panjang
+    gulir_daftar = 0
+    pesan = "Daftar panjang uji sapuan"
+    gambar()
+    isi batas_luar_beranda = []
+    isi i_luar_b = 0
+    selama i_luar_b < panjang(tombol) {
+        jika tombol_nyata[i_luar_b][2] {
+            tambah(batas_luar_beranda, tombol[i_luar_b])
+        }
+        i_luar_b = i_luar_b + 1
+    }
+    isi identik_beranda = 0
+    isi i_bb = 0
+    selama i_bb < panjang(batas_luar_beranda) {
+        isi j_bb = i_bb + 1
+        selama j_bb < panjang(batas_luar_beranda) {
+            isi a_bb = batas_luar_beranda[i_bb]
+            isi b_bb = batas_luar_beranda[j_bb]
+            jika a_bb[0] == b_bb[0] dan
+                    a_bb[1] == b_bb[1] dan
+                    a_bb[2] == b_bb[2] dan
+                    a_bb[3] == b_bb[3] {
+                identik_beranda = identik_beranda + 1
+            }
+            j_bb = j_bb + 1
+        }
+        i_bb = i_bb + 1
+    }
+    periksa("beranda batas lagu luar tidak identik",
+        identik_beranda, 0)
+    isi i_sapu_b = 0
+    isi sapu_b_gagal = 0
+    isi sapu_b_selesai = salah
+    selama i_sapu_b < panjang(tombol) dan
+            bukan sapu_b_selesai {
+        isi label_sapu_b = tombol[i_sapu_b][4]
+        akses_fokus_slot(i_sapu_b)
+        gambar()
+        jika tombol_nyata[i_sapu_b][2] {
+            sapu_b_gagal = sapu_b_gagal + 1
+        }
+        jika label_sapu_b == "Lagu Panjang 18" {
+            sapu_b_selesai = benar
+        }
+        i_sapu_b = i_sapu_b + 1
+    }
+    periksa("sapuan beranda sampai lagu terakhir",
+        sapu_b_selesai, benar)
+    periksa("sapuan beranda semua baris terlihat",
+        sapu_b_gagal, 0)
+    periksa("sapuan balik beranda lagu pertama",
+        akses_fokus_slot(
+            indeks_label("Lagu Panjang 01")), benar)
+    gambar()
+    periksa("lagu pertama beranda terlihat lagi",
+        di_luar_label("Lagu Panjang 01"), salah)
     // uji-v0.13: tidak ada satu pun pemberhentian
     // TalkBack berlabel kosong di semua layar yang
     // dilewati skenario ini; label kosong = tidak

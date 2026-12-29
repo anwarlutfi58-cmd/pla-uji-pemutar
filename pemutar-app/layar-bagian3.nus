@@ -3,6 +3,8 @@ fungsi gambar() {
     samakan_posisi()
     tombol = []
     tombol_nyata = []
+    catat_luar_bawah = 0
+    catat_luar_atas = 0
     gulir_jenis = ""
     gulir_maks = 0
     klip_aktif = salah

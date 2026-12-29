@@ -1,18 +1,7 @@
-// Bagian: lapisan Button Android asli transparan di atas
-// SurfaceView, sinkronisasi TalkBack, pengumuman, dan
-// gambar ulang. Seratus sembilan puluh dua Button dibuat
-// sekali, cukup untuk SEMUA baris daftar lagu (30 lagu x
-// 3 tombol) plus kepala, mini player, dan navigasi, jadi
-// baris di luar layar tetap ada sebagai pemberhentian
-// TalkBack seperti RecyclerView asli; fokus yang mentok
-// menggulir sendiri lewat akses_fokus_slot program.
-// tiap gambar program mendaftarkan tombolnya lewat
-// mentah_catat_tombol, lalu daftar disahkan dan hanya
-// slot yang berubah disentuh, sama seperti runtime C.
-
-// Nama metode intrinsik dex_* wajib literal teks di
-// backend, jadi nama dipilih satu-satu di sini; nama tak
-// dikenal diabaikan, sama seperti galat yang tertangkap.
+// Lapisan Button transparan di atas SurfaceView, sinkron
+// TalkBack. 192 Button: semua baris daftar plus kepala/
+// mini/navigasi; fokus mentok menggulir sendiri.
+// Nama metode dex_* wajib literal; dipilih satu-satu.
 fungsi jb_view_int(view, nama, nilai) {
     coba {
         jika nama == "setImportantForAccessibility" {
@@ -39,13 +28,17 @@ fungsi jb_view_int(view, nama, nilai) {
             dex_panggil(view, "Landroid/view/View;",
                 "setAccessibilityTraversalAfter", "V",
                 ["I"], nilai)
+        } kalau tidak jika nama ==
+                "setAccessibilityTraversalBefore" {
+            dex_panggil(view, "Landroid/view/View;",
+                "setAccessibilityTraversalBefore", "V",
+                ["I"], nilai)
         }
     } tangkap galat {
         nilai = nilai
     }
     kembali kosong
 }
-
 fungsi jb_view_bool(view, nama, nilai) {
     coba {
         jika nama == "setFocusable" {
@@ -60,7 +53,6 @@ fungsi jb_view_bool(view, nama, nilai) {
     }
     kembali kosong
 }
-
 fungsi jb_buat_params(x, y, lebar, tinggi) {
     isi params = kosong
     coba {
@@ -76,7 +68,6 @@ fungsi jb_buat_params(x, y, lebar, tinggi) {
     }
     kembali params
 }
-
 fungsi jb_tambah_ke_akar(view, x, y, lebar, tinggi) {
     isi params = jb_buat_params(x, y, lebar, tinggi)
     jika params == kosong atau JB_AKAR == kosong {
@@ -93,7 +84,6 @@ fungsi jb_tambah_ke_akar(view, x, y, lebar, tinggi) {
     }
     kembali kosong
 }
-
 // Buat FrameLayout akar, SurfaceView di bawah, dan 192
 // Button transparan di atasnya. Mengembalikan akar atau
 // kosong bila gagal; pemanggil memakai cadangan teks.
@@ -107,10 +97,8 @@ fungsi jb_buat_lapisan(aktivitas, permukaan) {
     }
     jika akar == kosong { kembali kosong }
     JB_AKAR = akar
-    // Akar adalah wadah gulir aksesibilitas seperti
-    // ScrollView/RecyclerView asli, bukan perhentian
-    // TalkBack sendiri; yang dijelajahi Button di atas
-    // gambar. Delegasi memberi aksi gulir dua jari.
+    // Akar wadah gulir aksesibilitas seperti ScrollView
+    // asli; yang dijelajahi Button di atas gambar.
     jb_view_int(akar, "setImportantForAccessibility", 1)
     JB_DELEGASI_AKSES = jb_buat_objek("DelegasiAkses")
     jika JB_DELEGASI_AKSES != kosong {
@@ -127,7 +115,6 @@ fungsi jb_buat_lapisan(aktivitas, permukaan) {
     jb_view_int(permukaan, "setImportantForAccessibility", 2)
     jb_view_bool(permukaan, "setFocusable", salah)
     jb_tambah_ke_akar(permukaan, 0, 0, 0 - 1, 0 - 1)
-
     JB_PENDENGAR_KLIK = jb_buat_objek("PendengarKlik")
     JB_PENDENGAR_SINKRON = jb_buat_objek("PendengarSinkron")
     JB_PENDENGAR_GAMBAR = jb_buat_objek("PendengarGambar")
@@ -189,9 +176,8 @@ fungsi jb_buat_lapisan(aktivitas, permukaan) {
                     i = i
                 }
             }
-            // Sentuhan langsung diteruskan ke sentuh program
-            // dan dikonsumsi, jadi klik tidak dobel; ketuk
-            // dua kali TalkBack adalah aksi klik tersendiri.
+            // Sentuhan diteruskan ke program, dikonsumsi
+            // supaya klik tidak dobel.
             jika JB_PENDENGAR_SENTUH != kosong {
                 coba {
                     dex_panggil(tombol, "Landroid/view/View;",
@@ -217,13 +203,11 @@ fungsi jb_buat_lapisan(aktivitas, permukaan) {
     JB_GAMBAR_TERTUNDA = salah
     kembali akar
 }
-
 fungsi jb_elemen_sama(a, b) {
     jika a == kosong atau b == kosong { kembali salah }
     kembali a[0] == b[0] dan a[1] == b[1] dan
         a[2] == b[2] dan a[3] == b[3] dan a[4] == b[4]
 }
-
 // Sinkronkan daftar elemen sah ke Button asli. Pemanggil
 // memegang kunci dan berada di utas UI.
 fungsi jb_sinkronkan_view() {
@@ -238,8 +222,9 @@ fungsi jb_sinkronkan_view() {
                 jb_view_int(tombol, "setVisibility", 8)
                 jb_view_int(tombol,
                     "setAccessibilityTraversalAfter", 0 - 1)
-                // Label lama dibersihkan supaya slot kosong
-                // tidak pernah dibacakan TalkBack.
+                jb_view_int(tombol,
+                    "setAccessibilityTraversalBefore", 0 - 1)
+                // Label lama dibersihkan slot kosong.
                 coba {
                     dex_panggil(tombol,
                         "Landroid/widget/TextView;", "setText",
@@ -271,12 +256,9 @@ fungsi jb_sinkronkan_view() {
                         "Landroid/widget/TextView;", "setText",
                         "V", ["Ljava/lang/CharSequence;"],
                         dex_teks_java(elemen[4]))
-                    // Label utuh satu kali seperti
-                    // contentDescription PLA Player asli:
-                    // TalkBack membacakan contentDescription
-                    // ini, bukan teks transparan tombol, jadi
-                    // tidak dobel dan tidak kepotong elipsis
-                    // tampilan.
+                    // Label utuh sekali lewat
+                    // contentDescription seperti asli,
+                    // tidak dobel, tidak kepotong.
                     dex_panggil(tombol,
                         "Landroid/view/View;",
                         "setContentDescription", "V",
@@ -287,20 +269,31 @@ fungsi jb_sinkronkan_view() {
                 }
             }
             jb_view_int(tombol, "setVisibility", 0)
-            // Urutan sapuan TalkBack persis urutan catat
-            // program, tidak diacak letak: mini player,
-            // Putar/Jeda, Berikutnya, baru Beranda,
-            // Riwayat, Playlist, Unduhan, Pengaturan.
+            JB_SINKRON_ELEMEN[i] = elemen
+            JB_SINKRON_VALID[i] = benar
+        }
+        // Urutan sapuan TalkBack persis urutan catat,
+        // dikunci dua arah (After dan Before) tiap
+        // sinkron untuk slot terisi: daftar lagu, mini
+        // player, Putar/Jeda, Berikutnya, baru Beranda,
+        // Riwayat, Playlist, Unduhan, Pengaturan.
+        // Sapuan maju dan balik mengikuti rantai yang
+        // sama, termasuk baris luar jendela berstrip
+        // tipis berbeda di tepi jendela.
+        jika elemen != kosong dan tombol != kosong {
             isi sesudah = 0 - 1
             jika i > 0 { sesudah = 1000 + i - 1 }
             jb_view_int(tombol,
                 "setAccessibilityTraversalAfter", sesudah)
-            JB_SINKRON_ELEMEN[i] = elemen
-            JB_SINKRON_VALID[i] = benar
+            isi sebelum = 0 - 1
+            jika i + 1 < panjang(JB_ELEMEN) {
+                sebelum = 1000 + i + 1
+            }
+            jb_view_int(tombol,
+                "setAccessibilityTraversalBefore", sebelum)
         }
         i = i + 1
     }
     JB_SINKRON_TERTUNDA = salah
     kembali kosong
 }
-

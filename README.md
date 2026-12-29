@@ -3,6 +3,43 @@
 Aplikasi uji terpisah (paket `id.pla.ujipemutar`), BUKAN
 PLA Player resmi dan tidak masuk katalog PLA Store.
 
+uji-v0.15 memperbaiki tiga keluhan Bos atas uji-v0.14
+dari tangkapan layar 29 Des 2026 sore. Pertama,
+notifikasi media menampilkan tiga tombol Putar semua:
+sebabnya addAction jembatan memakai ikon play
+17301540 untuk semua aksi. Sekarang tiap aksi ikonnya
+sendiri seperti PlaMediaNotificationProvider asli
+(ic_prev, ic_pause/ic_play, ic_next, ic_stop), di sini
+padanan android.R.drawable ic_media_previous 17301541,
+ic_media_pause 17301539, ic_media_play 17301540,
+ic_media_next 17301538, ic_delete 17301533 untuk
+Berhenti, label Sebelumnya, Jeda/Putar, Berikutnya,
+Berhenti, tiga pertama di tampilan ringkas. Kedua, di
+Pengaturan mini player menimpa tombol merah LAGU TIDAK
+DISUKAI: sebabnya tinggi isi dinyatakan 3,45 lebar
+layar padahal isi sebenarnya 3,50, jadi gulir mentok
+berhenti terlalu awal. Sekarang tinggi isi 3,56
+(isi persis 3,50 plus ruang bawah 0,06) dan jendela
+gulir berhenti tepat di atas mini player, tombol
+merah utuh di atas mini saat digulir mentok. Ketiga,
+sapuan TalkBack mentok di lagu/menu terakhir terlihat:
+sebabnya semua baris luar jendela dijepit ke batas yang
+sama persis bertumpuk identik, sehingga terlewat
+penyaringan/urutan batas TalkBack dan fokus tidak
+pernah mendarat di baris berikutnya. Sekarang baris
+luar strip tipis berbeda-beda berurutan urutan catat
+di tepi jendela, rantai jelajah dikunci dua arah
+(setAccessibilityTraversalAfter dan Before tiap
+sinkron), tiap Button dinyatakan screenReaderFocusable
+dan visibleToUser, salah ketik nilai_nilai_baru di
+akses_fokus_slot diperbaiki, dan fokus yang mendarat
+menggulir jendela sampai baris itu utuh terlihat,
+sapuan maju dan balik sampai habis. Uji logika 251
+pemeriksaan termasuk batas luar tidak identik, sapuan
+berurutan Pengaturan dan Beranda sampai terakhir dan
+balik, dan tombol merah utuh di atas mini mentok.
+Bukti komputer saja; belum terbukti di HP Bos.
+
 uji-v0.14 memperbaiki keluhan Bos atas uji-v0.13:
 tombol Putar besar sejajar kolom navigasi bawah, bukan
 di sebelah mini player, dan tombol bawah berubah-ubah.
@@ -238,9 +275,9 @@ Berhenti. Menu titik tiga lagu: Bagikan dan Unduh
 Audio. Halaman Unduhan: ketuk lagu selesai memutar
 offline. Sedang Diputar: Equalizer dan gambar lagu.
 
-Uji komputer: `uji-logika-pemutar.nus` 230 pemeriksaan
+Uji komputer: `uji-logika-pemutar.nus` 251 pemeriksaan
 SEMUA LULUS dengan jaringan tiruan bentuk jawaban
 YouTube (termasuk cari channel dan browse karya
 channel). DEX diperiksa `uji-dex-program/verifikasi-dex.py`
 wajib 0 kesalahan. Build GitHub Actions dari sumber,
-artefak PlaUjiPemutar, prerelease uji-v0.14.
+artefak PlaUjiPemutar, prerelease uji-v0.15.

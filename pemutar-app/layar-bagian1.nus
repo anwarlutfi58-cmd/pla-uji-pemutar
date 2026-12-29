@@ -36,17 +36,21 @@ fungsi terlihat_di_jendela(y, tinggi) {
     kembali y + tinggi > klip_atas dan y < klip_bawah
 }
 // Catat tombol TalkBack/sentuh. SEMUA baris dicatat,
-// termasuk yang masih di luar jendela gulir, seperti
-// RecyclerView/ScrollView asli: sapuan TalkBack yang
-// mentok di baris terakhir terlihat lanjut ke baris
-// berikutnya dan jendela menggulir sendiri mengikuti
-// fokus (akses_fokus_slot), Bos tidak perlu mengusap
-// layar. Batas tombol dijepit ke jendela: baris separuh
-// terlihat diketuk pada bagian terlihatnya, baris di
-// luar dijepit ke tepi jendela terdekat; batas nyata
-// disimpan sejajar di tombol_nyata untuk hitung geseran,
-// dan klik sentuh melewati baris di luar supaya tidak
-// mencuri ketukan kepala/mini player/navigasi.
+// termasuk di luar jendela gulir, seperti RecyclerView/
+// ScrollView asli: sapuan mentok lanjut ke baris
+// berikutnya dan jendela menggulir mengikuti fokus
+// (akses_fokus_slot). Batas nyata di tombol_nyata;
+// klik sentuh melewati baris luar.
+// Keluhan berulang Bos sampai uji-v0.14 sapuan mentok:
+// dulu semua baris luar dijepit ke batas SAMA PERSIS
+// bertumpuk identik, TalkBack mengurutkan/menyaring
+// dari batas layar sehingga baris itu terlewat dan
+// fokus tidak pernah mendarat. Sekarang baris luar
+// strip tipis BERBEDA berurutan urutan catat: bawah
+// jendela menumpuk ke bawah dari tepi bawah (mini/nav
+// dicatat sesudahnya, tetap di atas untuk sentuhan),
+// atas jendela menumpuk ke bawah dari tepi atas.
+// Fokus mendarat -> gulir -> batas nyata penuh.
 fungsi catat(x, y, lebar, tinggi, label, akses) {
     isi yy = y
     isi tt = tinggi
@@ -55,14 +59,18 @@ fungsi catat(x, y, lebar, tinggi, label, akses) {
         jika y + tinggi <= klip_atas atau
                 y >= klip_bawah {
             di_luar = benar
-            tt = tinggi
-            jika tt > klip_bawah - klip_atas {
-                tt = klip_bawah - klip_atas
-            }
+            tt = 4
             jika y >= klip_bawah {
-                yy = klip_bawah - tt
+                yy = klip_bawah +
+                    catat_luar_bawah * tt
+                catat_luar_bawah = catat_luar_bawah + 1
+                isi maks_yy = layar_tinggi() - tt
+                jika yy > maks_yy { yy = maks_yy }
             } kalau tidak {
-                yy = klip_atas
+                yy = klip_atas + catat_luar_atas * tt
+                catat_luar_atas = catat_luar_atas + 1
+                isi maks_atas = klip_bawah - tt
+                jika yy > maks_atas { yy = maks_atas }
             }
         } kalau tidak {
             jika yy < klip_atas {
@@ -71,6 +79,17 @@ fungsi catat(x, y, lebar, tinggi, label, akses) {
             }
             jika yy + tt > klip_bawah {
                 tt = klip_bawah - yy
+            }
+            // Baris separuh terlihat yang sisa terlihatnya
+            // sangat tipis tetap diberi batas minimal
+            // supaya tidak terlewat TalkBack; fokus yang
+            // mendarat menggulirkannya jadi utuh.
+            jika tt < 4 {
+                tt = 4
+                jika yy + tt > klip_bawah {
+                    yy = klip_bawah - tt
+                }
+                jika yy < klip_atas { yy = klip_atas }
             }
         }
     }

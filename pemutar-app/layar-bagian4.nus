@@ -11,12 +11,21 @@ fungsi gambar_cabang_pengaturan(l, t) {
         jika lagu_sekarang() != kosong {
             y_nav = y_nav - l * 0.15
         }
-        // ScrollView asli sampai tepat di atas navigasi:
-        // tidak ada baris tombol Gulir di antaranya.
-        // Tinggi isi tetap: 5 judul, 3 sakelar, 15
-        // pilihan, tombol akhir.
+        // Jendela gulir berhenti tepat di atas mini
+        // player (y_nav sudah dikurangi tinggi mini dan
+        // navigasi), seperti ScrollView asli di atas
+        // mini+navigasi. Tinggi isi dihitung persis:
+        // 5 judul 0,65 + 3 sakelar 0,45 + 15 pilihan
+        // 2,25 + jarak 0,03 + tombol merah 0,10 dan
+        // jarak sesudahnya 0,02 = 3,50 lebar layar,
+        // ditambah ruang bawah 0,06 supaya tombol merah
+        // LAGU TIDAK DISUKAI utuh di atas mini player
+        // saat digulir mentok. Keluhan Bos uji-v0.14:
+        // tinggi dinyatakan 3,45, kurang dari isi
+        // sebenarnya 3,50, jadi gulir mentok berhenti
+        // terlalu awal dan mini menimpa tombol merah.
         isi geser = mulai_jendela_gulir("atur", y_kepala,
-            y_nav, l * 3.45)
+            y_nav, l * 3.56)
         isi y = y_kepala - geser
         y = judul_bagian(y, "Mengingat data ketika memutar")
         y = baris_sakelar(y, "Ingat riwayat putar",

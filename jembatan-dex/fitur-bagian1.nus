@@ -183,15 +183,28 @@ fungsi jb_bangun_notifikasi() {
                 "Landroid/app/Notification$Builder;",
                 ["Landroid/app/PendingIntent;"], pi_hapus)
         }
-        // Aksi eksplisit selalu lengkap seperti asli:
-        // Sebelumnya, Putar/Jeda, Berikutnya, Berhenti.
+        // Aksi eksplisit selalu lengkap seperti asli
+        // PlaMediaNotificationProvider: ic_prev,
+        // ic_pause/ic_play, ic_next, ic_stop. Di sini
+        // padanan android.R.drawable karena aplikasi uji
+        // tanpa resource sendiri: ic_media_previous
+        // 17301541, ic_media_pause 17301539,
+        // ic_media_play 17301540, ic_media_next
+        // 17301538, ic_delete 17301533 untuk Berhenti.
+        // Keluhan Bos uji-v0.14: tiga tombol Putar semua
+        // karena addAction memakai 17301540 (play) untuk
+        // SEMUA aksi. Sekarang ikon tiap aksi sendiri.
         isi label_pj = "Putar"
-        jika JB_NOTIF_SEDANG { label_pj = "Jeda" }
+        isi ikon_pj = 17301540
+        jika JB_NOTIF_SEDANG {
+            label_pj = "Jeda"
+            ikon_pj = 17301539
+        }
         isi daftar_aksi = [
-            ["sebelumnya", "Sebelumnya", 3003],
-            ["putar_jeda", label_pj, 3004],
-            ["berikutnya", "Berikutnya", 3005],
-            ["berhenti", "Berhenti", 3006]]
+            ["sebelumnya", "Sebelumnya", 3003, 17301541],
+            ["putar_jeda", label_pj, 3004, ikon_pj],
+            ["berikutnya", "Berikutnya", 3005, 17301538],
+            ["berhenti", "Berhenti", 3006, 17301533]]
         untuk satu dalam daftar_aksi {
             isi pi = jb_pending_aksi(satu[0], satu[2])
             jika pi != kosong {
@@ -201,7 +214,7 @@ fungsi jb_bangun_notifikasi() {
                     "Landroid/app/Notification$Builder;",
                     ["I", "Ljava/lang/CharSequence;",
                         "Landroid/app/PendingIntent;"],
-                    17301540, dex_teks_java(satu[1]), pi)
+                    satu[3], dex_teks_java(satu[1]), pi)
             }
         }
         // Gaya media dengan tiga aksi ringkas pertama.

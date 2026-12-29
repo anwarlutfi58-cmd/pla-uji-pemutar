@@ -55,7 +55,7 @@ fungsi akses_fokus_slot(slot) {
     isi atas_nyata = nyata[0]
     isi bawah_nyata = nyata[0] + nyata[1]
     isi geser = nilai_gulir_jenis(gulir_jenis)
-    isi nilai_nilai_baru = geser
+    isi nilai_baru = geser
     jika bawah_nyata > gulir_jendela_bawah {
         nilai_baru = geser + (bawah_nyata - gulir_jendela_bawah)
     }

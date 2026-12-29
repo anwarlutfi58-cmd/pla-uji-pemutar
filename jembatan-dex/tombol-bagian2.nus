@@ -28,12 +28,7 @@ fungsi mentah_atur_gulir_akses(bisa) {
     kembali kosong
 }
 fungsi jb_akses_info(host, node) {
-    jika bukan JB_GULIR_AKSES atau node == kosong {
-        kembali kosong
-    }
-    // Delegasi yang sama juga terpasang di tiap Button;
-    // hanya akar (id bukan 1000+) yang wadah gulir,
-    // tombol tidak boleh ikut mengaku bisa digulir.
+    jika node == kosong { kembali kosong }
     isi id_host = 0 - 1
     coba {
         id_host = dex_panggil(host, "Landroid/view/View;",
@@ -41,7 +36,35 @@ fungsi jb_akses_info(host, node) {
     } tangkap galat {
         id_host = 0 - 1
     }
-    jika id_host >= 1000 { kembali kosong }
+    // Tiap Button pemberhentian TalkBack yang sah,
+    // termasuk baris luar jendela berstrip tipis di tepi:
+    // nyatakan screenReaderFocusable dan visibleToUser
+    // supaya tidak disaring TalkBack sebelum fokus
+    // mendarat dan akses_fokus_slot menggulir jendela.
+    // Tiap panggilan coba sendiri: API lama yang tidak
+    // punya metode ini tidak menggagalkan yang lain.
+    jika id_host >= 1000 {
+        coba {
+            dex_panggil(node,
+                "Landroid/view/accessibility/AccessibilityNodeInfo;",
+                "setScreenReaderFocusable", "V", ["Z"],
+                benar)
+        } tangkap galat { host = host }
+        coba {
+            dex_panggil(node,
+                "Landroid/view/accessibility/AccessibilityNodeInfo;",
+                "setVisibleToUser", "V", ["Z"], benar)
+        } tangkap galat { host = host }
+        coba {
+            dex_panggil(node,
+                "Landroid/view/accessibility/AccessibilityNodeInfo;",
+                "setFocusable", "V", ["Z"], benar)
+        } tangkap galat { host = host }
+        kembali kosong
+    }
+    jika bukan JB_GULIR_AKSES { kembali kosong }
+    // Hanya akar (id bukan 1000+) wadah gulir; tombol
+    // tidak boleh ikut mengaku bisa digulir.
     coba {
         dex_panggil(node,
             "Landroid/view/accessibility/AccessibilityNodeInfo;",
