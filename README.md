@@ -3,6 +3,28 @@
 Aplikasi uji terpisah (paket `id.pla.ujipemutar`), BUKAN
 PLA Player resmi dan tidak masuk katalog PLA Store.
 
+uji-v0.17 memperbaiki keluhan Bos atas uji-v0.16:
+urutan sapuan berantakan, mini player menyela di
+tengah lagu lalu Simpan ke Playlist, Pilihan lain,
+Putar. Mestinya per lagu utuh Lagu, Simpan ke
+Playlist, Pilihan lain, mini player sesudah daftar
+habis, Putar, Berikutnya, navigasi. Sebabnya strip
+baris luar jendela uji-v0.16 menumpuk ke atas dari
+tepi bawah jendela dan menimpa baris terlihat
+terakhir, jadi urutan geometri batas yang dipakai
+pembaca layar tidak sama urutan catat. Sekarang
+strip baris luar 1 piksel di pita kosong yang
+dicadangkan di atas dan bawah jendela gulir, tepi
+atasnya naik persis urutan catat, klip mengecil
+sebesar pita, tidak menimpa baris terlihat, mini,
+atau navigasi. Audit urutan geometri di uji logika
+memeriksa Beranda atas/tengah/mentok, Pengaturan
+atas/tengah/mentok, Sedang Diputar atas/mentok,
+Mood, menu lagu, dan Unduhan: urutan tepi atas
+lalu kiri sama persis urutan catat. Uji logika 268
+pemeriksaan. Bukti komputer saja; belum terbukti
+di HP Bos.
+
 uji-v0.16 memperbaiki keluhan Bos atas uji-v0.15:
 mini player campur Simpan ke Playlist dan tombol
 lain, Pengaturan masih ada mini, notifikasi tidak
@@ -302,9 +324,9 @@ Berhenti. Menu titik tiga lagu: Bagikan dan Unduh
 Audio. Halaman Unduhan: ketuk lagu selesai memutar
 offline. Sedang Diputar: Equalizer dan gambar lagu.
 
-Uji komputer: `uji-logika-pemutar.nus` 256 pemeriksaan
+Uji komputer: `uji-logika-pemutar.nus` 268 pemeriksaan
 SEMUA LULUS dengan jaringan tiruan bentuk jawaban
 YouTube (termasuk cari channel dan browse karya
 channel). DEX diperiksa `uji-dex-program/verifikasi-dex.py`
 wajib 0 kesalahan. Build GitHub Actions dari sumber,
-artefak PlaUjiPemutar, prerelease uji-v0.16.
+artefak PlaUjiPemutar, prerelease uji-v0.17.

@@ -3,7 +3,7 @@
 # uji logika komputer, lalu pengemas Nusantara menandatangani
 # APK dengan kunci PLA resmi dari secrets repo. Artefak
 # PlaUjiPemutar untuk menu 7 pengelola repo Bos, dan
-# prerelease uji-v0.16.
+# prerelease uji-v0.17.
 name: Build APK
 on:
   push:
@@ -60,7 +60,8 @@ jobs:
           # gambar penuh garis posisi.
           grep -q "ukuran_tombol_mini" pemutar-app/layar-bagian2.nus
           grep -q "gambar_nav_pengaturan" pemutar-app/layar-bagian6.nus
-          grep -q "klip_bawah - tt" pemutar-app/layar-bagian1.nus
+          grep -q "pita_bawah" pemutar-app/layar-bagian1.nus
+          grep -q "urutan_geometri_benar" uji-logika-pemutar.nus
           grep -q "setMediaSession" jembatan-dex/fitur-bagian1.nus
           grep -q "MediaSession" jembatan-dex/fitur-bagian4.nus
           grep -q "PanggilSesi" jembatan-dex/kelas-android-bagian2-bagian3.nus
@@ -93,16 +94,16 @@ jobs:
           PLA_KEYSTORE_FILE: /tmp/kunci.p12
           PLA_KEYSTORE_PASSWORD: ${{ secrets.PLA_KEYSTORE_PASSWORD }}
         run: |
-          python3 bangun-pengemas-nusantara.py 16 0.16-uji \
+          python3 bangun-pengemas-nusantara.py 17 0.17-uji \
             --dex dist/classes-ujipemutar.dex \
-            --keluaran PlaUjiPemutar-uji-v0.16.apk
-          ls -la PlaUjiPemutar-uji-v0.16.apk
-          sha256sum PlaUjiPemutar-uji-v0.16.apk
+            --keluaran PlaUjiPemutar-uji-v0.17.apk
+          ls -la PlaUjiPemutar-uji-v0.17.apk
+          sha256sum PlaUjiPemutar-uji-v0.17.apk
       - name: Unggah artefak APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: PlaUjiPemutar
-          path: PlaUjiPemutar-uji-v0.16.apk
+          path: PlaUjiPemutar-uji-v0.17.apk
           if-no-files-found: error
           retention-days: 90
       - name: Unggah ke Release prerelease
@@ -110,5 +111,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: anwarlutfi58-cmd/pla-uji-pemutar
         run: |
-          gh release view uji-v0.16 >/dev/null 2>&1 || gh release create uji-v0.16 --prerelease --title "PlaUjiPemutar uji v0.16 (mini pisah, Pengaturan tanpa mini, notifikasi sesi media)" --notes "PlaUjiPemutar uji-v0.16 memperbaiki keluhan Bos atas uji-v0.15 persis kode PLA Player asli. Mini player daerahnya pisah: strip baris luar jendela sekarang di dalam jendela gulir, tidak lagi menimpa daerah mini player dan navigasi, jadi mini tidak campur Simpan ke Playlist dan tombol lain. Pengaturan tanpa mini player dan navigasi empat label Beranda Riwayat Playlist Pengaturan seperti activity_settings.xml asli; Beranda mini plus navigasi lima; Unduhan Antrean Pencarian mini saja tanpa navigasi; Sedang Diputar tanpa mini. Notifikasi memakai sesi media asli: gambar lagu penuh, garis posisi, Sebelumnya Jeda Berikutnya di tengah. Gulir mentok sapuan TalkBack tetap lanjut dan menggulir sendiri. Bukan PLA Player resmi, tidak masuk katalog. Belum selesai sebelum Bos uji di HP."
-          gh release upload uji-v0.16 PlaUjiPemutar-uji-v0.16.apk --clobber
+          gh release view uji-v0.17 >/dev/null 2>&1 || gh release create uji-v0.17 --prerelease --title "PlaUjiPemutar uji v0.17 (urutan sapuan per lagu utuh, mini sesudah daftar)" --notes "PlaUjiPemutar uji-v0.17 memperbaiki keluhan Bos atas uji-v0.16: urutan sapuan berantakan, mini player menyela di tengah lagu lalu Simpan ke Playlist, Pilihan lain, Putar. Mestinya per lagu utuh Lagu, Simpan ke Playlist, Pilihan lain, mini player sesudah daftar habis, Putar, Berikutnya, navigasi. Sebabnya strip baris luar jendela menumpuk ke atas dan menimpa baris terlihat terakhir, jadi urutan geometri batas tidak sama urutan catat. Sekarang strip baris luar 1 piksel di pita kosong atas dan bawah jendela gulir, tepi atasnya naik persis urutan catat, tidak menimpa baris terlihat, mini, atau navigasi. Audit urutan geometri semua layar Beranda Pengaturan Sedang Diputar Mood menu lagu Unduhan di uji logika. Bukan PLA Player resmi, tidak masuk katalog. Belum selesai sebelum Bos uji di HP."
+          gh release upload uji-v0.17 PlaUjiPemutar-uji-v0.17.apk --clobber

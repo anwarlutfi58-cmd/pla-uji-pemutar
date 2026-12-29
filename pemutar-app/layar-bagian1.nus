@@ -38,19 +38,29 @@ fungsi terlihat_di_jendela(y, tinggi) {
 // berikutnya dan jendela menggulir mengikuti fokus
 // (akses_fokus_slot). Batas nyata di tombol_nyata;
 // klik sentuh melewati baris luar.
-// Keluhan Bos uji-v0.15: mini player campur tombol
-// lain (Simpan ke Playlist dan kawan-kawan) dan
-// tembus pandang pengaruh lagu di kiri. Sebabnya
-// strip baris luar jendela ditaruh DI BAWAH jendela,
-// persis menimpa daerah mini player dan navigasi
-// bawah, jadi jari/fokus di mini membaca baris luar.
-// Sekarang strip baris luar DI DALAM jendela gulir:
-// bawah jendela menumpuk ke atas dari tepi bawah
-// jendela, atas jendela menumpuk ke bawah dari tepi
-// atas, strip 2 piksel berbeda-beda berurutan.
-// Daerah mini player dan navigasi bersih, tidak ada
-// tombol lain menimpa. Fokus mendarat -> gulir ->
-// batas nyata penuh seperti RecyclerView asli.
+// Keluhan Bos uji-v0.16: urutan sapuan berantakan,
+// mini player menyela di tengah lagu lalu Simpan ke
+// Playlist, Pilihan lain, Putar. Mestinya per lagu
+// utuh Lagu, Simpan ke Playlist, Pilihan lain, mini
+// player sesudah daftar habis, Putar, Berikutnya,
+// navigasi. Urutan catat dan rantai jelajah sudah
+// begitu, tetapi pembaca layar Bos mengurutkan dari
+// geometri batas: strip baris luar uji-v0.16
+// menumpuk KE ATAS dari tepi bawah jendela (urutan
+// geometri terbalik) dan menimpa baris terlihat
+// terakhir, jadi mini menyela trio lagu.
+// Sekarang strip baris luar 1 piksel di PITA kosong
+// yang dicadangkan di atas dan bawah jendela gulir
+// (mulai_jendela_gulir mengecilkan klip sebesar
+// pita): strip atas tepi atasnya naik ke bawah
+// persis urutan catat di pita atas, strip bawah
+// naik ke bawah di pita bawah, baris terlihat di
+// antara kedua pita, mini player dan navigasi di
+// bawah pita bawah. Urutan geometri (tepi atas lalu
+// kiri) sama persis urutan catat di semua layar,
+// dan tidak ada strip menimpa mini, navigasi, atau
+// baris terlihat. Fokus mendarat -> gulir -> batas
+// nyata penuh seperti RecyclerView asli.
 fungsi catat(x, y, lebar, tinggi, label, akses) {
     isi yy = y
     isi tt = tinggi
@@ -59,16 +69,19 @@ fungsi catat(x, y, lebar, tinggi, label, akses) {
         jika y + tinggi <= klip_atas atau
                 y >= klip_bawah {
             di_luar = benar
-            tt = 2
+            tt = 1
             jika y >= klip_bawah {
-                yy = klip_bawah - tt -
-                    catat_luar_bawah * tt
+                yy = lantai(klip_bawah) +
+                    catat_luar_bawah
                 catat_luar_bawah = catat_luar_bawah + 1
-                jika yy < klip_atas { yy = klip_atas }
+                isi maks_bawah = lantai(klip_bawah) +
+                    pita_bawah - 1
+                jika yy > maks_bawah { yy = maks_bawah }
             } kalau tidak {
-                yy = klip_atas + catat_luar_atas * tt
+                yy = lantai(klip_atas - pita_atas) +
+                    catat_luar_atas
                 catat_luar_atas = catat_luar_atas + 1
-                isi maks_atas = klip_bawah - tt
+                isi maks_atas = lantai(klip_atas) - 1
                 jika yy > maks_atas { yy = maks_atas }
             }
         } kalau tidak {
@@ -79,17 +92,11 @@ fungsi catat(x, y, lebar, tinggi, label, akses) {
             jika yy + tt > klip_bawah {
                 tt = klip_bawah - yy
             }
-            // Baris separuh terlihat yang sisa terlihatnya
-            // sangat tipis tetap diberi batas minimal
-            // supaya tidak terlewat TalkBack; fokus yang
-            // mendarat menggulirkannya jadi utuh.
-            jika tt < 4 {
-                tt = 4
-                jika yy + tt > klip_bawah {
-                    yy = klip_bawah - tt
-                }
-                jika yy < klip_atas { yy = klip_atas }
-            }
+            // Baris separuh terlihat batasnya tetap di
+            // dalam klip, tidak masuk pita strip supaya
+            // urutan geometri trio lagu tidak pecah;
+            // fokus yang mendarat menggulirkannya utuh.
+            jika tt < 1 { tt = 1 }
         }
     }
     tambah(tombol, [x, yy, lebar, tt, label])
@@ -109,14 +116,19 @@ fungsi potong_teks_muat(isi_teks, maks_huruf) {
         "…"
 }
 // Buka jendela gulir isi panjang: hitung batas geser,
-// jepit geseran sekarang, klip gambar ke jendela, dan
-// beri tahu jembatan aksi gulir TalkBack tersedia.
-// Kembali geseran yang sudah dijepit.
+// jepit geseran sekarang, cadangkan pita strip baris
+// luar di atas dan bawah jendela (klip mengecil
+// sebesar pita, strip 1 piksel per baris luar di
+// dalam pita berurutan persis urutan catat), klip
+// gambar ke jendela terlihat, dan beri tahu jembatan
+// aksi gulir TalkBack tersedia. Kembali geseran yang
+// sudah dijepit. Pita dibagi atas/bawah mengikuti
+// posisi gulir: di atas semua pita di bawah, di
+// bawah semua pita di atas, supaya baris pertama dan
+// terakhir utuh terlihat di mentoknya.
 fungsi mulai_jendela_gulir(jenis, atas, bawah,
         tinggi_isi) {
     gulir_jenis = jenis
-    gulir_jendela_atas = atas
-    gulir_jendela_bawah = bawah
     gulir_maks = tinggi_isi - (bawah - atas)
     jika gulir_maks < 0 { gulir_maks = 0 }
     isi nilai = 0
@@ -128,15 +140,50 @@ fungsi mulai_jendela_gulir(jenis, atas, bawah,
     jika jenis == "atur" { gulir_atur = nilai }
     jika jenis == "putar" { gulir_putar = nilai }
     jika jenis == "daftar" { gulir_daftar = nilai }
+    // Perkiraan jumlah baris luar jendela dari
+    // kepadatan elemen per lebar layar: daftar lagu
+    // 3 elemen per baris 0,165, Pengaturan sekitar
+    // 26 elemen per 3,56, Sedang Diputar kontrol
+    // plus trio Lagu Serupa. Pita 1 piksel per baris
+    // luar ditambah cadangan, dibatasi supaya
+    // jendela terlihat tidak terlalu menyusut.
+    isi l = layar_lebar()
+    isi kepadatan = 18.5
+    jika jenis == "atur" { kepadatan = 8 }
+    jika jenis == "putar" { kepadatan = 12 }
+    isi pita_total = 0
+    jika gulir_maks > 0 {
+        isi semua_elemen = tinggi_isi * kepadatan / l
+        isi terlihat_elemen =
+            (bawah - atas) * kepadatan / l * 0.8
+        pita_total = lantai(
+            (semua_elemen - terlihat_elemen) * 1.2 + 4)
+        jika pita_total < 0 { pita_total = 0 }
+        isi pita_maks = lantai(l * 0.16)
+        jika pita_total > pita_maks {
+            pita_total = pita_maks
+        }
+    }
+    pita_atas = 0
+    jika gulir_maks > 0 {
+        pita_atas = lantai(
+            pita_total * nilai / gulir_maks)
+    }
+    pita_bawah = pita_total - pita_atas
     klip_aktif = benar
-    klip_atas = atas
-    klip_bawah = bawah
-    gambar_klip(0, atas, layar_lebar(), bawah - atas)
+    klip_atas = atas + pita_atas
+    klip_bawah = bawah - pita_bawah
+    gulir_jendela_atas = klip_atas
+    gulir_jendela_bawah = klip_bawah
+    gambar_klip(0, klip_atas, l,
+        klip_bawah - klip_atas)
     atur_gulir_akses(gulir_maks > 0)
     kembali nilai
 }
 fungsi selesai_jendela_gulir() {
     klip_aktif = salah
+    pita_atas = 0
+    pita_bawah = 0
     gambar_klip_lepas()
     kembali kosong
 }

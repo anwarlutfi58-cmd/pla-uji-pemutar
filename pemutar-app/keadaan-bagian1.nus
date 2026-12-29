@@ -80,6 +80,16 @@ isi klip_atas = 0
 isi klip_bawah = 0
 isi catat_luar_bawah = 0
 isi catat_luar_atas = 0
+// Pita strip baris luar jendela (uji-v0.17): strip
+// 1 piksel di pita kosong atas/bawah jendela gulir,
+// tepi atasnya naik persis urutan catat supaya urutan
+// geometri TalkBack sama urutan sapuan yang benar:
+// per lagu Lagu, Simpan ke Playlist, Pilihan lain,
+// mini player sesudah daftar habis, Putar, Berikutnya,
+// navigasi. Pita tidak menimpa mini/navigasi/baris
+// terlihat.
+isi pita_atas = 0
+isi pita_bawah = 0
 isi gulir_jenis = ""
 isi gulir_jendela_atas = 0
 isi gulir_jendela_bawah = 0

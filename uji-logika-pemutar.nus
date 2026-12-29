@@ -416,6 +416,53 @@ fungsi batas_tombol(label) {
     }
     kembali []
 }
+// Urutan geometri batas tombol (tepi atas lalu kiri,
+// seperti pembaca layar mengurutkan) wajib sama
+// persis urutan catat: per lagu Lagu, Simpan ke
+// Playlist, Pilihan lain utuh, mini player sesudah
+// daftar habis, Putar, Berikutnya, navigasi.
+// Keluhan Bos uji-v0.16 mini menyela trio lagu.
+fungsi urutan_geometri_benar() {
+    gambar()
+    isi urut = []
+    isi i_urut = 0
+    selama i_urut < panjang(tombol) {
+        tambah(urut, i_urut)
+        i_urut = i_urut + 1
+    }
+    isi i_sisip = 1
+    selama i_sisip < panjang(urut) {
+        isi kunci = urut[i_sisip]
+        isi j_sisip = i_sisip - 1
+        isi geser_terus = benar
+        selama j_sisip >= 0 dan geser_terus {
+            isi a_urut = tombol[urut[j_sisip]]
+            isi b_urut = tombol[kunci]
+            jika a_urut[1] > b_urut[1] atau
+                    (a_urut[1] == b_urut[1] dan
+                     a_urut[0] > b_urut[0]) {
+                urut[j_sisip + 1] = urut[j_sisip]
+                j_sisip = j_sisip - 1
+            } kalau tidak {
+                geser_terus = salah
+            }
+        }
+        urut[j_sisip + 1] = kunci
+        i_sisip = i_sisip + 1
+    }
+    isi i_cek = 0
+    selama i_cek < panjang(urut) {
+        jika urut[i_cek] != i_cek {
+            cetak("GEOMETRI SALAH layar", layar,
+                "posisi", i_cek, "catat",
+                tombol[i_cek][4], "geometri",
+                tombol[urut[i_cek]][4])
+            kembali salah
+        }
+        i_cek = i_cek + 1
+    }
+    kembali benar
+}
 fungsi periksa_tanpa_tombol_gulir(nama_layar) {
     periksa(nama_layar + " tanpa tombol Gulir ke atas",
         ada_label("Gulir ke atas"), salah)
@@ -1079,14 +1126,16 @@ fungsi utama() {
     }
     periksa("batas baris luar tidak ada yang identik",
         batas_identik, 0)
-    // Strip DI DALAM jendela, menumpuk ke atas dari
-    // tepi bawah: tidak menimpa mini/navigasi.
-    periksa("strip luar di dalam jendela",
-        batas_luar[0][1] + batas_luar[0][3] <=
-            gulir_jendela_bawah, benar)
-    periksa("strip luar berurutan ke atas",
-        batas_luar[1][1] < batas_luar[0][1] dan
-            batas_luar[2][1] < batas_luar[1][1], benar)
+    // Strip di pita kosong bawah jendela terlihat,
+    // tepi atasnya naik ke bawah persis urutan catat
+    // (uji-v0.17), tidak menimpa baris terlihat,
+    // mini, atau navigasi.
+    periksa("strip luar di pita bawah jendela",
+        batas_luar[0][1] > gulir_jendela_bawah - 1,
+        benar)
+    periksa("strip luar berurutan ke bawah",
+        batas_luar[1][1] > batas_luar[0][1] dan
+            batas_luar[2][1] > batas_luar[1][1], benar)
     // Sapuan berurutan seperti TalkBack: fokus mendarat
     // slot demi slot dari atas sampai tombol merah,
     // tiap baris jadi terlihat karena jendela menggulir
@@ -1184,24 +1233,24 @@ fungsi utama() {
     }
     periksa("beranda batas lagu luar tidak identik",
         identik_beranda, 0)
-    // Daerah mini bersih: semua strip lagu luar
-    // berakhir di atas tepi bawah jendela daftar,
-    // mini player mulai di tepi itu, tidak campur.
-    isi strip_menimpa_mini = 0
-    untuk b_strip dalam batas_luar_beranda {
-        jika b_strip[1] + b_strip[3] >
-                gulir_jendela_bawah {
-            strip_menimpa_mini = strip_menimpa_mini + 1
-        }
-    }
-    periksa("strip beranda tidak menimpa mini",
-        strip_menimpa_mini, 0)
+    // Daerah mini bersih: semua strip lagu luar di
+    // pita kosong bawah jendela terlihat, berakhir
+    // di atas mini player, tidak campur mini.
     isi y_mini_beranda = 0 - 1
     untuk t_mb dalam tombol {
         jika panjang(t_mb) >= 7 dan t_mb[6] == "mini" {
             y_mini_beranda = t_mb[1]
         }
     }
+    isi strip_menimpa_mini = 0
+    untuk b_strip dalam batas_luar_beranda {
+        jika b_strip[1] + b_strip[3] >
+                y_mini_beranda {
+            strip_menimpa_mini = strip_menimpa_mini + 1
+        }
+    }
+    periksa("strip beranda tidak menimpa mini",
+        strip_menimpa_mini, 0)
     periksa("mini beranda di bawah jendela daftar",
         y_mini_beranda >= gulir_jendela_bawah, benar)
     isi i_sapu_b = 0
@@ -1230,6 +1279,66 @@ fungsi utama() {
     gambar()
     periksa("lagu pertama beranda terlihat lagi",
         di_luar_label("Lagu Panjang 01"), salah)
+    // uji-v0.17 keluhan Bos: urutan sapuan per lagu
+    // utuh Lagu, Simpan ke Playlist, Pilihan lain,
+    // mini player sesudah daftar habis, Putar,
+    // Berikutnya, navigasi. Urutan geometri batas
+    // wajib sama urutan catat di semua layar dan
+    // posisi gulir, karena pembaca layar Bos
+    // mengurutkan dari geometri.
+    gulir_daftar = 0
+    gambar()
+    periksa("trio lagu utuh sebelum mini",
+        mengandung(label_sekarang(),
+            "Lagu: Lagu Panjang 18, oleh Channel " +
+            "Panjang, durasi 4:00. Ketuk dua kali " +
+            "untuk memutar.|Simpan ke Playlist Lagu " +
+            "Panjang 18|Pilihan lain untuk Lagu " +
+            "Panjang 18|Mini player."), benar)
+    periksa("geometri beranda atas benar",
+        urutan_geometri_benar(), benar)
+    gulir_daftar = gulir_maks / 2
+    periksa("geometri beranda tengah benar",
+        urutan_geometri_benar(), benar)
+    gulir_daftar = gulir_maks
+    periksa("geometri beranda mentok benar",
+        urutan_geometri_benar(), benar)
+    gulir_daftar = 0
+    buka_pengaturan()
+    gulir_atur = 0
+    periksa("geometri pengaturan atas benar",
+        urutan_geometri_benar(), benar)
+    gambar()
+    gulir_atur = gulir_maks / 2
+    periksa("geometri pengaturan tengah benar",
+        urutan_geometri_benar(), benar)
+    gulir_atur = gulir_maks
+    periksa("geometri pengaturan mentok benar",
+        urutan_geometri_benar(), benar)
+    gulir_atur = 0
+    buka_putar()
+    gulir_putar = 0
+    periksa("geometri sedang diputar atas benar",
+        urutan_geometri_benar(), benar)
+    gambar()
+    gulir_putar = gulir_maks
+    periksa("geometri sedang diputar mentok benar",
+        urutan_geometri_benar(), benar)
+    gulir_putar = 0
+    layar = "mood"
+    gulir_daftar = 0
+    periksa("geometri mood benar",
+        urutan_geometri_benar(), benar)
+    buka_menu_lagu(id_sekarang())
+    periksa("geometri menu lagu benar",
+        urutan_geometri_benar(), benar)
+    buka_unduhan()
+    gulir_daftar = 0
+    periksa("geometri unduhan benar",
+        urutan_geometri_benar(), benar)
+    layar = "beranda"
+    gulir_daftar = 0
+    gambar()
     // uji-v0.13: tidak ada satu pun pemberhentian
     // TalkBack berlabel kosong di semua layar yang
     // dilewati skenario ini; label kosong = tidak
