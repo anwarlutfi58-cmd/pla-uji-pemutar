@@ -40,12 +40,16 @@ fungsi sinkron_notifikasi() {
             niat_putar {
         sedang = 1
     }
-    isi kunci_baru = lagu[0] + "|" + teks(sedang)
+    isi posisi = pustaka_pemutar_posisi(pemutar)
+    isi durasi = pustaka_pemutar_durasi_sekarang(pemutar)
+    isi kunci_baru = lagu[0] + "|" + teks(sedang) +
+        "|" + teks(lantai(posisi / 10))
     jika kunci_baru == notif_kunci {
         kembali kosong
     }
     notif_kunci = kunci_baru
-    notifikasi_putar(lagu[1], lagu[2], sedang, lagu[0])
+    notifikasi_putar(lagu[1], lagu[2], sedang, lagu[0],
+        posisi, durasi)
     kembali kosong
 }
 

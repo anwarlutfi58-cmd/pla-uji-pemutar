@@ -46,3 +46,150 @@ fungsi mentah_gambar_lagu(x, y, l, t, id) {
     }
     kembali ok
 }
+
+// Sesi media Android asli seperti sesi Media3
+// PLA Player: metadata judul/channel/gambar/durasi
+// dan keadaan putar posisi/kecepatan, supaya panel
+// media sistem menampilkan gambar penuh dan garis
+// posisi 00.17 dari 06.10 seperti foto Bos, dengan
+// Sebelumnya, Jeda/Putar, Berikutnya di tengah.
+fungsi jb_sesi_media() {
+    jika JB_SESI != kosong { kembali JB_SESI }
+    isi konteks = jb_konteks()
+    jika konteks == kosong { kembali kosong }
+    coba {
+        isi sesi = dex_baru(
+            "Landroid/media/session/MediaSession;",
+            ["Landroid/content/Context;",
+                "Ljava/lang/String;"],
+            konteks, dex_teks_java("PlaUjiPemutar"))
+        // HANDLES_MEDIA_BUTTONS | HANDLES_TRANSPORT.
+        dex_panggil(sesi,
+            "Landroid/media/session/MediaSession;",
+            "setFlags", "V", ["I"], 3)
+        isi panggil = jb_buat_objek("PanggilSesi")
+        jika panggil != kosong {
+            dex_panggil(sesi,
+                "Landroid/media/session/MediaSession;",
+                "setCallback", "V",
+                ["Landroid/media/session/MediaSession$Callback;"],
+                panggil)
+        }
+        dex_panggil(sesi,
+            "Landroid/media/session/MediaSession;",
+            "setActive", "V", ["Z"], benar)
+        JB_SESI = sesi
+    } tangkap galat {
+        JB_SESI = kosong
+    }
+    kembali JB_SESI
+}
+fungsi jb_sesi_samakan() {
+    isi sesi = jb_sesi_media()
+    jika sesi == kosong { kembali kosong }
+    coba {
+        isi meta = dex_baru(
+            "Landroid/media/MediaMetadata$Builder;", [])
+        dex_panggil(meta,
+            "Landroid/media/MediaMetadata$Builder;",
+            "putString",
+            "Landroid/media/MediaMetadata$Builder;",
+            ["Ljava/lang/String;", "Ljava/lang/String;"],
+            dex_teks_java("android.media.metadata.TITLE"),
+            dex_teks_java(JB_NOTIF_JUDUL))
+        dex_panggil(meta,
+            "Landroid/media/MediaMetadata$Builder;",
+            "putString",
+            "Landroid/media/MediaMetadata$Builder;",
+            ["Ljava/lang/String;", "Ljava/lang/String;"],
+            dex_teks_java("android.media.metadata.ARTIST"),
+            dex_teks_java(JB_NOTIF_CHANNEL))
+        dex_panggil(meta,
+            "Landroid/media/MediaMetadata$Builder;",
+            "putLong",
+            "Landroid/media/MediaMetadata$Builder;",
+            ["Ljava/lang/String;", "J"],
+            dex_teks_java(
+                "android.media.metadata.DURATION"),
+            JB_NOTIF_DURASI * 1000)
+        isi gambar = jb_gambar_cache(JB_NOTIF_ID_LAGU)
+        jika gambar != kosong {
+            dex_panggil(meta,
+                "Landroid/media/MediaMetadata$Builder;",
+                "putBitmap",
+                "Landroid/media/MediaMetadata$Builder;",
+                ["Ljava/lang/String;",
+                    "Landroid/graphics/Bitmap;"],
+                dex_teks_java(
+                    "android.media.metadata.ALBUM_ART"),
+                gambar)
+        }
+        isi metadata = dex_panggil(meta,
+            "Landroid/media/MediaMetadata$Builder;",
+            "build", "Landroid/media/MediaMetadata;", [])
+        dex_panggil(sesi,
+            "Landroid/media/session/MediaSession;",
+            "setMetadata", "V",
+            ["Landroid/media/MediaMetadata;"], metadata)
+        isi keadaan = dex_baru(
+            "Landroid/media/session/PlaybackState$Builder;",
+            [])
+        // PLAY 4 | PAUSE 2 | SKIP_NEXT 32 |
+        // SKIP_PREVIOUS 16 | STOP 1.
+        dex_panggil(keadaan,
+            "Landroid/media/session/PlaybackState$Builder;",
+            "setActions",
+            "Landroid/media/session/PlaybackState$Builder;",
+            ["J"], 55)
+        isi status = 2
+        isi kecepatan = 0
+        jika JB_NOTIF_SEDANG {
+            status = 3
+            kecepatan = 1
+        }
+        dex_panggil(keadaan,
+            "Landroid/media/session/PlaybackState$Builder;",
+            "setState",
+            "Landroid/media/session/PlaybackState$Builder;",
+            ["I", "J", "F"], status,
+            JB_NOTIF_POSISI * 1000, kecepatan)
+        isi terbangun = dex_panggil(keadaan,
+            "Landroid/media/session/PlaybackState$Builder;",
+            "build",
+            "Landroid/media/session/PlaybackState;", [])
+        dex_panggil(sesi,
+            "Landroid/media/session/MediaSession;",
+            "setPlaybackState", "V",
+            ["Landroid/media/session/PlaybackState;"],
+            terbangun)
+    } tangkap galat {
+        sesi = sesi
+    }
+    kembali kosong
+}
+// Tombol panel media sistem: teruskan ke aksi tamu
+// yang sama dengan tombol notifikasi.
+fungsi jb_sesi_aksi(aksi) {
+    isi kirim = aksi
+    jika aksi == "sesi_putar" {
+        jika JB_NOTIF_SEDANG { kembali kosong }
+        kirim = "putar_jeda"
+    }
+    jika aksi == "sesi_jeda" {
+        jika bukan JB_NOTIF_SEDANG { kembali kosong }
+        kirim = "putar_jeda"
+    }
+    jb_kunci()
+    coba {
+        jika JB_VM_SIAP dan JB_UTAMA_SUDAH dan
+                cari_fungsi("aksi_notifikasi") >= 0 {
+            panggil_vm("aksi_notifikasi",
+                [nilai_teks(kirim)])
+        }
+    } tangkap galat {
+        kirim = kirim
+    }
+    jb_lepas_kunci()
+    mentah_gambar_ulang()
+    kembali kosong
+}

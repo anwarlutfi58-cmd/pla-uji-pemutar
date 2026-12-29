@@ -185,7 +185,8 @@ fungsi panggil_mesin(nama, args) {
     jika nama == "notifikasi_putar" {
         kembali nilai_angka(mentah_notifikasi_putar(
             arg_teks(args, 0), arg_teks(args, 1),
-            arg_angka(args, 2), arg_teks(args, 3)))
+            arg_angka(args, 2), arg_teks(args, 3),
+            arg_angka(args, 4), arg_angka(args, 5)))
     }
     jika nama == "notifikasi_hapus" {
         kembali nilai_angka(mentah_notifikasi_hapus())

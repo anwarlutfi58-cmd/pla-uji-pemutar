@@ -3,7 +3,7 @@
 # uji logika komputer, lalu pengemas Nusantara menandatangani
 # APK dengan kunci PLA resmi dari secrets repo. Artefak
 # PlaUjiPemutar untuk menu 7 pengelola repo Bos, dan
-# prerelease uji-v0.15.
+# prerelease uji-v0.16.
 name: Build APK
 on:
   push:
@@ -51,11 +51,19 @@ jobs:
           # wajib contentDescription label utuh.
           grep -q "selesai_akses" jembatan-dex/kelas-android-bagian2-bagian2.nus
           grep -q "setContentDescription" jembatan-dex/tombol-bagian1.nus
-          # Keluhan Bos uji-v0.13 tidak boleh kembali:
-          # tombol mini kecil di sebelah judul, navigasi
-          # bawah lima permanen (tidak ada nav empat).
+          # Keluhan Bos uji-v0.15 tidak boleh kembali:
+          # tombol mini kecil di sebelah judul; chrome
+          # per layar persis asli (Pengaturan tanpa mini
+          # navigasi empat label, Unduhan/Pencarian mini
+          # saja); strip baris luar di dalam jendela
+          # tidak menimpa mini; notifikasi sesi media
+          # gambar penuh garis posisi.
           grep -q "ukuran_tombol_mini" pemutar-app/layar-bagian2.nus
-          ! grep -rn "gambar_nav_pengaturan" pemutar-app
+          grep -q "gambar_nav_pengaturan" pemutar-app/layar-bagian6.nus
+          grep -q "klip_bawah - tt" pemutar-app/layar-bagian1.nus
+          grep -q "setMediaSession" jembatan-dex/fitur-bagian1.nus
+          grep -q "MediaSession" jembatan-dex/fitur-bagian4.nus
+          grep -q "PanggilSesi" jembatan-dex/kelas-android-bagian2-bagian3.nus
           # Keluhan Bos uji-v0.14 tidak boleh kembali:
           # ikon notifikasi tiap aksi sendiri (previous,
           # pause, next), bukan play untuk semua; tinggi
@@ -85,16 +93,16 @@ jobs:
           PLA_KEYSTORE_FILE: /tmp/kunci.p12
           PLA_KEYSTORE_PASSWORD: ${{ secrets.PLA_KEYSTORE_PASSWORD }}
         run: |
-          python3 bangun-pengemas-nusantara.py 15 0.15-uji \
+          python3 bangun-pengemas-nusantara.py 16 0.16-uji \
             --dex dist/classes-ujipemutar.dex \
-            --keluaran PlaUjiPemutar-uji-v0.15.apk
-          ls -la PlaUjiPemutar-uji-v0.15.apk
-          sha256sum PlaUjiPemutar-uji-v0.15.apk
+            --keluaran PlaUjiPemutar-uji-v0.16.apk
+          ls -la PlaUjiPemutar-uji-v0.16.apk
+          sha256sum PlaUjiPemutar-uji-v0.16.apk
       - name: Unggah artefak APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: PlaUjiPemutar
-          path: PlaUjiPemutar-uji-v0.15.apk
+          path: PlaUjiPemutar-uji-v0.16.apk
           if-no-files-found: error
           retention-days: 90
       - name: Unggah ke Release prerelease
@@ -102,5 +110,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: anwarlutfi58-cmd/pla-uji-pemutar
         run: |
-          gh release view uji-v0.15 >/dev/null 2>&1 || gh release create uji-v0.15 --prerelease --title "PlaUjiPemutar uji v0.15 (ikon notifikasi, tombol merah, gulir TalkBack)" --notes "PlaUjiPemutar uji-v0.15: memperbaiki tiga keluhan Bos atas uji-v0.14. Notifikasi media sekarang ikonnya berbeda seperti PLA Player asli: Sebelumnya, Jeda atau Putar, Berikutnya, Berhenti, bukan tiga tombol Putar semua. Di Pengaturan tombol merah LAGU TIDAK DISUKAI utuh di atas mini player saat digulir mentok, tidak ditimpa mini. Sapuan TalkBack yang mentok di lagu atau menu terakhir terlihat sekarang lanjut ke baris berikutnya dan daftar menggulir sendiri sampai habis, sapuan balik juga, tanpa mengusap layar. Navigasi bawah tetap lima permanen, mini player tetap di sebelah Putar dan Berikutnya kecil. Bukan PLA Player resmi, tidak masuk katalog. Belum selesai sebelum Bos uji di HP."
-          gh release upload uji-v0.15 PlaUjiPemutar-uji-v0.15.apk --clobber
+          gh release view uji-v0.16 >/dev/null 2>&1 || gh release create uji-v0.16 --prerelease --title "PlaUjiPemutar uji v0.16 (mini pisah, Pengaturan tanpa mini, notifikasi sesi media)" --notes "PlaUjiPemutar uji-v0.16 memperbaiki keluhan Bos atas uji-v0.15 persis kode PLA Player asli. Mini player daerahnya pisah: strip baris luar jendela sekarang di dalam jendela gulir, tidak lagi menimpa daerah mini player dan navigasi, jadi mini tidak campur Simpan ke Playlist dan tombol lain. Pengaturan tanpa mini player dan navigasi empat label Beranda Riwayat Playlist Pengaturan seperti activity_settings.xml asli; Beranda mini plus navigasi lima; Unduhan Antrean Pencarian mini saja tanpa navigasi; Sedang Diputar tanpa mini. Notifikasi memakai sesi media asli: gambar lagu penuh, garis posisi, Sebelumnya Jeda Berikutnya di tengah. Gulir mentok sapuan TalkBack tetap lanjut dan menggulir sendiri. Bukan PLA Player resmi, tidak masuk katalog. Belum selesai sebelum Bos uji di HP."
+          gh release upload uji-v0.16 PlaUjiPemutar-uji-v0.16.apk --clobber

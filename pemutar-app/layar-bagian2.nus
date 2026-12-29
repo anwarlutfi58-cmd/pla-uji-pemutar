@@ -214,10 +214,15 @@ fungsi gambar_mini_bawah(ada_nav) {
         "Lagu berikutnya", "Lagu berikutnya")
     kembali kosong
 }
-// Navigasi bawah PERMANEN semua layar utama seperti
-// perintah Bos: cukup LIMA kolom sama lebar, ikon di
-// atas label tengah tidak kepotong, terpilih merah
-// aksen, lain abu-abu.
+// Navigasi bawah layar utama activity_main.xml asli:
+// LIMA kolom sama lebar, ikon di atas label tengah
+// tidak kepotong, terpilih merah aksen, lain abu-abu.
+// Layar lain mengikuti layout aslinya sendiri:
+// Pengaturan empat label tanpa ikon dan TANPA mini
+// player (activity_settings.xml), Unduhan/Antrean/
+// Pencarian mini player saja tanpa navigasi
+// (activity_list.xml/activity_search.xml), Sedang
+// Diputar tanpa mini dan tanpa navigasi.
 fungsi gambar_nav_bawah() {
     isi l = layar_lebar()
     isi t = l * 0.11

@@ -3,6 +3,33 @@
 Aplikasi uji terpisah (paket `id.pla.ujipemutar`), BUKAN
 PLA Player resmi dan tidak masuk katalog PLA Store.
 
+uji-v0.16 memperbaiki keluhan Bos atas uji-v0.15:
+mini player campur Simpan ke Playlist dan tombol
+lain, Pengaturan masih ada mini, notifikasi tidak
+sama asli, gulir mentok. Sebab campur: strip batas
+baris luar jendela ditaruh DI BAWAH jendela gulir,
+persis menimpa daerah mini player dan navigasi,
+jadi fokus/jari di mini membaca baris luar. Sekarang
+strip 2 piksel di DALAM jendela menumpuk ke atas
+dari tepi bawah jendela; daerah mini dan navigasi
+bersih terpisah. Chrome per layar persis layout
+asli: Beranda/Riwayat/Playlist mini + navigasi lima
+berikon (activity_main.xml); Pengaturan TANPA mini,
+navigasi empat label Beranda/Riwayat/Playlist/
+Pengaturan (activity_settings.xml); Unduhan/Antrean/
+Pencarian mini saja tanpa navigasi
+(activity_list.xml/activity_search.xml); Sedang
+Diputar tanpa mini/navigasi. Notifikasi memakai
+sesi media Android asli seperti Media3 PLA Player:
+metadata judul/channel/gambar/durasi, keadaan putar
+posisi/kecepatan, MediaStyle.setMediaSession, dan
+callback PanggilSesi, supaya panel sistem
+menampilkan gambar lagu penuh, garis posisi, dan
+Sebelumnya/Jeda/Berikutnya di tengah. Uji logika
+256 pemeriksaan termasuk Pengaturan tanpa mini,
+strip tidak menimpa mini, Unduhan tanpa navigasi.
+Bukti komputer saja; belum terbukti di HP Bos.
+
 uji-v0.15 memperbaiki tiga keluhan Bos atas uji-v0.14
 dari tangkapan layar 29 Des 2026 sore. Pertama,
 notifikasi media menampilkan tiga tombol Putar semua:
@@ -275,9 +302,9 @@ Berhenti. Menu titik tiga lagu: Bagikan dan Unduh
 Audio. Halaman Unduhan: ketuk lagu selesai memutar
 offline. Sedang Diputar: Equalizer dan gambar lagu.
 
-Uji komputer: `uji-logika-pemutar.nus` 251 pemeriksaan
+Uji komputer: `uji-logika-pemutar.nus` 256 pemeriksaan
 SEMUA LULUS dengan jaringan tiruan bentuk jawaban
 YouTube (termasuk cari channel dan browse karya
 channel). DEX diperiksa `uji-dex-program/verifikasi-dex.py`
 wajib 0 kesalahan. Build GitHub Actions dari sumber,
-artefak PlaUjiPemutar, prerelease uji-v0.15.
+artefak PlaUjiPemutar, prerelease uji-v0.16.

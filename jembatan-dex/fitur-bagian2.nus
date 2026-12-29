@@ -2,11 +2,14 @@
 // tetap bunyi saat aplikasi ditutup karena MediaPlayer
 // dan layanan hidup di proses yang sama.
 fungsi mentah_notifikasi_putar(judul, channel, sedang,
-        id_lagu) {
+        id_lagu, posisi, durasi) {
     JB_NOTIF_JUDUL = judul
     JB_NOTIF_CHANNEL = channel
     JB_NOTIF_SEDANG = sedang != 0
     JB_NOTIF_ID_LAGU = id_lagu
+    JB_NOTIF_POSISI = posisi
+    JB_NOTIF_DURASI = durasi
+    jb_sesi_samakan()
     isi konteks = jb_konteks()
     jika konteks == kosong { kembali 0 }
     isi ok = 0
@@ -48,6 +51,7 @@ fungsi mentah_notifikasi_putar(judul, channel, sedang,
 
 fungsi mentah_notifikasi_hapus() {
     JB_NOTIF_SEDANG = salah
+    jb_sesi_samakan()
     isi konteks = jb_konteks()
     coba {
         isi intent = jb_intent_kelas("LayananPutar")

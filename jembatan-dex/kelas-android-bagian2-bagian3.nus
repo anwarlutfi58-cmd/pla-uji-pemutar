@@ -1,0 +1,29 @@
+// PanggilSesi: callback MediaSession panel media
+// sistem, meneruskan onPlay/onPause/onSkipToNext/
+// onSkipToPrevious/onStop ke jb_sesi_aksi program.
+fungsi jb_kelas_bagian_sesi(jalur, desk_program,
+        desk_main, daftar) {
+    isi induk =
+        "Landroid/media/session/MediaSession$Callback;"
+    isi kelas_dex = dex_kelas(jalur + "PanggilSesi;",
+        induk, DEX_PUBLIK, "PanggilSesi.nus", [])
+    jb_dex_konstruktor(kelas_dex, induk)
+    untuk pasangan dalam [["onPlay", "sesi_putar"],
+            ["onPause", "sesi_jeda"],
+            ["onSkipToNext", "berikutnya"],
+            ["onSkipToPrevious", "sebelumnya"],
+            ["onStop", "berhenti"]] {
+        jb_dex_tambah_aman(kelas_dex, pasangan[0], "V",
+            [], DEX_PUBLIK, 3, 1, 1, [
+                jb_dex_awal(desk_program),
+                ["const-string", 1, pasangan[1]],
+                ["invoke-static",
+                    jb_dex_ref_program(desk_program,
+                        "jb_sesi_aksi", 1), [1]],
+                ["move-result-object", 0],
+                ["return-void"]
+            ], [["return-void"]])
+    }
+    tambah(daftar, kelas_dex)
+    kembali kosong
+}

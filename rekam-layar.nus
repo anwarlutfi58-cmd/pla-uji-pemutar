@@ -132,7 +132,8 @@ fungsi suara_selesai() {
     kembali 0
 }
 fungsi suara_galat() { kembali 0 }
-fungsi notifikasi_putar(judul, channel, sedang, id) {
+fungsi notifikasi_putar(judul, channel, sedang, id,
+        posisi, durasi) {
     kembali 1
 }
 fungsi notifikasi_hapus() { kembali 1 }

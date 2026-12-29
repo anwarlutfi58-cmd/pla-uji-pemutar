@@ -131,10 +131,12 @@ fungsi suara_selesai() {
     kembali 0
 }
 fungsi suara_galat() { kembali 0 }
-fungsi notifikasi_putar(judul, channel, sedang, id) {
+fungsi notifikasi_putar(judul, channel, sedang, id,
+        posisi, durasi) {
     tambah(catatan_notif,
         judul + "|" + channel + "|" + teks(sedang) +
-        "|" + id)
+        "|" + id + "|" + teks(lantai(posisi)) +
+        "|" + teks(lantai(durasi)))
     kembali 1
 }
 fungsi notifikasi_hapus() {
@@ -617,14 +619,17 @@ fungsi utama() {
     periksa("pesan kualitas asli", pesan,
         "Kualitas streaming diganti: Tinggi.")
     isi label_atur = label_sekarang()
-    // Perintah Bos uji-v0.14: tombol bawah cukup lima
-    // permanen di semua layar, termasuk Pengaturan.
-    periksa("nav pengaturan lima permanen",
+    // Asli activity_settings.xml dan foto Bos:
+    // Pengaturan TANPA mini player, navigasi empat
+    // label Beranda Riwayat Playlist Pengaturan.
+    periksa("nav pengaturan empat label asli",
         mengandung(label_atur,
-            "Beranda|Riwayat putar|Playlist|Unduhan, " +
-                "lagu yang bisa diputar offline|" +
-                "Pengaturan"),
+            "Beranda|Riwayat putar|Playlist|Pengaturan"),
         benar)
+    periksa("pengaturan tanpa nav unduhan",
+        mengandung(label_atur, "offline"), salah)
+    periksa("pengaturan tanpa mini player",
+        mengandung(label_atur, "Mini player"), salah)
     periksa("tanpa pengaturan berikutnya",
         ada_label("Pengaturan berikutnya"), salah)
     periksa_tanpa_tombol_gulir("pengaturan")
@@ -746,11 +751,11 @@ fungsi utama() {
     periksa("pesan mengunduh asli",
         mengandung(pesan, "Mengunduh audio:"), benar)
     buka_unduhan()
-    periksa("nav unduhan lima permanen",
-        mengandung(label_sekarang(),
-            "Beranda|Riwayat putar|Playlist|Unduhan, " +
-                "lagu yang bisa diputar offline|" +
-                "Pengaturan"), benar)
+    periksa("unduhan tanpa nav seperti asli",
+        mengandung(label_sekarang(), "offline"), salah)
+    periksa("unduhan ada mini player",
+        mengandung(label_sekarang(), "Mini player"),
+        benar)
     periksa("halaman unduhan berisi lagu",
         panjang(daftar_tampil), 1)
     periksa("unduhan selesai dari status",
@@ -1074,11 +1079,14 @@ fungsi utama() {
     }
     periksa("batas baris luar tidak ada yang identik",
         batas_identik, 0)
-    periksa("strip luar pertama di tepi bawah jendela",
-        batas_luar[0][1] >= gulir_jendela_bawah, benar)
-    periksa("strip luar berurutan ke bawah",
-        batas_luar[1][1] > batas_luar[0][1] dan
-            batas_luar[2][1] > batas_luar[1][1], benar)
+    // Strip DI DALAM jendela, menumpuk ke atas dari
+    // tepi bawah: tidak menimpa mini/navigasi.
+    periksa("strip luar di dalam jendela",
+        batas_luar[0][1] + batas_luar[0][3] <=
+            gulir_jendela_bawah, benar)
+    periksa("strip luar berurutan ke atas",
+        batas_luar[1][1] < batas_luar[0][1] dan
+            batas_luar[2][1] < batas_luar[1][1], benar)
     // Sapuan berurutan seperti TalkBack: fokus mendarat
     // slot demi slot dari atas sampai tombol merah,
     // tiap baris jadi terlihat karena jendela menggulir
@@ -1112,10 +1120,9 @@ fungsi utama() {
     gambar()
     periksa("sakelar pertama terlihat lagi",
         di_luar_label("Ingat riwayat putar"), salah)
-    // Tombol merah utuh di atas mini saat gulir mentok:
-    // gulir akses berkali-kali sampai tidak bergerak,
-    // batas bawah tombol merah tidak melewati tepi atas
-    // mini player dan tombolnya tidak di luar jendela.
+    // Tombol merah utuh di atas navigasi empat saat
+    // gulir mentok dan TANPA mini player di
+    // Pengaturan seperti asli.
     isi i_mentok = 0
     selama i_mentok < 6 {
         akses_gulir(1)
@@ -1130,15 +1137,16 @@ fungsi utama() {
             y_mini_uji = t_mini_uji[1]
         }
     }
-    periksa("mini player ada di pengaturan mentok",
-        y_mini_uji > 0, benar)
+    periksa("tanpa mini player di pengaturan mentok",
+        y_mini_uji, 0 - 1)
     periksa("tombol merah tidak di luar jendela mentok",
         di_luar_label("LAGU TIDAK DISUKAI"), salah)
-    periksa("tombol merah utuh di atas mini mentok",
-        batas_merah[1] + batas_merah[3] <= y_mini_uji,
-        benar)
-    periksa("tombol merah ada ruang di atas mini",
-        y_mini_uji - batas_merah[1] - batas_merah[3] > 20,
+    periksa("tombol merah utuh di atas navigasi mentok",
+        batas_merah[1] + batas_merah[3] <=
+            gulir_jendela_bawah, benar)
+    periksa("nav empat sesudah tombol merah",
+        mengandung(label_sekarang(),
+            "Beranda|Riwayat putar|Playlist|Pengaturan"),
         benar)
     // Beranda daftar panjang: batas lagu luar jendela
     // tidak identik dan sapuan berurutan slot demi slot
@@ -1176,6 +1184,26 @@ fungsi utama() {
     }
     periksa("beranda batas lagu luar tidak identik",
         identik_beranda, 0)
+    // Daerah mini bersih: semua strip lagu luar
+    // berakhir di atas tepi bawah jendela daftar,
+    // mini player mulai di tepi itu, tidak campur.
+    isi strip_menimpa_mini = 0
+    untuk b_strip dalam batas_luar_beranda {
+        jika b_strip[1] + b_strip[3] >
+                gulir_jendela_bawah {
+            strip_menimpa_mini = strip_menimpa_mini + 1
+        }
+    }
+    periksa("strip beranda tidak menimpa mini",
+        strip_menimpa_mini, 0)
+    isi y_mini_beranda = 0 - 1
+    untuk t_mb dalam tombol {
+        jika panjang(t_mb) >= 7 dan t_mb[6] == "mini" {
+            y_mini_beranda = t_mb[1]
+        }
+    }
+    periksa("mini beranda di bawah jendela daftar",
+        y_mini_beranda >= gulir_jendela_bawah, benar)
     isi i_sapu_b = 0
     isi sapu_b_gagal = 0
     isi sapu_b_selesai = salah

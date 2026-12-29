@@ -1,0 +1,29 @@
+// Navigasi Pengaturan asli setNavHome/setNavHistory/
+// setNavPlaylist/setNavSettings: empat kolom label
+// saja tanpa ikon, tanpa Unduhan, Pengaturan merah.
+fungsi gambar_nav_pengaturan() {
+    isi l = layar_lebar()
+    isi t = l * 0.11
+    isi y = layar_tinggi() - t
+    gambar_kotak(0, y, l, t, 33, 33, 33)
+    isi nama = ["Beranda", "Riwayat", "Playlist",
+                "Pengaturan"]
+    isi akses = ["Beranda", "Riwayat putar", "Playlist",
+        "Pengaturan"]
+    isi satu = l / 4
+    isi i = 0
+    selama i < 4 {
+        isi r = 170
+        isi g = 170
+        isi b = 170
+        jika nama[i] == "Pengaturan" {
+            isi aksen = warna_aksen()
+            r = aksen[0]; g = aksen[1]; b = aksen[2]
+        }
+        teks_tengah(i * satu, y + t * 0.42, satu,
+            l * 0.03, nama[i], r, g, b)
+        catat(i * satu, y, satu, t, nama[i], akses[i])
+        i = i + 1
+    }
+    kembali kosong
+}

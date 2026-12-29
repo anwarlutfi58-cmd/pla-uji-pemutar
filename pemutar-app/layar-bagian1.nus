@@ -4,10 +4,7 @@
 // bukan tombol besar bertumpuk), sakelar di kanan,
 // pilihan bulat, mini player bilah gelap tepat di atas
 // navigasi bawah penuh lima kolom tidak kepotong.
-// Urutan menu sama aslinya: Beranda PLA Player, kolom
-// Cari lagu di YouTube, Pilihan Mood dan Kategori,
-// status, daftar lagu Sukai/titik tiga, mini player,
-// nav Beranda Riwayat Playlist Unduhan Pengaturan.
+// Urutan menu sama aslinya.
 fungsi tepi_layar() { kembali layar_lebar() * 0.044 }
 fungsi tinggi_baris() { kembali layar_lebar() * 0.15 }
 fungsi ukuran_baris() {
@@ -41,16 +38,19 @@ fungsi terlihat_di_jendela(y, tinggi) {
 // berikutnya dan jendela menggulir mengikuti fokus
 // (akses_fokus_slot). Batas nyata di tombol_nyata;
 // klik sentuh melewati baris luar.
-// Keluhan berulang Bos sampai uji-v0.14 sapuan mentok:
-// dulu semua baris luar dijepit ke batas SAMA PERSIS
-// bertumpuk identik, TalkBack mengurutkan/menyaring
-// dari batas layar sehingga baris itu terlewat dan
-// fokus tidak pernah mendarat. Sekarang baris luar
-// strip tipis BERBEDA berurutan urutan catat: bawah
-// jendela menumpuk ke bawah dari tepi bawah (mini/nav
-// dicatat sesudahnya, tetap di atas untuk sentuhan),
-// atas jendela menumpuk ke bawah dari tepi atas.
-// Fokus mendarat -> gulir -> batas nyata penuh.
+// Keluhan Bos uji-v0.15: mini player campur tombol
+// lain (Simpan ke Playlist dan kawan-kawan) dan
+// tembus pandang pengaruh lagu di kiri. Sebabnya
+// strip baris luar jendela ditaruh DI BAWAH jendela,
+// persis menimpa daerah mini player dan navigasi
+// bawah, jadi jari/fokus di mini membaca baris luar.
+// Sekarang strip baris luar DI DALAM jendela gulir:
+// bawah jendela menumpuk ke atas dari tepi bawah
+// jendela, atas jendela menumpuk ke bawah dari tepi
+// atas, strip 2 piksel berbeda-beda berurutan.
+// Daerah mini player dan navigasi bersih, tidak ada
+// tombol lain menimpa. Fokus mendarat -> gulir ->
+// batas nyata penuh seperti RecyclerView asli.
 fungsi catat(x, y, lebar, tinggi, label, akses) {
     isi yy = y
     isi tt = tinggi
@@ -59,13 +59,12 @@ fungsi catat(x, y, lebar, tinggi, label, akses) {
         jika y + tinggi <= klip_atas atau
                 y >= klip_bawah {
             di_luar = benar
-            tt = 4
+            tt = 2
             jika y >= klip_bawah {
-                yy = klip_bawah +
+                yy = klip_bawah - tt -
                     catat_luar_bawah * tt
                 catat_luar_bawah = catat_luar_bawah + 1
-                isi maks_yy = layar_tinggi() - tt
-                jika yy > maks_yy { yy = maks_yy }
+                jika yy < klip_atas { yy = klip_atas }
             } kalau tidak {
                 yy = klip_atas + catat_luar_atas * tt
                 catat_luar_atas = catat_luar_atas + 1

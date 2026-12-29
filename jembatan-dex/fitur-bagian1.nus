@@ -11,6 +11,9 @@ isi JB_NOTIF_CHANNEL = ""
 isi JB_NOTIF_SEDANG = salah
 isi JB_NOTIF_ID_LAGU = ""
 isi JB_LAYANAN_JALAN = salah
+isi JB_SESI = kosong
+isi JB_NOTIF_POSISI = 0
+isi JB_NOTIF_DURASI = 0
 isi JB_GAMBAR_ID = []
 isi JB_GAMBAR_BITMAP = []
 isi JB_GAMBAR_ANTRE = []
@@ -183,17 +186,9 @@ fungsi jb_bangun_notifikasi() {
                 "Landroid/app/Notification$Builder;",
                 ["Landroid/app/PendingIntent;"], pi_hapus)
         }
-        // Aksi eksplisit selalu lengkap seperti asli
-        // PlaMediaNotificationProvider: ic_prev,
-        // ic_pause/ic_play, ic_next, ic_stop. Di sini
-        // padanan android.R.drawable karena aplikasi uji
-        // tanpa resource sendiri: ic_media_previous
-        // 17301541, ic_media_pause 17301539,
-        // ic_media_play 17301540, ic_media_next
-        // 17301538, ic_delete 17301533 untuk Berhenti.
-        // Keluhan Bos uji-v0.14: tiga tombol Putar semua
-        // karena addAction memakai 17301540 (play) untuk
-        // SEMUA aksi. Sekarang ikon tiap aksi sendiri.
+        // Aksi eksplisit ikon sendiri seperti asli:
+        // previous 17301541, pause 17301539, play
+        // 17301540, next 17301538, stop 17301533.
         isi label_pj = "Putar"
         isi ikon_pj = 17301540
         jika JB_NOTIF_SEDANG {
@@ -230,6 +225,24 @@ fungsi jb_bangun_notifikasi() {
                 "setShowActionsInCompactView",
                 "Landroid/app/Notification$MediaStyle;",
                 ["[I"], ringkas)
+            // Sesi media Media3 asli: gambar penuh,
+            // garis posisi, tombol tengah.
+            isi sesi = jb_sesi_media()
+            jika sesi != kosong {
+                isi token = dex_panggil(sesi,
+                    "Landroid/media/session/MediaSession;",
+                    "getSessionToken",
+                    "Landroid/media/session/MediaSession$Token;",
+                    [])
+                jika token != kosong {
+                    dex_panggil(gaya,
+                        "Landroid/app/Notification$MediaStyle;",
+                        "setMediaSession",
+                        "Landroid/app/Notification$MediaStyle;",
+                        ["Landroid/media/session/MediaSession$Token;"],
+                        token)
+                }
+            }
             dex_panggil(builder,
                 "Landroid/app/Notification$Builder;",
                 "setStyle",
