@@ -40,6 +40,12 @@ isi posisi_diminta = 0
 isi id_termuat = ""
 isi id_siap_url = ""
 isi url_siap = ""
+// Pra-muat aliran lagu berikut + batas siap MediaPlayer:
+// ketuk Berikutnya/headset tidak menunggu ambil aliran
+// dari nol, dan aliran macet tidak menggantung lama.
+isi id_pra_muat = ""
+isi waktu_mulai_aliran = 0
+isi percobaan_aliran = 0
 isi perlu_fokus_kolom = salah
 // Keadaan mengikuti PLA Player lama persis urutannya:
 // navigasi bawah Beranda, Riwayat, Playlist, Unduhan,

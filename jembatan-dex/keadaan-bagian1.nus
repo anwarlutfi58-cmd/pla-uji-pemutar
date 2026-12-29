@@ -49,12 +49,15 @@ isi JB_HTTP_METODE = "GET"
 isi JB_HTTP_BADAN = ""
 isi JB_HTTP_KEPALA = ""
 isi JB_HTTP_HASIL = ""
+isi JB_HTTP_BATAS_MS = 20000
 isi JB_HTTP_UTAS_TUNGGU = kosong
 
 // Kolom cari asli (EditText) dan pendengar-pendengarnya.
 isi JB_KOLOM = kosong
 isi JB_PENDENGAR_KOLOM = kosong
 isi JB_PENDENGAR_SUARA = kosong
+isi JB_PENDENGAR_FOKUS = kosong
+isi JB_FOKUS_MINTA = kosong
 
 isi JB_KONTEKS = kosong
 isi JB_AKTIVITAS = kosong

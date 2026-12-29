@@ -112,8 +112,12 @@ fungsi yt_player_satu(id_video, nama_klien, kunci_api,
     badan["playbackContext"] = bungkus_putar
     badan["racyCheckOk"] = benar
     badan["contentCheckOk"] = benar
-    isi akar = yt_post("www.youtube.com", "player",
-        kunci_api, badan, id_klien, versi, ua)
+    isi host_player = "www.youtube.com"
+    jika nama_klien == "WEB_REMIX" {
+        host_player = "music.youtube.com"
+    }
+    isi akar = yt_post_batas(host_player, "player",
+        kunci_api, badan, id_klien, versi, ua, 7000)
     jika akar == kosong { kembali [] }
     isi status = yt_teks_dari(yt_ambil(yt_ambil(akar,
         "playabilityStatus"), "status"))
@@ -123,10 +127,16 @@ fungsi yt_player_satu(id_video, nama_klien, kunci_api,
 }
 
 fungsi yt_aliran_invidious(id_video) {
+    isi dicoba = 0
     untuk basis dalam yt_invidious_instance() {
-        isi jawaban = mentah_http(basis + "/api/v1/videos/" +
-            id_video + "?fields=adaptiveFormats", "GET", "",
-            "User-Agent: PLA Player")
+        // Maks 4 instance, tiap satu batas 7 detik:
+        // cadangan cepat, bukan berderet puluhan detik.
+        jika dicoba >= 4 { kembali kosong }
+        dicoba = dicoba + 1
+        isi jawaban = mentah_http_batas(basis +
+            "/api/v1/videos/" + id_video +
+            "?fields=adaptiveFormats", "GET", "",
+            "User-Agent: PLA Player", 7000)
         isi akar = kosong
         jika panjang(jawaban) > 0 {
             akar = json_urai(jawaban)
@@ -153,15 +163,63 @@ fungsi yt_aliran_invidious(id_video) {
                 pilihan[0] = basis + potong_teks(url,
                     posisi_jalur, panjang(url))
             }
+            YT_INSTANCE_SUKSES = basis
             kembali pilihan
         }
     }
     kembali kosong
 }
 
-// Rantai aliran lama jalur ringan: InnerTube ANDROID,
-// WEB, lalu Invidious. Kembali [url, mime, bitrate, sumber]
-// atau kosong.
+// Cache alamat aliran seperti streamCache asli: lagu
+// yang sama (Sebelumnya, ulang, pra-muat lagu berikut)
+// tidak diambil ulang dari jaringan. Dikosongkan bila
+// MediaPlayer gagal memutarnya (mesin_aliran_lupakan),
+// supaya coba lagi mengambil alamat segar.
+isi YT_CACHE_ALIRAN_KUNCI = []
+isi YT_CACHE_ALIRAN_NILAI = []
+
+fungsi mesin_aliran_lupakan(id_video) {
+    isi kunci_sisa = []
+    isi nilai_sisa = []
+    isi i = 0
+    selama i < panjang(YT_CACHE_ALIRAN_KUNCI) {
+        jika bukan mulai_dengan(
+                YT_CACHE_ALIRAN_KUNCI[i], id_video + "|") {
+            tambah(kunci_sisa, YT_CACHE_ALIRAN_KUNCI[i])
+            tambah(nilai_sisa, YT_CACHE_ALIRAN_NILAI[i])
+        }
+        i = i + 1
+    }
+    YT_CACHE_ALIRAN_KUNCI = kunci_sisa
+    YT_CACHE_ALIRAN_NILAI = nilai_sisa
+    kembali kosong
+}
+
+fungsi yt_cache_aliran_ambil(kunci) {
+    isi i = 0
+    selama i < panjang(YT_CACHE_ALIRAN_KUNCI) {
+        jika YT_CACHE_ALIRAN_KUNCI[i] == kunci {
+            kembali YT_CACHE_ALIRAN_NILAI[i]
+        }
+        i = i + 1
+    }
+    kembali kosong
+}
+
+fungsi yt_cache_aliran_simpan(kunci, nilai) {
+    jika panjang(YT_CACHE_ALIRAN_KUNCI) >= 30 {
+        YT_CACHE_ALIRAN_KUNCI = []
+        YT_CACHE_ALIRAN_NILAI = []
+    }
+    tambah(YT_CACHE_ALIRAN_KUNCI, kunci)
+    tambah(YT_CACHE_ALIRAN_NILAI, nilai)
+    kembali nilai
+}
+
+// Rantai aliran jalur ringan cepat: cache, InnerTube
+// ANDROID, WEB_REMIX (musik), WEB, lalu Invidious maks
+// 4 instance. Tiap jalur batas pendek. Kembali
+// [url, mime, bitrate, sumber] atau kosong.
 fungsi mesin_aliran_youtube(id_video, kualitas) {
     // Kualitas Streaming Pengaturan: Rendah hemat data,
     // Menengah 112 kbps, Tinggi paling jernih.
@@ -172,24 +230,31 @@ fungsi mesin_aliran_youtube(id_video, kualitas) {
     jika kualitas == "Tinggi" {
         YT_TARGET_BITRATE = 256000
     }
-    isi format = yt_player_satu(id_video, "ANDROID",
-        YT_KUNCI_ANDROID, "3", "19.02.35", YT_UA_ANDROID)
-    isi pilihan = yt_pilih_format(format)
-    jika pilihan != kosong {
-        kembali [pilihan[0], pilihan[1], pilihan[2],
-                 "YouTube"]
+    isi kunci_cache = id_video + "|" + kualitas
+    isi tersimpan = yt_cache_aliran_ambil(kunci_cache)
+    jika tersimpan != kosong { kembali tersimpan }
+    isi klien_daftar = [
+        ["ANDROID", YT_KUNCI_ANDROID, "3", "19.02.35",
+            YT_UA_ANDROID],
+        ["WEB_REMIX", YT_KUNCI_WEB, "67",
+            "1.20240111.01.00", YT_UA_WEB],
+        ["WEB", YT_KUNCI_WEB, "1", "2.20240111.01.00",
+            YT_UA_WEB]]
+    untuk klien dalam klien_daftar {
+        isi format = yt_player_satu(id_video, klien[0],
+            klien[1], klien[2], klien[3], klien[4])
+        isi pilihan = yt_pilih_format(format)
+        jika pilihan != kosong {
+            kembali yt_cache_aliran_simpan(kunci_cache,
+                [pilihan[0], pilihan[1], pilihan[2],
+                 "YouTube"])
+        }
     }
-    format = yt_player_satu(id_video, "WEB", YT_KUNCI_WEB,
-        "1", "2.20240111.01.00", YT_UA_WEB)
-    pilihan = yt_pilih_format(format)
-    jika pilihan != kosong {
-        kembali [pilihan[0], pilihan[1], pilihan[2],
-                 "YouTube"]
-    }
-    pilihan = yt_aliran_invidious(id_video)
-    jika pilihan != kosong {
-        kembali [pilihan[0], pilihan[1], pilihan[2],
-                 "Invidious"]
+    isi pilihan_inv = yt_aliran_invidious(id_video)
+    jika pilihan_inv != kosong {
+        kembali yt_cache_aliran_simpan(kunci_cache,
+            [pilihan_inv[0], pilihan_inv[1],
+             pilihan_inv[2], "Invidious"])
     }
     kembali kosong
 }

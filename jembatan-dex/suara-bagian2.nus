@@ -1,0 +1,137 @@
+// Fokus audio: tanpa ini tombol headset/Bluetooth
+// diarahkan Android ke aplikasi lain dan telepon tidak
+// menjeda lagu. Asli ditangani ExoPlayer
+// handleAudioFocus; di sini diminta eksplisit.
+fungsi jb_fokus_minta() {
+    isi manajer = jb_layanan("audio")
+    jika manajer == kosong { kembali 0 }
+    isi ok = 0
+    coba {
+        jika JB_PENDENGAR_FOKUS == kosong {
+            JB_PENDENGAR_FOKUS =
+                jb_buat_objek("PendengarFokus")
+        }
+        jika jb_sdk() >= 26 {
+            jika JB_FOKUS_MINTA == kosong {
+                isi pembangun_atribut = dex_baru(
+                    "Landroid/media/AudioAttributes$Builder;",
+                    [])
+                dex_panggil(pembangun_atribut,
+                    "Landroid/media/AudioAttributes$Builder;",
+                    "setUsage",
+                    "Landroid/media/AudioAttributes$Builder;",
+                    ["I"], 1)
+                dex_panggil(pembangun_atribut,
+                    "Landroid/media/AudioAttributes$Builder;",
+                    "setContentType",
+                    "Landroid/media/AudioAttributes$Builder;",
+                    ["I"], 2)
+                isi atribut = dex_panggil(
+                    pembangun_atribut,
+                    "Landroid/media/AudioAttributes$Builder;",
+                    "build",
+                    "Landroid/media/AudioAttributes;", [])
+                isi pembangun = dex_baru(
+                    "Landroid/media/AudioFocusRequest$Builder;",
+                    ["I"], 1)
+                dex_panggil(pembangun,
+                    "Landroid/media/AudioFocusRequest$Builder;",
+                    "setAudioAttributes",
+                    "Landroid/media/AudioFocusRequest$Builder;",
+                    ["Landroid/media/AudioAttributes;"],
+                    atribut)
+                jika JB_PENDENGAR_FOKUS != kosong {
+                    dex_panggil(pembangun,
+                        "Landroid/media/AudioFocusRequest$Builder;",
+                        "setOnAudioFocusChangeListener",
+                        "Landroid/media/AudioFocusRequest$Builder;",
+                        ["Landroid/media/AudioManager$OnAudioFocusChangeListener;"],
+                        JB_PENDENGAR_FOKUS)
+                }
+                JB_FOKUS_MINTA = dex_panggil(pembangun,
+                    "Landroid/media/AudioFocusRequest$Builder;",
+                    "build",
+                    "Landroid/media/AudioFocusRequest;", [])
+            }
+            isi hasil = dex_panggil(manajer,
+                "Landroid/media/AudioManager;",
+                "requestAudioFocus", "I",
+                ["Landroid/media/AudioFocusRequest;"],
+                JB_FOKUS_MINTA)
+            jika hasil == 1 { ok = 1 }
+        } kalau tidak {
+            isi hasil_lama = dex_panggil(manajer,
+                "Landroid/media/AudioManager;",
+                "requestAudioFocus", "I",
+                ["Landroid/media/AudioManager$OnAudioFocusChangeListener;",
+                 "I", "I"],
+                JB_PENDENGAR_FOKUS, 3, 1)
+            jika hasil_lama == 1 { ok = 1 }
+        }
+    } tangkap galat {
+        ok = 0
+    }
+    kembali ok
+}
+
+fungsi jb_fokus_lepas() {
+    isi manajer = jb_layanan("audio")
+    jika manajer == kosong { kembali kosong }
+    coba {
+        jika jb_sdk() >= 26 dan
+                JB_FOKUS_MINTA != kosong {
+            dex_panggil(manajer,
+                "Landroid/media/AudioManager;",
+                "abandonAudioFocusRequest", "I",
+                ["Landroid/media/AudioFocusRequest;"],
+                JB_FOKUS_MINTA)
+        } kalau tidak jika
+                JB_PENDENGAR_FOKUS != kosong {
+            dex_panggil(manajer,
+                "Landroid/media/AudioManager;",
+                "abandonAudioFocus", "I",
+                ["Landroid/media/AudioManager$OnAudioFocusChangeListener;"],
+                JB_PENDENGAR_FOKUS)
+        }
+    } tangkap galat {
+        manajer = manajer
+    }
+    kembali kosong
+}
+
+// Fokus berubah: hilang/telepon = jeda lewat aksi yang
+// sama; boleh pelan (duck) = volume dikecilkan; dapat
+// lagi = volume kembali.
+fungsi jb_fokus_berubah(fokus) {
+    coba {
+        jika fokus == 0 - 3 {
+            jika JB_SUARA_ALAT != kosong {
+                dex_panggil(JB_SUARA_ALAT,
+                    "Landroid/media/MediaPlayer;",
+                    "setVolume", "V", ["F", "F"],
+                    0.2, 0.2)
+            }
+            kembali kosong
+        }
+        jika fokus == 1 {
+            jika JB_SUARA_ALAT != kosong {
+                dex_panggil(JB_SUARA_ALAT,
+                    "Landroid/media/MediaPlayer;",
+                    "setVolume", "V", ["F", "F"], 1, 1)
+            }
+            kembali kosong
+        }
+        jika fokus < 0 {
+            jb_sesi_aksi("sesi_jeda")
+        }
+    } tangkap galat {
+        fokus = fokus
+    }
+    kembali kosong
+}
+
+// Putar aliran dari URL pada posisi detik tertentu.
+// Persiapan asinkron: kembali 1 bila permintaan diterima,
+// suara mulai saat jb_suara_siap_jalan dipanggil Android.
+// Galat persiapan ditandai JB_SUARA_GALAT dan layar
+// digambar ulang supaya program tamu memberi tahu Bos.

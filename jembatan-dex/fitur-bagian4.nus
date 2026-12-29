@@ -4,6 +4,20 @@ fungsi mentah_gambar_lagu(x, y, l, t, id) {
     }
     isi bitmap = jb_gambar_cache(id)
     jika bitmap == kosong {
+        // Gagal baru-baru ini jangan diantre ulang tiap
+        // gambar layar; coba lagi sesudah 60 detik.
+        isi gi = 0
+        selama gi < panjang(JB_GAMBAR_GAGAL_ID) {
+            jika JB_GAMBAR_GAGAL_ID[gi] == id dan
+                    mentah_sekarang_ms() -
+                    JB_GAMBAR_GAGAL_WAKTU[gi] < 60000 {
+                kembali 0
+            }
+            gi = gi + 1
+        }
+        jika panjang(JB_GAMBAR_ANTRE) >= 24 {
+            kembali 0
+        }
         isi sudah = salah
         untuk antre dalam JB_GAMBAR_ANTRE {
             jika antre == id { sudah = benar }
@@ -86,6 +100,74 @@ fungsi jb_sesi_media() {
                     "Landroid/os/Handler;"],
                 panggil, penangan)
         }
+        // Penerima tombol media headset/Bluetooth:
+        // PendingIntent ke PenerimaAksi, diteruskan
+        // jb_penerima sebagai aksi yang sama.
+        coba {
+            isi intent_tombol =
+                jb_intent_kelas("PenerimaAksi")
+            jika intent_tombol != kosong {
+                dex_panggil(intent_tombol,
+                    "Landroid/content/Intent;",
+                    "setAction",
+                    "Landroid/content/Intent;",
+                    ["Ljava/lang/String;"],
+                    dex_teks_java(
+                        "android.intent.action.MEDIA_BUTTON"))
+                isi pi_tombol = dex_statis(
+                    "Landroid/app/PendingIntent;",
+                    "getBroadcast",
+                    "Landroid/app/PendingIntent;",
+                    ["Landroid/content/Context;", "I",
+                        "Landroid/content/Intent;", "I"],
+                    konteks, 3007, intent_tombol,
+                    jb_bendera_pending())
+                jika pi_tombol != kosong {
+                    dex_panggil(sesi,
+                        "Landroid/media/session/MediaSession;",
+                        "setMediaButtonReceiver", "V",
+                        ["Landroid/app/PendingIntent;"],
+                        pi_tombol)
+                }
+            }
+        } tangkap galat {
+            konteks = konteks
+        }
+        // Headset dicabut/Bluetooth putus = jeda,
+        // seperti handleAudioBecomingNoisy asli.
+        coba {
+            jika JB_PENERIMA_NOISY == kosong {
+                JB_PENERIMA_NOISY =
+                    jb_buat_objek("PenerimaAksi")
+                jika JB_PENERIMA_NOISY != kosong {
+                    isi saring = dex_baru(
+                        "Landroid/content/IntentFilter;",
+                        ["Ljava/lang/String;"],
+                        dex_teks_java(
+                            "android.media.AUDIO_BECOMING_NOISY"))
+                    jika jb_sdk() >= 33 {
+                        dex_panggil(konteks,
+                            "Landroid/content/Context;",
+                            "registerReceiver",
+                            "Landroid/content/Intent;",
+                            ["Landroid/content/BroadcastReceiver;",
+                             "Landroid/content/IntentFilter;",
+                             "I"],
+                            JB_PENERIMA_NOISY, saring, 4)
+                    } kalau tidak {
+                        dex_panggil(konteks,
+                            "Landroid/content/Context;",
+                            "registerReceiver",
+                            "Landroid/content/Intent;",
+                            ["Landroid/content/BroadcastReceiver;",
+                             "Landroid/content/IntentFilter;"],
+                            JB_PENERIMA_NOISY, saring)
+                    }
+                }
+            }
+        } tangkap galat {
+            JB_PENERIMA_NOISY = kosong
+        }
         dex_panggil(sesi,
             "Landroid/media/session/MediaSession;",
             "setActive", "V", ["Z"], benar)
@@ -146,12 +228,15 @@ fungsi jb_sesi_samakan() {
             "Landroid/media/session/PlaybackState$Builder;",
             [])
         // PLAY 4 | PAUSE 2 | SKIP_NEXT 32 |
-        // SKIP_PREVIOUS 16 | STOP 1.
+        // SKIP_PREVIOUS 16 | STOP 1 | PLAY_PAUSE 512.
+        // PLAY_PAUSE wajib untuk tombol headset/
+        // Bluetooth satu ketuk; uji-v0.19 tidak
+        // mengiklankannya.
         dex_panggil(keadaan,
             "Landroid/media/session/PlaybackState$Builder;",
             "setActions",
             "Landroid/media/session/PlaybackState$Builder;",
-            ["J"], 55)
+            ["J"], 567)
         isi status = 2
         isi kecepatan = 0
         jika JB_NOTIF_SEDANG {

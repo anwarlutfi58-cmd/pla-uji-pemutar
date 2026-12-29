@@ -211,6 +211,10 @@ fungsi panggil_mesin(nama, args) {
         kembali nilai_angka(mentah_unduh_hapus(
             arg_angka(args, 0)))
     }
+    jika nama == "aliran_lupakan" {
+        mesin_aliran_lupakan(arg_teks(args, 0))
+        kembali nilai_kosong()
+    }
     jika nama == "gambar_lagu" {
         kembali nilai_angka(mentah_gambar_lagu(
             arg_angka(args, 0), arg_angka(args, 1),

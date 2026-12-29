@@ -23,11 +23,34 @@ fungsi yt_kode_url(teks_masuk) {
     kembali hasil
 }
 
+// Daftar instance di-cache 30 menit seperti
+// InvidiousFallback asli; uji-v0.19 mengambil daftar ini
+// ulang tiap lagu dan tiap pencarian, dan satu timeout
+// daftar saja bisa menahan aliran puluhan detik.
+isi YT_INSTANCE_CACHE = []
+isi YT_INSTANCE_WAKTU = 0
+isi YT_INSTANCE_SUKSES = ""
+
+fungsi yt_sekarang_ms() {
+    isi hasil = 0
+    coba {
+        hasil = mentah_sekarang_ms()
+    } tangkap galat {
+        hasil = 0
+    }
+    kembali hasil
+}
+
 fungsi yt_invidious_instance() {
+    isi sekarang = yt_sekarang_ms()
+    jika panjang(YT_INSTANCE_CACHE) > 0 dan sekarang > 0 dan
+            sekarang - YT_INSTANCE_WAKTU < 1800000 {
+        kembali YT_INSTANCE_CACHE
+    }
     isi hasil = []
-    isi jawaban = mentah_http(
+    isi jawaban = mentah_http_batas(
         "https://api.invidious.io/instances.json", "GET", "",
-        "User-Agent: PLA Player")
+        "User-Agent: PLA Player", 6000)
     jika panjang(jawaban) > 0 {
         isi akar = json_urai(jawaban)
         jika yt_adalah_daftar(akar) {
@@ -58,15 +81,36 @@ fungsi yt_invidious_instance() {
         }
         jika bukan sudah { tambah(hasil, tetap) }
     }
-    kembali hasil
+    // Instance yang terakhir berhasil dicoba paling dulu;
+    // daftar dipotong 8 supaya cadangan tidak berderet
+    // panjang menahan lagu Bos.
+    isi urut = []
+    jika YT_INSTANCE_SUKSES != "" {
+        tambah(urut, YT_INSTANCE_SUKSES)
+    }
+    untuk satu dalam hasil {
+        isi sudah = salah
+        untuk ada_satu dalam urut {
+            jika ada_satu == satu { sudah = benar }
+        }
+        jika bukan sudah dan panjang(urut) < 8 {
+            tambah(urut, satu)
+        }
+    }
+    YT_INSTANCE_CACHE = urut
+    YT_INSTANCE_WAKTU = sekarang
+    kembali urut
 }
 
 fungsi yt_cari_invidious(kata) {
+    isi dicoba = 0
     untuk basis dalam yt_invidious_instance() {
-        isi jawaban = mentah_http(basis +
+        jika dicoba >= 4 { kembali [] }
+        dicoba = dicoba + 1
+        isi jawaban = mentah_http_batas(basis +
             "/api/v1/search?q=" + yt_kode_url(kata) +
             "&type=video", "GET", "",
-            "User-Agent: PLA Player")
+            "User-Agent: PLA Player", 8000)
         isi akar = kosong
         jika panjang(jawaban) > 0 {
             akar = json_urai(jawaban)
@@ -85,7 +129,10 @@ fungsi yt_cari_invidious(kata) {
                 }
             }
         }
-        jika panjang(daftar) > 0 { kembali daftar }
+        jika panjang(daftar) > 0 {
+            YT_INSTANCE_SUKSES = basis
+            kembali daftar
+        }
     }
     kembali []
 }
@@ -107,182 +154,5 @@ fungsi mesin_cari_youtube(kata) {
         kembali [daftar, "Invidious"]
     }
     kembali [[], ""]
-}
-
-// ---------- karya channel (Beranda Cerdas) ----------
-// Padanan YoutubeRepository.channelSongsByName +
-// InnerTubeClient.searchChannels/channelVideos +
-// SearchRanker.channelMatch asli: nama channel dicari
-// dulu supaya browseId ketemu, karya channel diambil
-// lewat browse, gagal/kosong jatuh ke pencarian
-// berperingkat nama channel (karya channel sendiri di
-// atas). Shorts disaring seperti cleanResults asli.
-
-fungsi yt_normalisasi(teks_masuk) {
-    isi kecil = huruf_kecil(rapikan_teks(teks_masuk))
-    isi hasil = ""
-    isi i = 0
-    selama i < panjang(kecil) {
-        isi huruf = potong_teks(kecil, i, i + 1)
-        jika mengandung("abcdefghijklmnopqrstuvwxyz" +
-                "0123456789", huruf) {
-            hasil = hasil + huruf
-        } kalau tidak {
-            hasil = hasil + " "
-        }
-        i = i + 1
-    }
-    isi rapat = ""
-    isi spasi_sebelum = benar
-    isi j = 0
-    selama j < panjang(hasil) {
-        isi h = potong_teks(hasil, j, j + 1)
-        jika h == " " {
-            jika bukan spasi_sebelum {
-                rapat = rapat + " "
-                spasi_sebelum = benar
-            }
-        } kalau tidak {
-            rapat = rapat + h
-            spasi_sebelum = salah
-        }
-        j = j + 1
-    }
-    kembali rapikan_teks(rapat)
-}
-
-fungsi yt_saring_pendek(daftar) {
-    isi hasil = []
-    untuk lagu_satu dalam daftar {
-        isi pendek = lagu_satu[3] >= 1 dan
-            lagu_satu[3] <= 60
-        jika mengandung(huruf_kecil(lagu_satu[1]),
-                "#shorts") {
-            pendek = benar
-        }
-        jika bukan pendek { tambah(hasil, lagu_satu) }
-    }
-    kembali hasil
-}
-
-// Cari channel by nama: kembali [id, nama] pasangan
-// terbaik (persis 3, mengandung 2), atau kosong.
-fungsi yt_cari_saluran(nama) {
-    isi badan = yt_badan_dasar("WEB", "2.20240111.01.00",
-                               YT_UA_WEB)
-    badan["query"] = nama
-    isi akar = yt_post("www.youtube.com", "search",
-        YT_KUNCI_WEB, badan, "1", "2.20240111.01.00",
-        YT_UA_WEB)
-    jika akar == kosong { kembali kosong }
-    isi item = []
-    yt_kumpul(akar, "channelRenderer", item, 0)
-    isi q = yt_normalisasi(nama)
-    isi terbaik = kosong
-    isi skor_terbaik = 1
-    untuk r dalam item {
-        coba {
-            isi id = yt_teks_dari(yt_ambil(r, "channelId"))
-            isi judul = yt_ambil(r, "title")
-            isi nama_saluran = yt_teks_dari(
-                yt_ambil(judul, "simpleText"))
-            jika nama_saluran == "" {
-                nama_saluran = yt_runs_teks(judul)
-            }
-            isi n = yt_normalisasi(nama_saluran)
-            isi skor = 0 - 1
-            jika n != "" dan n == q { skor = 3 }
-            jika n != "" dan skor < 0 dan
-                    (mengandung(n, q) atau
-                     mengandung(q, n)) {
-                skor = 2
-            }
-            jika id != "" dan skor > skor_terbaik {
-                skor_terbaik = skor
-                terbaik = [id, nama_saluran]
-            }
-        } tangkap galat {
-            terbaik = terbaik
-        }
-    }
-    kembali terbaik
-}
-
-// Item lockup halaman channel, sama parseLockup lama.
-fungsi yt_urai_lockup(r, daftar, nama_saluran) {
-    coba {
-        jika yt_teks_dari(yt_ambil(r, "contentType")) !=
-                "LOCKUP_CONTENT_TYPE_VIDEO" {
-            kembali kosong
-        }
-        isi teks_r = json_teks(r)
-        jika mengandung(teks_r, "reelWatchEndpoint") atau
-                mengandung(teks_r,
-                    "shortsLockupViewModel") {
-            kembali kosong
-        }
-        isi id = yt_teks_dari(yt_ambil(r, "contentId"))
-        isi meta = yt_ambil(yt_ambil(r, "metadata"),
-            "lockupMetadataViewModel")
-        isi judul = yt_teks_dari(yt_ambil(
-            yt_ambil(meta, "title"), "content"))
-        isi channel = ""
-        isi baris_meta = yt_ambil(yt_ambil(yt_ambil(meta,
-            "metadata"), "contentMetadataViewModel"),
-            "metadataRows")
-        jika yt_adalah_daftar(baris_meta) dan
-                panjang(baris_meta) > 0 {
-            isi bagian = yt_ambil(baris_meta[0], "parts")
-            jika yt_adalah_daftar(bagian) dan
-                    panjang(bagian) > 0 {
-                channel = yt_teks_dari(yt_ambil(
-                    yt_ambil(bagian[0], "text"),
-                    "content"))
-            }
-        }
-        jika channel == "" { channel = nama_saluran }
-        yt_tambah_unik(daftar,
-            yt_lagu_baru(id, judul, channel, 0))
-    } tangkap galat {
-        kembali kosong
-    }
-    kembali kosong
-}
-
-// Video channel lewat browse, sama channelVideos lama.
-fungsi yt_video_saluran(id_saluran, nama_saluran) {
-    isi badan = yt_badan_dasar("WEB", "2.20240111.01.00",
-                               YT_UA_WEB)
-    badan["browseId"] = id_saluran
-    isi akar = yt_post("www.youtube.com", "browse",
-        YT_KUNCI_WEB, badan, "1", "2.20240111.01.00",
-        YT_UA_WEB)
-    isi daftar = []
-    jika akar == kosong { kembali daftar }
-    isi item = []
-    yt_kumpul(akar, "videoRenderer", item, 0)
-    untuk r dalam item {
-        isi teks_r = json_teks(r)
-        jika bukan mengandung(teks_r, "reelWatchEndpoint") {
-            yt_urai_item_video(r, daftar)
-        }
-    }
-    isi lockup = []
-    yt_kumpul(akar, "lockupViewModel", lockup, 0)
-    untuk r dalam lockup {
-        yt_urai_lockup(r, daftar, nama_saluran)
-    }
-    // Baris lockup bisa tanpa nama channel: isi nama
-    // channel yang dibuka, seperti asli.
-    isi hasil = []
-    untuk lagu_satu dalam daftar {
-        jika lagu_satu[2] == "" {
-            tambah(hasil, [lagu_satu[0], lagu_satu[1],
-                nama_saluran, lagu_satu[3]])
-        } kalau tidak {
-            tambah(hasil, lagu_satu)
-        }
-    }
-    kembali yt_saring_pendek(hasil)
 }
 

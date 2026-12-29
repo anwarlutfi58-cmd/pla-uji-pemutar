@@ -12,10 +12,17 @@ fungsi terima_kerja() {
     jika panjang(baris) == 0 { kembali kosong }
     isi kepala = pisah_teks(baris[0], "\t")
     jika kepala[0] == "GAGAL" {
+        jika jenis == "siapkan" {
+            // Pra-muat gagal: lagu yang bunyi jangan
+            // diganggu, pesan jangan ditimpa.
+            id_pra_muat = ""
+            teruskan_tunda()
+            kembali kosong
+        }
         isi sebab = "Kerja gagal. Coba lagi."
         jika panjang(kepala) >= 2 { sebab = kepala[1] }
         pesan = sebab
-        jika jenis == "putar" {
+        jika jenis == "putar" atau jenis == "siapkan" {
             pustaka_pemutar_jeda(pemutar)
             niat_putar = salah
         }
@@ -198,20 +205,22 @@ fungsi terima_kerja() {
         teruskan_tunda()
         kembali kosong
     }
-    jika jenis == "putar" {
+    jika jenis == "putar" atau jenis == "siapkan" {
         // OK, url, mime, bitrate, sumber
         jika panjang(kepala) < 2 { kembali kosong }
         isi url = kepala[1]
         isi id_hasil = ""
         jika panjang(kepala) >= 6 { id_hasil = kepala[5] }
         jika id_hasil != id_sekarang() {
-            // Bos sudah pindah lagu saat aliran diambil;
-            // aliran lama dibuang, lagu sekarang diminta.
-            jika niat_putar {
-                minta_aliran(posisi_diminta)
-            }
+            // Hasil pra-muat lagu berikut disimpan siap;
+            // permintaan Bos yang tertunda diteruskan.
+            id_siap_url = id_hasil
+            url_siap = url
+            id_pra_muat = ""
+            teruskan_tunda()
             kembali kosong
         }
+        id_pra_muat = ""
         jika niat_putar {
             mulai_aliran(url, posisi_diminta)
         } kalau tidak {
@@ -221,6 +230,7 @@ fungsi terima_kerja() {
                 pustaka_pemutar_judul_sekarang(pemutar) +
                 ". Ketuk Putar untuk mendengar."
         }
+        teruskan_tunda()
         kembali kosong
     }
     kembali kosong

@@ -3,6 +3,38 @@
 Aplikasi uji terpisah (paket `id.pla.ujipemutar`), BUKAN
 PLA Player resmi dan tidak masuk katalog PLA Store.
 
+uji-v0.20 memperbaiki keluhan Bos atas uji-v0.19:
+aliran lagu gagal diambil, ketuk judul lama, gambar
+lagu kotak abu-abu kosong, notifikasi latar belakang
+dan tombol Putar/Stop headset Bluetooth belum
+berfungsi, lagu selesai tidak lanjut di latar
+belakang. Sebab lama: tiap jalur cadangan HTTP bisa
+menunggu 45 detik berurutan (player ANDROID, WEB,
+daftar instance Invidious diambil ulang tiap lagu,
+lalu instance satu-satu tanpa batas jumlah), gambar
+hanya hqdefault batas 8/12 detik satu antrean dan
+gagal diantre ulang tiap gambar layar, sesi media
+tidak mengiklankan PLAY_PAUSE dan tidak ada fokus
+audio/penerima tombol media. Sekarang batas total
+tiap permintaan pendek (player 7 detik, daftar
+instance 6 detik di-cache 30 menit, Invidious maks 4
+instance 7 detik, instance sukses dicoba dulu),
+klien WEB_REMIX ditambah, cache alamat aliran,
+pra-muat lagu berikut selagi lagu bunyi, MediaPlayer
+macet siap lebih 20 detik kosongkan cache dan coba
+jalur lain sekali, galat aliran juga coba sekali
+alamat segar. Gambar mqdefault kecil lalu hqdefault
+lalu default batas 3/5 detik, gagal tidak diantre
+ulang 60 detik, antrean maks 24, gambar lagu yang
+diputar tiba menyegarkan sesi media dan notifikasi.
+Fokus audio diminta (AudioFocusRequest, telepon/
+aplikasi lain jeda, duck volume kecil), aksi sesi
+567 termasuk PLAY_PAUSE, penerima tombol media
+headset/Bluetooth (putar/jeda, berhenti, berikutnya,
+sebelumnya, putar, jeda), headset dicabut jeda.
+Uji logika 296 pemeriksaan. Bukti komputer saja;
+belum terbukti di HP Bos.
+
 uji-v0.19 memperbaiki keluhan Bos atas uji-v0.18:
 tombol Sebelumnya dan Berikutnya belum berfungsi
 ketika di latar belakang, dan baris lagu judul hati
@@ -365,9 +397,9 @@ Berhenti. Menu titik tiga lagu: Bagikan dan Unduh
 Audio. Halaman Unduhan: ketuk lagu selesai memutar
 offline. Sedang Diputar: Equalizer dan gambar lagu.
 
-Uji komputer: `uji-logika-pemutar.nus` 289 pemeriksaan
+Uji komputer: `uji-logika-pemutar.nus` 296 pemeriksaan
 SEMUA LULUS dengan jaringan tiruan bentuk jawaban
 YouTube (termasuk cari channel dan browse karya
 channel). DEX diperiksa `uji-dex-program/verifikasi-dex.py`
 wajib 0 kesalahan. Build GitHub Actions dari sumber,
-artefak PlaUjiPemutar, prerelease uji-v0.17.
+artefak PlaUjiPemutar, prerelease uji-v0.20.

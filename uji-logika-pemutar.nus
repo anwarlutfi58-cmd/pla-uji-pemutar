@@ -131,6 +131,12 @@ fungsi suara_selesai() {
     kembali 0
 }
 fungsi suara_galat() { kembali 0 }
+isi catatan_lupakan = ""
+fungsi aliran_lupakan(id) {
+    catatan_lupakan = id
+    mesin_aliran_lupakan(id)
+    kembali kosong
+}
 fungsi notifikasi_putar(judul, channel, sedang, id,
         posisi, durasi) {
     tambah(catatan_notif,
@@ -203,6 +209,15 @@ fungsi kode_byte(huruf) {
         i = i + 1
     }
     kembali 63
+}
+
+isi jumlah_player = 0
+isi batas_http_terakhir = 0
+fungsi mentah_sekarang_ms() { kembali 1000000000000 }
+fungsi mentah_http_batas(url, metode, badan, kepala,
+        batas_ms) {
+    batas_http_terakhir = batas_ms
+    kembali mentah_http(url, metode, badan, kepala)
 }
 
 // Jaringan tiruan bentuk jawaban YouTube sungguhan.
@@ -295,7 +310,9 @@ fungsi mentah_http(url, metode, badan, kepala) {
             "\"Peterpan\"}}}]}}"
     }
     jika mengandung(url, "/player") {
-        jika mengandung(badan, "ANDROID") {
+        jumlah_player = jumlah_player + 1
+        jika mengandung(badan, "ANDROID") atau
+                mengandung(badan, "WEB_REMIX") {
             kembali "{\"playabilityStatus\":" +
                 "{\"status\":\"UNPLAYABLE\"}}"
         }
@@ -1428,6 +1445,45 @@ fungsi utama() {
     layar = "beranda"
     gulir_daftar = 0
     gambar()
+    // uji-v0.20 keluhan Bos: aliran gagal/lama, gambar
+    // kosong, headset. Cache aliran: panggilan kedua
+    // lagu sama tidak ke jaringan lagi; batas player
+    // pendek 7 detik; lupakan memaksa ambil segar.
+    isi player_sebelum = jumlah_player
+    isi aliran_cache1 = mesin_aliran_youtube(
+        "idcache0001", "Menengah")
+    periksa("aliran cache pertama didapat",
+        aliran_cache1 != kosong, benar)
+    periksa("batas player pendek cepat",
+        batas_http_terakhir, 7000)
+    isi player_sesudah1 = jumlah_player
+    isi aliran_cache2 = mesin_aliran_youtube(
+        "idcache0001", "Menengah")
+    periksa("aliran cache kedua tanpa jaringan",
+        jumlah_player, player_sesudah1)
+    periksa("aliran cache url sama",
+        aliran_cache2[0], aliran_cache1[0])
+    mesin_aliran_lupakan("idcache0001")
+    isi aliran_cache3 = mesin_aliran_youtube(
+        "idcache0001", "Menengah")
+    periksa("aliran lupakan ambil segar",
+        jumlah_player > player_sesudah1, benar)
+    // Pra-muat lagu berikut masuk siap tanpa mengganggu.
+    daftar_lagu = [["idpra000001", "Lagu Pra Satu",
+        "Channel Pra", 200],
+        ["idpra000002", "Lagu Pra Dua", "Channel Pra",
+        210]]
+    pemutar["indeks"] = 0
+    id_siap_url = ""
+    url_siap = ""
+    id_pra_muat = ""
+    sedang_kerja = ""
+    niat_putar = benar
+    pra_muat_berikutnya()
+    periksa("pra-muat lagu berikut siap",
+        id_siap_url, "idpra000002")
+    periksa("pra-muat url siap ada",
+        panjang(url_siap) > 0, benar)
     // uji-v0.13: tidak ada satu pun pemberhentian
     // TalkBack berlabel kosong di semua layar yang
     // dilewati skenario ini; label kosong = tidak

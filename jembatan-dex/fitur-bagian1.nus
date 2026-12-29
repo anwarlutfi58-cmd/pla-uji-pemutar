@@ -18,6 +18,9 @@ isi JB_GAMBAR_ID = []
 isi JB_GAMBAR_BITMAP = []
 isi JB_GAMBAR_ANTRE = []
 isi JB_GAMBAR_JALAN = salah
+isi JB_GAMBAR_GAGAL_ID = []
+isi JB_GAMBAR_GAGAL_WAKTU = []
+isi JB_PENERIMA_NOISY = kosong
 
 fungsi jb_intent_kelas(nama) {
     isi sendiri = jb_paket_sendiri()

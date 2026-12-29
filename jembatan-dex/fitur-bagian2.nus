@@ -126,6 +126,73 @@ fungsi jb_penerima(penerima, konteks, intent) {
             jika nilai != kosong {
                 aksi = dex_dari_java(nilai)
             }
+            // Tombol headset/Bluetooth + headset dicabut.
+            isi nama_aksi_intent = ""
+            isi nilai_aksi = dex_panggil(intent,
+                "Landroid/content/Intent;", "getAction",
+                "Ljava/lang/String;", [])
+            jika nilai_aksi != kosong {
+                nama_aksi_intent =
+                    dex_dari_java(nilai_aksi)
+            }
+            jika nama_aksi_intent ==
+                    "android.media.AUDIO_BECOMING_NOISY" {
+                aksi = "putar_jeda_jika_bunyi"
+            }
+            jika nama_aksi_intent ==
+                    "android.intent.action.MEDIA_BUTTON" {
+                isi kejadian = dex_panggil(intent,
+                    "Landroid/content/Intent;",
+                    "getParcelableExtra",
+                    "Landroid/os/Parcelable;",
+                    ["Ljava/lang/String;"],
+                    dex_teks_java(
+                        "android.intent.extra.KEY_EVENT"))
+                jika kejadian != kosong {
+                    isi gerak = dex_panggil(kejadian,
+                        "Landroid/view/KeyEvent;",
+                        "getAction", "I", [])
+                    isi kode_tombol = dex_panggil(kejadian,
+                        "Landroid/view/KeyEvent;",
+                        "getKeyCode", "I", [])
+                    // Hanya tekan turun, bukan lepas,
+                    // supaya satu ketuk satu aksi.
+                    jika gerak == 0 {
+                        jika kode_tombol == 85 {
+                            aksi = "putar_jeda"
+                        }
+                        jika kode_tombol == 86 {
+                            aksi = "berhenti"
+                        }
+                        jika kode_tombol == 87 {
+                            aksi = "berikutnya"
+                        }
+                        jika kode_tombol == 88 {
+                            aksi = "sebelumnya"
+                        }
+                        jika kode_tombol == 126 {
+                            aksi = "putar_saja"
+                        }
+                        jika kode_tombol == 127 {
+                            aksi = "jeda_saja"
+                        }
+                    }
+                }
+            }
+        }
+        jika aksi == "putar_jeda_jika_bunyi" {
+            aksi = ""
+            jika JB_NOTIF_SEDANG { aksi = "putar_jeda" }
+        }
+        jika aksi == "putar_saja" {
+            aksi = ""
+            jika bukan JB_NOTIF_SEDANG {
+                aksi = "putar_jeda"
+            }
+        }
+        jika aksi == "jeda_saja" {
+            aksi = ""
+            jika JB_NOTIF_SEDANG { aksi = "putar_jeda" }
         }
         jika aksi != "" dan JB_VM_SIAP dan
                 JB_UTAMA_SUDAH dan

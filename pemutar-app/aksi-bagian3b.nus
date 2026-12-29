@@ -1,0 +1,118 @@
+// Samakan posisi pustaka dengan MediaPlayer. Lagu selesai
+// sendiri lanjut sesuai mode ulang; galat aliran
+// diberitahukan jujur, tidak diam.
+fungsi samakan_posisi() {
+    jika suara_galat() == 1 {
+        // Alamat aliran bisa basi/ditolak: kosongkan
+        // cache dan coba sekali alamat segar sebelum
+        // menyerah, seperti pemulihan aliran asli.
+        aliran_lupakan(id_sekarang())
+        id_termuat = ""
+        jika niat_putar dan percobaan_aliran < 1 {
+            percobaan_aliran = percobaan_aliran + 1
+            minta_aliran(pustaka_pemutar_posisi(pemutar))
+        } kalau tidak jika
+                pustaka_pemutar_sedang_putar(pemutar) {
+            pustaka_pemutar_jeda(pemutar)
+            niat_putar = salah
+            pesan = "Aliran lagu terputus atau gagal " +
+                "diputar. Ketuk Putar untuk mencoba lagi."
+            umumkan(pesan)
+            simpan_semua()
+        }
+        kembali kosong
+    }
+    // MediaPlayer macet menyiapkan aliran lebih 20 detik:
+    // jangan menggantung; coba sekali alamat segar.
+    jika niat_putar dan id_termuat != "" dan
+            suara_siap() == 0 dan
+            waktu_mulai_aliran > 0 dan
+            sekarang_ms() - waktu_mulai_aliran > 20000 {
+        aliran_lupakan(id_sekarang())
+        id_termuat = ""
+        waktu_mulai_aliran = 0
+        jika percobaan_aliran < 1 {
+            percobaan_aliran = percobaan_aliran + 1
+            pesan = "Aliran lama, mencoba jalur lain, " +
+                pustaka_pemutar_judul_sekarang(pemutar)
+            umumkan(pesan)
+            minta_aliran(posisi_diminta)
+        } kalau tidak {
+            pustaka_pemutar_jeda(pemutar)
+            niat_putar = salah
+            pesan = "Aliran lagu ini lama sekali " +
+                "diambil. Ketuk Putar untuk mencoba lagi."
+            umumkan(pesan)
+        }
+        kembali kosong
+    }
+    jika suara_siap() == 1 {
+        percobaan_aliran = 0
+        waktu_mulai_aliran = 0
+        jika niat_putar { pra_muat_berikutnya() }
+    }
+    jika suara_siap() == 1 dan id_termuat != "" {
+        pustaka_pemutar_atur_posisi(pemutar,
+                                    suara_posisi())
+        isi durasi_aliran = suara_durasi()
+        isi lagu = lagu_sekarang()
+        jika durasi_aliran > 0 dan lagu != kosong dan
+                lagu[3] == 0 {
+            lagu[3] = durasi_aliran
+            pemutar["antrian"][pemutar["indeks"]][1] =
+                durasi_aliran
+        }
+    }
+    jika suara_selesai() == 1 {
+        isi lanjut = pustaka_pemutar_selesai(pemutar)
+        jika lanjut {
+            minta_aliran(0)
+        } kalau tidak {
+            niat_putar = salah
+            id_termuat = ""
+            pesan = "Selesai, " +
+                pustaka_pemutar_judul_sekarang(pemutar) +
+                ". Ketuk Putar untuk mengulang dari awal."
+            umumkan(pesan)
+            pustaka_pemutar_atur_posisi(pemutar, 0)
+            simpan_semua()
+        }
+    }
+    sinkron_notifikasi()
+    kembali kosong
+}
+
+// Beranda Cerdas seperti loadHomeFeed asli: peringkat
+// channel dari riwayat/favorit/kata pencarian, cache
+// tampil seketika, basi/kosong diperbarui di latar
+// (cache segar 6 jam tidak diambil ulang).
+fungsi muat_beranda_cerdas() {
+    saluran_beranda = peringkat_saluran(
+        lagu_dari_id(pemutar["terakhir"]),
+        lagu_dari_id(pemutar["favorit"]),
+        riwayat_cari)
+    daftar_tampil = daftar_beranda()
+    gulir_daftar = 0
+    pesan = status_beranda()
+    jika panjang(saluran_beranda) == 0 {
+        kembali kosong
+    }
+    isi segar = sekarang_ms() - umpan_waktu_ms <
+        6 * 60 * 60 * 1000
+    jika panjang(daftar_tampil) > 0 dan segar dan
+            umpan_waktu_ms > 0 {
+        kembali kosong
+    }
+    jika beranda_sedang_muat atau sedang_kerja != "" {
+        kembali kosong
+    }
+    sedang_kerja = "beranda"
+    beranda_sedang_muat = benar
+    jika kerja_mulai("beranda",
+            gabung_teks(saluran_beranda, "\n")) != 1 {
+        sedang_kerja = ""
+        beranda_sedang_muat = salah
+    }
+    kembali kosong
+}
+

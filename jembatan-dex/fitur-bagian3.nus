@@ -182,32 +182,46 @@ fungsi mentah_unduh_hapus(id_unduh) {
     kembali ok
 }
 
-// Gambar lagu YouTube: ambil hqdefault di utas latar,
-// simpan cache, gambar ulang saat tiba. Kotak kosong
-// hanya selama gambar belum tiba/gagal.
-fungsi jb_ambil_gambar(id) {
+// Gambar lagu YouTube: mqdefault kecil dulu (320x180,
+// cepat di HP RAM kecil seperti ThumbnailPolicy asli),
+// gagal jatuh hqdefault lalu default. Batas sambung
+// 3 detik baca 5 detik, kepala User-Agent, kode HTTP
+// diperiksa. Uji-v0.19 hanya hqdefault batas 8/12 detik
+// satu antrean: satu gambar macet menahan semua baris
+// jadi kotak abu-abu, dan gagal diantre ulang tiap
+// gambar layar tanpa henti.
+fungsi jb_ambil_gambar_satu(url) {
     isi bitmap = kosong
     coba {
-        isi url = "https://i.ytimg.com/vi/" + id +
-            "/hqdefault.jpg"
         isi url_obj = dex_baru("Ljava/net/URL;",
             ["Ljava/lang/String;"], dex_teks_java(url))
         isi sambungan = dex_panggil(url_obj,
             "Ljava/net/URL;", "openConnection",
             "Ljava/net/URLConnection;", [])
         dex_panggil(sambungan, "Ljava/net/URLConnection;",
-            "setConnectTimeout", "V", ["I"], 8000)
+            "setConnectTimeout", "V", ["I"], 3000)
         dex_panggil(sambungan, "Ljava/net/URLConnection;",
-            "setReadTimeout", "V", ["I"], 12000)
-        isi aliran = dex_panggil(sambungan,
-            "Ljava/net/URLConnection;", "getInputStream",
-            "Ljava/io/InputStream;", [])
-        bitmap = dex_statis(
-            "Landroid/graphics/BitmapFactory;",
-            "decodeStream", "Landroid/graphics/Bitmap;",
-            ["Ljava/io/InputStream;"], aliran)
-        dex_panggil(aliran, "Ljava/io/InputStream;",
-            "close", "V", [])
+            "setReadTimeout", "V", ["I"], 5000)
+        dex_panggil(sambungan, "Ljava/net/URLConnection;",
+            "setRequestProperty", "V",
+            ["Ljava/lang/String;", "Ljava/lang/String;"],
+            dex_teks_java("User-Agent"),
+            dex_teks_java("PLA Player"))
+        isi kode = dex_panggil(sambungan,
+            "Ljava/net/HttpURLConnection;",
+            "getResponseCode", "I", [])
+        jika kode == 200 {
+            isi aliran = dex_panggil(sambungan,
+                "Ljava/net/URLConnection;",
+                "getInputStream", "Ljava/io/InputStream;",
+                [])
+            bitmap = dex_statis(
+                "Landroid/graphics/BitmapFactory;",
+                "decodeStream", "Landroid/graphics/Bitmap;",
+                ["Ljava/io/InputStream;"], aliran)
+            dex_panggil(aliran, "Ljava/io/InputStream;",
+                "close", "V", [])
+        }
         dex_panggil(sambungan,
             "Ljava/net/HttpURLConnection;", "disconnect",
             "V", [])
@@ -215,6 +229,16 @@ fungsi jb_ambil_gambar(id) {
         bitmap = kosong
     }
     kembali bitmap
+}
+
+fungsi jb_ambil_gambar(id) {
+    untuk nama dalam ["mqdefault", "hqdefault", "default"] {
+        isi bitmap = jb_ambil_gambar_satu(
+            "https://i.ytimg.com/vi/" + id + "/" + nama +
+            ".jpg")
+        jika bitmap != kosong { kembali bitmap }
+    }
+    kembali kosong
 }
 
 fungsi jb_gambar_lagu_jalan() {
@@ -240,6 +264,11 @@ fungsi jb_gambar_lagu_jalan() {
             isi pegangan = jb_kunci_lepas_sementara()
             isi bitmap = jb_ambil_gambar(id)
             jb_kunci_pasang_lagi(pegangan)
+            jika bitmap == kosong {
+                tambah(JB_GAMBAR_GAGAL_ID, id)
+                tambah(JB_GAMBAR_GAGAL_WAKTU,
+                    mentah_sekarang_ms())
+            }
             jika bitmap != kosong dan
                     jb_gambar_cache(id) == kosong {
                 tambah(JB_GAMBAR_ID, id)
@@ -257,6 +286,29 @@ fungsi jb_gambar_lagu_jalan() {
                     }
                     JB_GAMBAR_ID = sisa_id
                     JB_GAMBAR_BITMAP = sisa_bm
+                }
+            }
+            // Gambar lagu yang sedang diputar tiba:
+            // segarkan sesi media + notifikasi supaya
+            // gambar penuh panel ikut tampil.
+            jika bitmap != kosong dan
+                    id == JB_NOTIF_ID_LAGU {
+                jb_sesi_samakan()
+                coba {
+                    isi manajer = jb_layanan("notification")
+                    isi notifikasi =
+                        jb_bangun_notifikasi()
+                    jika manajer != kosong dan
+                            notifikasi != kosong {
+                        dex_panggil(manajer,
+                            "Landroid/app/NotificationManager;",
+                            "notify", "V",
+                            ["I",
+                             "Landroid/app/Notification;"],
+                            1001, notifikasi)
+                    }
+                } tangkap galat {
+                    id = id
                 }
             }
             jb_lepas_kunci()

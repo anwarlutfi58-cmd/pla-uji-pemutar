@@ -1,8 +1,13 @@
 // Jembatan internet mentah PlaUjiPemutar: satu panggilan
 // HTTP GET atau POST dengan kepala, badan jawaban teks
 // paling banyak 4 MiB (jawaban cari YouTube bisa ratusan
-// KiB), batas sambung 10 detik, batas baca 25 detik,
-// tunggu total 45 detik. Pekerjaan jaringan di utas
+// KiB). Keluhan Bos uji-v0.19: ketuk judul lama sekali
+// dan aliran gagal; sebabnya tiap jalur cadangan bisa
+// menunggu 45 detik berurutan (player, daftar instance,
+// lalu instance satu-satu). Sekarang tiap permintaan
+// punya batas total sendiri (mentah_http_batas), batas
+// sambung+baca di dalam batas itu, jadi jalur gagal
+// cepat lanjut cadangan berikutnya. Pekerjaan di utas
 // pekerja sendiri; pemanggil menunggu terbatas dengan
 // kunci utama dilepas, sama pola internet PlaUjiToko.
 // Keputusan YouTube ada di mesin-pemutar, di sini hanya
@@ -57,10 +62,17 @@ fungsi jb_http_kerja() {
             dex_teks_java(JB_HTTP_URL))
         sambungan = dex_panggil(url_obj, "Ljava/net/URL;",
             "openConnection", "Ljava/net/URLConnection;", [])
+        isi batas = JB_HTTP_BATAS_MS
+        jika batas < 3000 { batas = 3000 }
+        isi batas_sambung = lantai(batas / 4)
+        jika batas_sambung > 5000 { batas_sambung = 5000 }
+        jika batas_sambung < 1200 { batas_sambung = 1200 }
+        isi batas_baca = batas - batas_sambung - 400
+        jika batas_baca < 1500 { batas_baca = 1500 }
         dex_panggil(sambungan, "Ljava/net/URLConnection;",
-            "setConnectTimeout", "V", ["I"], 10000)
+            "setConnectTimeout", "V", ["I"], batas_sambung)
         dex_panggil(sambungan, "Ljava/net/URLConnection;",
-            "setReadTimeout", "V", ["I"], 25000)
+            "setReadTimeout", "V", ["I"], batas_baca)
         dex_panggil(sambungan,
             "Ljava/net/HttpURLConnection;",
             "setInstanceFollowRedirects", "V", ["Z"], benar)
@@ -177,6 +189,15 @@ fungsi jb_internet_lepas_jalan() {
 // HTTP mentah: url, metode GET/POST, badan teks, kepala
 // baris "Nama: nilai". Kembali badan jawaban, "" gagal.
 fungsi mentah_http(url, metode, badan, kepala) {
+    kembali mentah_http_batas(url, metode, badan, kepala,
+        20000)
+}
+
+// HTTP dengan batas total milidetik: jalur aliran memakai
+// batas pendek supaya cadangan cepat dicoba, bukan
+// menunggu puluhan detik di satu jalur mati.
+fungsi mentah_http_batas(url, metode, badan, kepala,
+        batas_ms) {
     jika bukan jb_url_sah(url) atau panjang(url) > 4095 {
         kembali ""
     }
@@ -194,6 +215,10 @@ fungsi mentah_http(url, metode, badan, kepala) {
     JB_HTTP_BADAN = badan
     JB_HTTP_KEPALA = kepala
     JB_HTTP_HASIL = ""
+    JB_HTTP_BATAS_MS = batas_ms
+    jika JB_HTTP_BATAS_MS < 3000 {
+        JB_HTTP_BATAS_MS = 3000
+    }
     isi pendengar = jb_buat_objek("PendengarInternet")
     isi utas = kosong
     jika pendengar != kosong {
@@ -207,7 +232,7 @@ fungsi mentah_http(url, metode, badan, kepala) {
         isi selesai = salah
         coba {
             dex_panggil(utas, "Ljava/lang/Thread;", "join",
-                "V", ["J"], 45000)
+                "V", ["J"], JB_HTTP_BATAS_MS + 1500)
             selesai = bukan dex_panggil(utas,
                 "Ljava/lang/Thread;", "isAlive", "Z", [])
         } tangkap galat {

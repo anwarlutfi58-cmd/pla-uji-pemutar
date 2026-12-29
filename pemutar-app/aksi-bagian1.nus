@@ -50,6 +50,7 @@ fungsi mulai_aliran(url, posisi) {
     isi lagu = lagu_sekarang()
     jika suara_putar_url(url, posisi) == 1 {
         id_termuat = lagu[0]
+        waktu_mulai_aliran = sekarang_ms()
         pustaka_pemutar_putar(pemutar)
         jika atur_riwayat_putar {
             pustaka_pemutar_catat_terakhir(pemutar,
@@ -59,6 +60,7 @@ fungsi mulai_aliran(url, posisi) {
             lagu[2]
         umumkan(pesan)
     } kalau tidak {
+        aliran_lupakan(lagu[0])
         pustaka_pemutar_jeda(pemutar)
         niat_putar = salah
         pesan = "Aliran gagal diputar di HP ini. " +
@@ -67,6 +69,41 @@ fungsi mulai_aliran(url, posisi) {
     }
     sinkron_notifikasi()
     simpan_semua()
+    kembali kosong
+}
+
+// Pra-muat aliran lagu berikutnya selagi lagu sekarang
+// bunyi, seperti prefetch asli. Hanya lagu urutan
+// berikutnya (atau balik awal bila Ulang semua); hasil
+// masuk id_siap_url, gagal diam tidak mengganggu lagu
+// yang sedang bunyi.
+fungsi pra_muat_berikutnya() {
+    jika sedang_kerja != "" atau
+            kerja_status() == "jalan" {
+        kembali kosong
+    }
+    jika panjang(daftar_lagu) < 2 { kembali kosong }
+    isi indeks = pemutar["indeks"] + 1
+    jika indeks >= panjang(daftar_lagu) {
+        jika pemutar["mode_ulang"] == "semua" {
+            indeks = 0
+        } kalau tidak {
+            kembali kosong
+        }
+    }
+    isi lagu = daftar_lagu[indeks]
+    jika lagu[0] == id_sekarang() atau
+            lagu[0] == id_siap_url atau
+            lagu[0] == id_pra_muat {
+        kembali kosong
+    }
+    id_pra_muat = lagu[0]
+    sedang_kerja = "siapkan"
+    jika kerja_mulai("siapkan", lagu[0] + "\t" +
+            atur_kualitas) != 1 {
+        sedang_kerja = ""
+        id_pra_muat = ""
+    }
     kembali kosong
 }
 

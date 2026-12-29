@@ -1,0 +1,89 @@
+// Jembatan suara PlaUjiPemutar: aliran audio YouTube
+// sungguhan lewat MediaPlayer Android. Nada uji
+// ToneGenerator dibuang seluruhnya atas perintah Bos:
+// isi pemutar lama adalah YouTube dan tidak berubah.
+// Di sini hanya panggilan mentah: putar URL, lanjut,
+// jeda, berhenti, posisi, durasi, siap, selesai, galat.
+// Keputusan lagu berikutnya ada di program tamu dan
+// pustaka pemutar. Izin hanya INTERNET dari manifest.
+
+isi JB_SUARA_ALAT = kosong
+isi JB_SUARA_SIAP = salah
+isi JB_SUARA_MAUKAN = salah
+isi JB_SUARA_SELESAI = salah
+isi JB_SUARA_GALAT = salah
+isi JB_SUARA_POSISI_AWAL_MS = 0
+isi JB_SUARA_URL = ""
+
+fungsi mentah_sekarang_ms() {
+    isi hasil = 0
+    coba {
+        hasil = dex_statis("Landroid/os/SystemClock;",
+            "elapsedRealtime", "J", [])
+    } tangkap galat {
+        hasil = 0
+    }
+    kembali hasil
+}
+
+fungsi jb_suara_buat() {
+    jika JB_SUARA_ALAT != kosong {
+        kembali JB_SUARA_ALAT
+    }
+    coba {
+        JB_SUARA_ALAT = dex_baru(
+            "Landroid/media/MediaPlayer;", [])
+        // Atribut audio musik/media seperti ExoPlayer
+        // asli; STREAM_MUSIC cadangan bila gagal.
+        coba {
+            isi pembangun_atribut = dex_baru(
+                "Landroid/media/AudioAttributes$Builder;",
+                [])
+            dex_panggil(pembangun_atribut,
+                "Landroid/media/AudioAttributes$Builder;",
+                "setUsage",
+                "Landroid/media/AudioAttributes$Builder;",
+                ["I"], 1)
+            dex_panggil(pembangun_atribut,
+                "Landroid/media/AudioAttributes$Builder;",
+                "setContentType",
+                "Landroid/media/AudioAttributes$Builder;",
+                ["I"], 2)
+            isi atribut = dex_panggil(pembangun_atribut,
+                "Landroid/media/AudioAttributes$Builder;",
+                "build", "Landroid/media/AudioAttributes;",
+                [])
+            dex_panggil(JB_SUARA_ALAT,
+                "Landroid/media/MediaPlayer;",
+                "setAudioAttributes", "V",
+                ["Landroid/media/AudioAttributes;"],
+                atribut)
+        } tangkap galat {
+            dex_panggil(JB_SUARA_ALAT,
+                "Landroid/media/MediaPlayer;",
+                "setAudioStreamType", "V", ["I"], 3)
+        }
+        JB_PENDENGAR_SUARA = jb_buat_objek("PendengarSuara")
+        jika JB_PENDENGAR_SUARA != kosong {
+            dex_panggil(JB_SUARA_ALAT,
+                "Landroid/media/MediaPlayer;",
+                "setOnPreparedListener", "V",
+                ["Landroid/media/MediaPlayer$OnPreparedListener;"],
+                JB_PENDENGAR_SUARA)
+            dex_panggil(JB_SUARA_ALAT,
+                "Landroid/media/MediaPlayer;",
+                "setOnCompletionListener", "V",
+                ["Landroid/media/MediaPlayer$OnCompletionListener;"],
+                JB_PENDENGAR_SUARA)
+            dex_panggil(JB_SUARA_ALAT,
+                "Landroid/media/MediaPlayer;",
+                "setOnErrorListener", "V",
+                ["Landroid/media/MediaPlayer$OnErrorListener;"],
+                JB_PENDENGAR_SUARA)
+        }
+    } tangkap galat {
+        JB_SUARA_ALAT = kosong
+    }
+    kembali JB_SUARA_ALAT
+}
+

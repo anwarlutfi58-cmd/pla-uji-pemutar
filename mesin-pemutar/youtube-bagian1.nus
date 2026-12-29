@@ -123,6 +123,12 @@ fungsi yt_badan_dasar(nama_klien, versi, ua) {
 // Kembali akar JSON, atau kosong bila gagal/kosong.
 fungsi yt_post(host, titik, kunci_api, badan, id_klien,
                  versi, ua) {
+    kembali yt_post_batas(host, titik, kunci_api, badan,
+        id_klien, versi, ua, 15000)
+}
+
+fungsi yt_post_batas(host, titik, kunci_api, badan,
+        id_klien, versi, ua, batas_ms) {
     isi url = "https://" + host + "/youtubei/v1/" + titik +
         "?key=" + kunci_api + "&prettyPrint=false"
     isi kepala = "Content-Type: application/json\n" +
@@ -130,8 +136,8 @@ fungsi yt_post(host, titik, kunci_api, badan, id_klien,
         "X-Youtube-Client-Name: " + id_klien + "\n" +
         "X-Youtube-Client-Version: " + versi + "\n" +
         "Origin: https://" + host
-    isi jawaban = mentah_http(url, "POST", json_teks(badan),
-                              kepala)
+    isi jawaban = mentah_http_batas(url, "POST",
+        json_teks(badan), kepala, batas_ms)
     jika panjang(jawaban) == 0 { kembali kosong }
     kembali json_urai(jawaban)
 }

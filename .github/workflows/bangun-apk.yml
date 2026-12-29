@@ -3,7 +3,7 @@
 # uji logika komputer, lalu pengemas Nusantara menandatangani
 # APK dengan kunci PLA resmi dari secrets repo. Artefak
 # PlaUjiPemutar untuk menu 7 pengelola repo Bos, dan
-# prerelease uji-v0.19.
+# prerelease uji-v0.20.
 name: Build APK
 on:
   push:
@@ -80,10 +80,24 @@ jobs:
           # Handler utas utama), dan baris lagu persis
           # item_song.xml asli 76dp hati titik tiga rapat.
           grep -q "terima_kerja" mesin-pemutar/kerja.nus
-          grep -q "samakan_posisi" jembatan-dex/suara.nus
+          grep -q "samakan_posisi" jembatan-dex/suara-bagian3.nus
           grep -q "Landroid/os/Handler;" jembatan-dex/fitur-bagian4.nus
           grep -q "tinggi_baris_lagu" pemutar-app/layar-bagian2.nus
           grep -q "latar belakang berikutnya aliran langsung" uji-logika-pemutar.nus
+          # Keluhan Bos uji-v0.19 tidak boleh kembali:
+          # aliran lama/gagal, gambar kosong, headset.
+          grep -q "mentah_http_batas" jembatan-dex/internet.nus
+          grep -q "YT_CACHE_ALIRAN" mesin-pemutar/youtube-bagian3.nus
+          grep -q "YT_INSTANCE_CACHE" mesin-pemutar/youtube-bagian2.nus
+          grep -q "pra_muat_berikutnya" pemutar-app/aksi-bagian1.nus
+          grep -q "mqdefault" jembatan-dex/fitur-bagian3.nus
+          grep -q "JB_GAMBAR_GAGAL" jembatan-dex/fitur-bagian4.nus
+          grep -q "requestAudioFocus" jembatan-dex/suara-bagian2.nus
+          grep -q "setMediaButtonReceiver" jembatan-dex/fitur-bagian4.nus
+          grep -q "MEDIA_BUTTON" jembatan-dex/fitur-bagian2.nus
+          grep -q "567" jembatan-dex/fitur-bagian4.nus
+          grep -q "aliran cache kedua tanpa jaringan" uji-logika-pemutar.nus
+          grep -q "pra-muat lagu berikut siap" uji-logika-pemutar.nus
           grep -q "setMediaSession" jembatan-dex/fitur-bagian1.nus
           grep -q "MediaSession" jembatan-dex/fitur-bagian4.nus
           grep -q "PanggilSesi" jembatan-dex/kelas-android-bagian2-bagian3.nus
@@ -116,16 +130,16 @@ jobs:
           PLA_KEYSTORE_FILE: /tmp/kunci.p12
           PLA_KEYSTORE_PASSWORD: ${{ secrets.PLA_KEYSTORE_PASSWORD }}
         run: |
-          python3 bangun-pengemas-nusantara.py 19 0.19-uji \
+          python3 bangun-pengemas-nusantara.py 20 0.20-uji \
             --dex dist/classes-ujipemutar.dex \
-            --keluaran PlaUjiPemutar-uji-v0.19.apk
-          ls -la PlaUjiPemutar-uji-v0.19.apk
-          sha256sum PlaUjiPemutar-uji-v0.19.apk
+            --keluaran PlaUjiPemutar-uji-v0.20.apk
+          ls -la PlaUjiPemutar-uji-v0.20.apk
+          sha256sum PlaUjiPemutar-uji-v0.20.apk
       - name: Unggah artefak APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: PlaUjiPemutar
-          path: PlaUjiPemutar-uji-v0.19.apk
+          path: PlaUjiPemutar-uji-v0.20.apk
           if-no-files-found: error
           retention-days: 90
       - name: Unggah ke Release prerelease
@@ -133,5 +147,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: anwarlutfi58-cmd/pla-uji-pemutar
         run: |
-          gh release view uji-v0.19 >/dev/null 2>&1 || gh release create uji-v0.19 --prerelease --title "PlaUjiPemutar uji v0.19 (tombol latar belakang dan baris lagu asli)" --notes "PlaUjiPemutar uji-v0.19 memperbaiki keluhan Bos atas uji-v0.18: tombol Sebelumnya dan Berikutnya belum berfungsi di latar belakang, dan baris lagu judul hati titik tiga berantakan dibanding asli. Sebab latar belakang: hasil aliran hanya diambil saat gambar layar, gambar ulang diposkan ke View aktivitas yang berhenti, jadi lagu baru tidak dimulai sampai aplikasi dibuka. Sekarang hasil kerja diteruskan langsung ke program tamu, selesai lagu juga langsung lanjut, callback sesi media memakai Handler utas utama. Baris lagu persis item_song.xml asli: gambar 72x54dp, judul 16sp dua baris, keterangan 13sp, hati dan titik tiga tombol 44dp rapat kanan, tinggi baris 76dp. Bukan PLA Player resmi, tidak masuk katalog. Belum selesai sebelum Bos uji di HP."
-          gh release upload uji-v0.19 PlaUjiPemutar-uji-v0.19.apk --clobber
+          gh release view uji-v0.20 >/dev/null 2>&1 || gh release create uji-v0.20 --prerelease --title "PlaUjiPemutar uji v0.20 (aliran cepat cadangan, gambar, headset)" --notes "PlaUjiPemutar uji-v0.20 memperbaiki keluhan Bos atas uji-v0.19: aliran lagu gagal diambil, ketuk judul lama, gambar lagu kotak kosong, notifikasi latar belakang dan tombol headset Bluetooth belum berfungsi, lagu selesai tidak lanjut di latar belakang. Sebab lama: tiap jalur cadangan menunggu sampai 45 detik berurutan dan daftar instance Invidious diambil ulang tiap lagu. Sekarang batas tiap jalur pendek, cache aliran dan daftar instance, klien WEB_REMIX, Invidious maks 4 instance, pra-muat lagu berikut, MediaPlayer macet 20 detik coba jalur lain sekali. Gambar mqdefault lalu hqdefault batas pendek, gagal tidak diantre ulang 60 detik, gambar tiba menyegarkan notifikasi. Fokus audio diminta, aksi PLAY_PAUSE diiklankan, penerima tombol media headset dan headset dicabut jeda. Bukan PLA Player resmi, tidak masuk katalog. Belum selesai sebelum Bos uji di HP."
+          gh release upload uji-v0.20 PlaUjiPemutar-uji-v0.20.apk --clobber

@@ -15,6 +15,7 @@ fungsi jb_kelas_android(paket) {
     jb_kelas_bagian_suara(jalur, desk_program, desk_main, daftar)
     jb_kelas_bagian_kolom(jalur, desk_program, desk_main, daftar)
     jb_kelas_bagian_sesi(jalur, desk_program, desk_main, daftar)
+    jb_kelas_bagian_fokus(jalur, desk_program, desk_main, daftar)
     kembali daftar
 }
 fungsi jb_kelas_bagian_utama(jalur, desk_program, desk_main, daftar) {
