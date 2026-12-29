@@ -264,17 +264,24 @@ fungsi jb_sesi_samakan() {
     kembali kosong
 }
 // Tombol panel media sistem: teruskan ke aksi tamu
-// yang sama dengan tombol notifikasi.
-fungsi jb_sesi_aksi(aksi) {
-    isi kirim = aksi
-    jika aksi == "sesi_putar" {
+// yang sama dengan tombol notifikasi. Kode angka
+// dari PanggilSesi (1 putar, 2 jeda, 3 berikutnya,
+// 4 sebelumnya, 5 berhenti); const-string Java tidak
+// sama teks Nusantara dan membuat tombol mati.
+fungsi jb_sesi_aksi(kode) {
+    isi kirim = ""
+    jika kode == 1 {
         jika JB_NOTIF_SEDANG { kembali kosong }
         kirim = "putar_jeda"
     }
-    jika aksi == "sesi_jeda" {
+    jika kode == 2 {
         jika bukan JB_NOTIF_SEDANG { kembali kosong }
         kirim = "putar_jeda"
     }
+    jika kode == 3 { kirim = "berikutnya" }
+    jika kode == 4 { kirim = "sebelumnya" }
+    jika kode == 5 { kirim = "berhenti" }
+    jika kirim == "" { kembali kosong }
     jb_kunci()
     coba {
         jika JB_VM_SIAP dan JB_UTAMA_SUDAH dan

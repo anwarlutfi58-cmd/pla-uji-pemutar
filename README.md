@@ -3,6 +3,31 @@
 Aplikasi uji terpisah (paket `id.pla.ujipemutar`), BUKAN
 PLA Player resmi dan tidak masuk katalog PLA Store.
 
+uji-v0.21 memperbaiki keluhan Bos atas uji-v0.20:
+Beranda hanya dua lagu, susunan sapuan lagu-lagu
+Simpan-Simpan Pilihan-Pilihan, tombol notifikasi
+Putar Stop Berikutnya Sebelumnya belum berfungsi.
+Sebab sapuan: pembaca layar Bos mengurutkan batas
+akses dari tepi kiri lalu atas (kolom), bukan atas
+lalu kiri; sekarang tepi kiri batas akses naik
+1 piksel mengikuti urutan catat dan lebarnya sampai
+tepi kanan, jadi urutan kiri-lalu-atas dan
+atas-lalu-kiri sama persis urutan catat, per lagu
+utuh Lagu, Simpan ke Playlist, Pilihan lain, mini
+player sesudah daftar habis. Batas sentuh nyata
+tetap letak aslinya. Sebab tombol notifikasi:
+callback sesi media PanggilSesi mengirim const-string
+Java ke jb_sesi_aksi, padahal teks Nusantara bukan
+String Java, perbandingan aksi selalu gagal dan
+aksi dibuang; sekarang kode angka dibungkus Integer
+(1 putar, 2 jeda, 3 berikutnya, 4 sebelumnya,
+5 berhenti). Umpan Beranda baru yang pendek tidak
+menimpa umpan lama penuh (digabung maks 30) dan
+daftar tampil kurang dari 10 lagu tidak dianggap
+segar 6 jam, dimuat ulang. Uji logika 298
+pemeriksaan termasuk urutan kolom per lagu utuh.
+Bukti komputer saja; belum terbukti di HP Bos.
+
 uji-v0.20 memperbaiki keluhan Bos atas uji-v0.19:
 aliran lagu gagal diambil, ketuk judul lama, gambar
 lagu kotak abu-abu kosong, notifikasi latar belakang
@@ -32,7 +57,7 @@ aplikasi lain jeda, duck volume kecil), aksi sesi
 567 termasuk PLAY_PAUSE, penerima tombol media
 headset/Bluetooth (putar/jeda, berhenti, berikutnya,
 sebelumnya, putar, jeda), headset dicabut jeda.
-Uji logika 296 pemeriksaan. Bukti komputer saja;
+Uji logika 298 pemeriksaan. Bukti komputer saja;
 belum terbukti di HP Bos.
 
 uji-v0.19 memperbaiki keluhan Bos atas uji-v0.18:
@@ -397,9 +422,9 @@ Berhenti. Menu titik tiga lagu: Bagikan dan Unduh
 Audio. Halaman Unduhan: ketuk lagu selesai memutar
 offline. Sedang Diputar: Equalizer dan gambar lagu.
 
-Uji komputer: `uji-logika-pemutar.nus` 296 pemeriksaan
+Uji komputer: `uji-logika-pemutar.nus` 298 pemeriksaan
 SEMUA LULUS dengan jaringan tiruan bentuk jawaban
 YouTube (termasuk cari channel dan browse karya
 channel). DEX diperiksa `uji-dex-program/verifikasi-dex.py`
 wajib 0 kesalahan. Build GitHub Actions dari sumber,
-artefak PlaUjiPemutar, prerelease uji-v0.20.
+artefak PlaUjiPemutar, prerelease uji-v0.21.

@@ -122,7 +122,7 @@ fungsi jb_fokus_berubah(fokus) {
             kembali kosong
         }
         jika fokus < 0 {
-            jb_sesi_aksi("sesi_jeda")
+            jb_sesi_aksi(2)
         }
     } tangkap galat {
         fokus = fokus

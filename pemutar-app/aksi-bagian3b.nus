@@ -99,7 +99,9 @@ fungsi muat_beranda_cerdas() {
     }
     isi segar = sekarang_ms() - umpan_waktu_ms <
         6 * 60 * 60 * 1000
-    jika panjang(daftar_tampil) > 0 dan segar dan
+    // Daftar pendek (keluhan Bos hanya dua lagu)
+    // jangan dianggap segar 6 jam: muat ulang.
+    jika panjang(daftar_tampil) >= 10 dan segar dan
             umpan_waktu_ms > 0 {
         kembali kosong
     }

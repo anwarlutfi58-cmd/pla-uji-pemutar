@@ -8,15 +8,25 @@ fungsi jb_kelas_bagian_sesi(jalur, desk_program,
     isi kelas_dex = dex_kelas(jalur + "PanggilSesi;",
         induk, DEX_PUBLIK, "PanggilSesi.nus", [])
     jb_dex_konstruktor(kelas_dex, induk)
-    untuk pasangan dalam [["onPlay", "sesi_putar"],
-            ["onPause", "sesi_jeda"],
-            ["onSkipToNext", "berikutnya"],
-            ["onSkipToPrevious", "sebelumnya"],
-            ["onStop", "berhenti"]] {
+    // Kode angka, bukan const-string: teks Nusantara
+    // bukan String Java, perbandingan aksi di
+    // jb_sesi_aksi selalu gagal dan tombol panel
+    // media (Putar/Stop/Berikutnya/Sebelumnya) mati
+    // di HP Bos uji-v0.20. Angka dibungkus Integer
+    // seperti onAudioFocusChange.
+    untuk pasangan dalam [["onPlay", 1],
+            ["onPause", 2],
+            ["onSkipToNext", 3],
+            ["onSkipToPrevious", 4],
+            ["onStop", 5]] {
         jb_dex_tambah_aman(kelas_dex, pasangan[0], "V",
             [], DEX_PUBLIK, 3, 1, 1, [
                 jb_dex_awal(desk_program),
-                ["const-string", 1, pasangan[1]],
+                ["const/4", 1, pasangan[1]],
+                ["invoke-static",
+                    [JB_DEX_INTEGER, "valueOf",
+                        JB_DEX_INTEGER, ["I"]], [1]],
+                ["move-result-object", 1],
                 ["invoke-static",
                     jb_dex_ref_program(desk_program,
                         "jb_sesi_aksi", 1), [1]],

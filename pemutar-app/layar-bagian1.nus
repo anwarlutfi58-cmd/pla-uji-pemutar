@@ -106,7 +106,21 @@ fungsi catat(x, y, lebar, tinggi, label, akses) {
     }
     tambah(tombol, [x, yy, lebar, tt, label])
     tambah(tombol_nyata, [y, tinggi, di_luar])
-    catat_tombol(x, yy, lebar, tt, akses)
+    // Keluhan Bos uji-v0.20: susunan sapuan lagu-lagu,
+    // Simpan-Simpan, Pilihan-Pilihan. Pembaca layar Bos
+    // mengurutkan batas dari tepi KIRI lalu atas
+    // (kolom), bukan atas lalu kiri, dan rantai jelajah
+    // tidak dipakai. Batas akses karena itu tepi
+    // kirinya naik 1 piksel mengikuti urutan catat dan
+    // lebarnya sampai tepi kanan layar: urutan kiri-
+    // lalu-atas dan atas-lalu-kiri dua-duanya sama
+    // persis urutan catat, per lagu utuh Lagu, Simpan
+    // ke Playlist, Pilihan lain. Batas sentuh nyata di
+    // tombol tetap letak aslinya; ketuk dua kali
+    // mengklik slot, sentuh jari dihitung dari tombol.
+    isi urutan_akses = panjang(tombol) - 1
+    catat_tombol(urutan_akses, yy,
+        layar_lebar() - urutan_akses, tt, akses)
     kembali benar
 }
 // Teks tampil dipotong dengan elipsis seperti asli

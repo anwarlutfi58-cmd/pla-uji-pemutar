@@ -13,6 +13,7 @@ masukkan "pustaka/pemutar.nus"
 masukkan "pustaka/pemutar-lengkap.nus"
 
 isi catatan_label = []
+isi catatan_batas_akses = []
 isi catatan_jalur = []
 isi catatan_umum = []
 isi kolom_isi = ""
@@ -65,6 +66,7 @@ fungsi gambar_kotak(x, y, l, t, r, g, b) {
 }
 fungsi catat_tombol(x, y, l, t, label_akses) {
     tambah(catatan_label, label_akses)
+    tambah(catatan_batas_akses, [x, y, l, t, label_akses])
     kembali kosong
 }
 fungsi catat_status(teks_status) { kembali kosong }
@@ -485,6 +487,53 @@ fungsi urutan_geometri_benar() {
                 "posisi", i_cek, "catat",
                 tombol[i_cek][4], "geometri",
                 tombol[urut[i_cek]][4])
+            kembali salah
+        }
+        i_cek = i_cek + 1
+    }
+    kembali benar
+}
+// Keluhan Bos uji-v0.20: susunan lagu-lagu,
+// Simpan-Simpan, Pilihan-Pilihan. Pembaca layar Bos
+// mengurutkan batas akses dari tepi kiri lalu atas.
+// Urutan itu wajib sama persis urutan catat: per
+// lagu utuh Lagu, Simpan ke Playlist, Pilihan lain.
+fungsi urutan_kolom_benar() {
+    catatan_batas_akses = []
+    gambar()
+    isi urut = []
+    isi i_urut = 0
+    selama i_urut < panjang(catatan_batas_akses) {
+        tambah(urut, i_urut)
+        i_urut = i_urut + 1
+    }
+    isi i_sisip = 1
+    selama i_sisip < panjang(urut) {
+        isi kunci = urut[i_sisip]
+        isi j_sisip = i_sisip - 1
+        isi geser_terus = benar
+        selama j_sisip >= 0 dan geser_terus {
+            isi a_urut = catatan_batas_akses[urut[j_sisip]]
+            isi b_urut = catatan_batas_akses[kunci]
+            jika a_urut[0] > b_urut[0] atau
+                    (a_urut[0] == b_urut[0] dan
+                     a_urut[1] > b_urut[1]) {
+                urut[j_sisip + 1] = urut[j_sisip]
+                j_sisip = j_sisip - 1
+            } kalau tidak {
+                geser_terus = salah
+            }
+        }
+        urut[j_sisip + 1] = kunci
+        i_sisip = i_sisip + 1
+    }
+    isi i_cek = 0
+    selama i_cek < panjang(urut) {
+        jika urut[i_cek] != i_cek {
+            cetak("KOLOM SALAH layar", layar,
+                "posisi", i_cek, "catat",
+                catatan_batas_akses[i_cek][4], "kolom",
+                catatan_batas_akses[urut[i_cek]][4])
             kembali salah
         }
         i_cek = i_cek + 1
@@ -1392,6 +1441,14 @@ fungsi utama() {
             "Panjang 18|Mini player."), benar)
     periksa("geometri beranda atas benar",
         urutan_geometri_benar(), benar)
+    // uji-v0.20: urutan kiri-lalu-atas pembaca Bos
+    // per lagu utuh, bukan lagu-lagu Simpan-Simpan.
+    periksa("kolom beranda per lagu utuh",
+        urutan_kolom_benar(), benar)
+    gulir_daftar = gulir_maks
+    periksa("kolom beranda mentok per lagu utuh",
+        urutan_kolom_benar(), benar)
+    gulir_daftar = 0
     // Baris lagu persis item_song.xml asli: hati
     // tombol 44dp mulai 262/360 lebar, titik tiga
     // 306/360, rapat kanan seperti gambar kedua Bos.

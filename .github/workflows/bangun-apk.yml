@@ -3,7 +3,7 @@
 # uji logika komputer, lalu pengemas Nusantara menandatangani
 # APK dengan kunci PLA resmi dari secrets repo. Artefak
 # PlaUjiPemutar untuk menu 7 pengelola repo Bos, dan
-# prerelease uji-v0.20.
+# prerelease uji-v0.21.
 name: Build APK
 on:
   push:
@@ -98,6 +98,16 @@ jobs:
           grep -q "567" jembatan-dex/fitur-bagian4.nus
           grep -q "aliran cache kedua tanpa jaringan" uji-logika-pemutar.nus
           grep -q "pra-muat lagu berikut siap" uji-logika-pemutar.nus
+          # Keluhan Bos uji-v0.20 tidak boleh kembali:
+          # sapuan per lagu utuh urutan kiri-lalu-atas,
+          # callback sesi kode angka bukan String Java,
+          # umpan pendek tidak menimpa umpan penuh.
+          grep -q "urutan_kolom_benar" uji-logika-pemutar.nus
+          grep -q "kolom beranda per lagu utuh" uji-logika-pemutar.nus
+          grep -q "urutan_akses" pemutar-app/layar-bagian1.nus
+          grep -q "jb_sesi_aksi(kode)" jembatan-dex/fitur-bagian4.nus
+          ! grep -q "const-string.*sesi_" jembatan-dex/kelas-android-bagian2-bagian3.nus
+          grep -q "panjang(daftar_tampil) >= 10" pemutar-app/aksi-bagian3b.nus
           grep -q "setMediaSession" jembatan-dex/fitur-bagian1.nus
           grep -q "MediaSession" jembatan-dex/fitur-bagian4.nus
           grep -q "PanggilSesi" jembatan-dex/kelas-android-bagian2-bagian3.nus
@@ -130,16 +140,16 @@ jobs:
           PLA_KEYSTORE_FILE: /tmp/kunci.p12
           PLA_KEYSTORE_PASSWORD: ${{ secrets.PLA_KEYSTORE_PASSWORD }}
         run: |
-          python3 bangun-pengemas-nusantara.py 20 0.20-uji \
+          python3 bangun-pengemas-nusantara.py 21 0.21-uji \
             --dex dist/classes-ujipemutar.dex \
-            --keluaran PlaUjiPemutar-uji-v0.20.apk
-          ls -la PlaUjiPemutar-uji-v0.20.apk
-          sha256sum PlaUjiPemutar-uji-v0.20.apk
+            --keluaran PlaUjiPemutar-uji-v0.21.apk
+          ls -la PlaUjiPemutar-uji-v0.21.apk
+          sha256sum PlaUjiPemutar-uji-v0.21.apk
       - name: Unggah artefak APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: PlaUjiPemutar
-          path: PlaUjiPemutar-uji-v0.20.apk
+          path: PlaUjiPemutar-uji-v0.21.apk
           if-no-files-found: error
           retention-days: 90
       - name: Unggah ke Release prerelease
@@ -147,5 +157,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: anwarlutfi58-cmd/pla-uji-pemutar
         run: |
-          gh release view uji-v0.20 >/dev/null 2>&1 || gh release create uji-v0.20 --prerelease --title "PlaUjiPemutar uji v0.20 (aliran cepat cadangan, gambar, headset)" --notes "PlaUjiPemutar uji-v0.20 memperbaiki keluhan Bos atas uji-v0.19: aliran lagu gagal diambil, ketuk judul lama, gambar lagu kotak kosong, notifikasi latar belakang dan tombol headset Bluetooth belum berfungsi, lagu selesai tidak lanjut di latar belakang. Sebab lama: tiap jalur cadangan menunggu sampai 45 detik berurutan dan daftar instance Invidious diambil ulang tiap lagu. Sekarang batas tiap jalur pendek, cache aliran dan daftar instance, klien WEB_REMIX, Invidious maks 4 instance, pra-muat lagu berikut, MediaPlayer macet 20 detik coba jalur lain sekali. Gambar mqdefault lalu hqdefault batas pendek, gagal tidak diantre ulang 60 detik, gambar tiba menyegarkan notifikasi. Fokus audio diminta, aksi PLAY_PAUSE diiklankan, penerima tombol media headset dan headset dicabut jeda. Bukan PLA Player resmi, tidak masuk katalog. Belum selesai sebelum Bos uji di HP."
-          gh release upload uji-v0.20 PlaUjiPemutar-uji-v0.20.apk --clobber
+          gh release view uji-v0.21 >/dev/null 2>&1 || gh release create uji-v0.21 --prerelease --title "PlaUjiPemutar uji v0.21 (daftar penuh, sapuan per lagu, tombol notifikasi)" --notes "PlaUjiPemutar uji-v0.21 memperbaiki keluhan Bos atas uji-v0.20: Beranda hanya dua lagu, susunan sapuan lagu-lagu Simpan-Simpan Pilihan-Pilihan, tombol notifikasi Putar Stop Berikutnya Sebelumnya belum berfungsi. Sebab sapuan: pembaca layar Bos mengurutkan batas dari tepi kiri lalu atas; sekarang tepi kiri batas akses naik mengikuti urutan catat sehingga per lagu utuh Lagu, Simpan ke Playlist, Pilihan lain. Sebab tombol notifikasi: callback sesi media mengirim String Java padahal teks Nusantara bukan String Java, perbandingan aksi selalu gagal; sekarang kode angka. Umpan Beranda pendek tidak menimpa umpan lama penuh dan daftar pendek dimuat ulang. Bukan PLA Player resmi, tidak masuk katalog. Belum selesai sebelum Bos uji di HP."
+          gh release upload uji-v0.21 PlaUjiPemutar-uji-v0.21.apk --clobber

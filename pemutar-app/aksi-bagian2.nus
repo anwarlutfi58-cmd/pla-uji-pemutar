@@ -68,7 +68,28 @@ fungsi terima_kerja() {
         isi umpan_baru = bangun_umpan_beranda(
             per_saluran, pemutar["terakhir"])
         jika panjang(umpan_baru) > 0 {
-            umpan_beranda = umpan_baru
+            // Keluhan Bos uji-v0.20: Beranda hanya dua
+            // lagu. Umpan baru yang pendek (jaringan
+            // separuh gagal) jangan menimpa umpan lama
+            // yang penuh: lagu lama yang belum ada di
+            // umpan baru digabung di belakang, maks 30.
+            isi gabung = []
+            untuk lagu_baru dalam umpan_baru {
+                tambah(gabung, lagu_baru)
+            }
+            untuk lagu_lama dalam umpan_beranda {
+                isi sudah_ada = salah
+                untuk lagu_baru2 dalam umpan_baru {
+                    jika lagu_baru2[0] == lagu_lama[0] {
+                        sudah_ada = benar
+                    }
+                }
+                jika bukan sudah_ada dan
+                        panjang(gabung) < 30 {
+                    tambah(gabung, lagu_lama)
+                }
+            }
+            umpan_beranda = gabung
             umpan_waktu_ms = sekarang_ms()
             simpan_semua()
         }
