@@ -4,9 +4,13 @@ fungsi gambar_cabang_pengaturan(l, t) {
         // activity_settings.xml: judul dan status tetap
         // di atas, semua bagian berurutan, tombol merah
         // penuh LAGU TIDAK DISUKAI paling bawah, lalu
-        // navigasi EMPAT kolom tanpa Unduhan.
+        // mini player dan navigasi bawah LIMA permanen
+        // perintah Bos (bukan empat tanpa Unduhan).
         isi y_kepala = kepala("Pengaturan", benar)
-        isi y_nav = layar_tinggi() - l * 0.09
+        isi y_nav = layar_tinggi() - l * 0.11
+        jika lagu_sekarang() != kosong {
+            y_nav = y_nav - l * 0.15
+        }
         // ScrollView asli sampai tepat di atas navigasi:
         // tidak ada baris tombol Gulir di antaranya.
         // Tinggi isi tetap: 5 judul, 3 sakelar, 15
@@ -66,7 +70,8 @@ fungsi gambar_cabang_pengaturan(l, t) {
                 "melihat daftarnya dan membatalkan " +
                 "tanda.", benar)
         selesai_jendela_gulir()
-        gambar_nav_pengaturan()
+        gambar_mini_bawah(benar)
+        gambar_nav_bawah()
     }
     kembali kosong
 }
@@ -76,8 +81,12 @@ fungsi gambar_cabang_tidak_disukai(l, t) {
         isi y = kepala("Lagu Tidak Disukai (" +
             teks(panjang(tidak_disukai)) + ")", benar)
         // Daftar dialog digulir; Tutup tetap di bawah
-        // daftar, navigasi Pengaturan paling bawah.
-        isi y_nav = layar_tinggi() - l * 0.09
+        // daftar, mini player dan navigasi lima
+        // permanen paling bawah.
+        isi y_nav = layar_tinggi() - l * 0.11
+        jika lagu_sekarang() != kosong {
+            y_nav = y_nav - l * 0.15
+        }
         isi y_daftar_bawah = y_nav - tinggi_baris()
         isi jumlah_baris = panjang(tidak_disukai)
         jika jumlah_baris == 0 { jumlah_baris = 1 }
@@ -118,7 +127,8 @@ fungsi gambar_cabang_tidak_disukai(l, t) {
         }
         selesai_jendela_gulir()
         baris_polos(y_daftar_bawah, "Tutup", "Tutup")
-        gambar_nav_pengaturan()
+        gambar_mini_bawah(benar)
+        gambar_nav_bawah()
     }
     kembali kosong
 }
@@ -129,14 +139,13 @@ fungsi gambar_cabang_menu(l, t) {
         jika lagu_menu != kosong { judul_menu = lagu_menu[1] }
         isi y = kepala(judul_menu, benar)
         isi daftar_menu = []
-        isi ada_nav_menu = salah
+        isi ada_nav_menu = benar
         jika menu_dari == "antrean" {
             daftar_menu = ["Putar Sekarang",
                 "Hapus dari Antrean"]
         } kalau tidak jika menu_dari == "unduhan" {
             daftar_menu = ["Putar Offline",
                 "Hapus Unduhan"]
-            ada_nav_menu = salah
         } kalau tidak {
             isi sukai = "Sukai"
             jika lagu_menu != kosong dan
@@ -178,9 +187,10 @@ fungsi gambar_cabang_antrean(l, t) {
         isi y = kepala("Antrean", benar)
         isi simpan_tampil = daftar_tampil
         daftar_tampil = daftar_lagu
-        gambar_daftar(y, bawah_jendela_daftar(salah))
+        gambar_daftar(y, bawah_jendela_daftar(benar))
         daftar_tampil = simpan_tampil
-        gambar_mini_bawah(salah)
+        gambar_mini_bawah(benar)
+        gambar_nav_bawah()
     }
     kembali kosong
 }

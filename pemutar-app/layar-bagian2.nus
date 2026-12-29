@@ -157,9 +157,23 @@ fungsi gambar_mini_bawah(ada_nav) {
         l * 0.117, l * 0.117, 39, 39, 39)
     gambar_lagu(l * 0.022, y + l * 0.018,
         l * 0.117, l * 0.117, lagu[0])
-    // Judul berhenti sebelum daerah ikon Putar/Jeda
-    // (0,66 lebar), ikon Putar 0,705-0,775 dan Berikutnya
-    // 0,865-0,935: tidak bertumpuk seperti tangkapan Bos.
+    // Tombol mini asli ImageButton 52dp di SEBELAH
+    // judul (miniPlayPause, miniNext), bukan kolom
+    // selebar navigasi bawah. Keluhan Bos uji-v0.13:
+    // kotak fokus Putar besar sejajar kolom Unduhan.
+    // Sekarang dua tombol kecil persegi berdampingan
+    // di ujung kanan bilah mini, judul berhenti tepat
+    // sebelum tombol Putar/Jeda.
+    isi ukuran_tombol_mini = l * 0.115
+    isi x_berikut_mini = l - l * 0.022 -
+        ukuran_tombol_mini
+    isi x_putar_mini = x_berikut_mini -
+        ukuran_tombol_mini
+    isi y_tombol_mini = y +
+        (t - ukuran_tombol_mini) / 2
+    isi ukuran_ikon_mini = l * 0.055
+    isi geser_ikon_mini =
+        (ukuran_tombol_mini - ukuran_ikon_mini) / 2
     // miniTitle asli: "judul — channel" putih dua
     // baris maxLines=2, bukan judul lalu channel abu.
     isi baris_mini = dua_baris_teks(
@@ -170,7 +184,7 @@ fungsi gambar_mini_bawah(ada_nav) {
         gambar_teks(l * 0.16, y + t * 0.55, l * 0.032,
             baris_mini[1], 255, 255, 255)
     }
-    isi tercatat = catat(0, y, l * 0.66, t, lagu[1],
+    isi tercatat = catat(0, y, x_putar_mini, t, lagu[1],
         "Mini player. Sedang diputar: " + lagu[1] +
             ", oleh " + lagu[2] + ". Ketuk dua kali " +
             "untuk membuka layar lagu penuh.")
@@ -180,21 +194,28 @@ fungsi gambar_mini_bawah(ada_nav) {
     }
     isi label_pj = pustaka_label_putar_jeda(pemutar)
     jika label_pj == "Jeda" {
-        gambar_ikon_jeda(l * 0.73, y + t * 0.32,
-            l * 0.055, 255, 255, 255)
+        gambar_ikon_jeda(x_putar_mini + geser_ikon_mini,
+            y_tombol_mini + geser_ikon_mini,
+            ukuran_ikon_mini, 255, 255, 255)
     } kalau tidak {
-        gambar_ikon_putar(l * 0.73, y + t * 0.32,
-            l * 0.055, 255, 255, 255)
+        gambar_ikon_putar(x_putar_mini + geser_ikon_mini,
+            y_tombol_mini + geser_ikon_mini,
+            ukuran_ikon_mini, 255, 255, 255)
     }
-    catat(l * 0.66, y, l * 0.17, t, label_pj, label_pj)
-    gambar_ikon_berikutnya(l * 0.885, y + t * 0.32,
-        l * 0.055, 255, 255, 255)
-    catat(l * 0.83, y, l * 0.17, t, "Lagu berikutnya",
-        "Lagu berikutnya")
+    catat(x_putar_mini, y_tombol_mini,
+        ukuran_tombol_mini, ukuran_tombol_mini,
+        label_pj, label_pj)
+    gambar_ikon_berikutnya(
+        x_berikut_mini + geser_ikon_mini,
+        y_tombol_mini + geser_ikon_mini,
+        ukuran_ikon_mini, 255, 255, 255)
+    catat(x_berikut_mini, y_tombol_mini,
+        ukuran_tombol_mini, ukuran_tombol_mini,
+        "Lagu berikutnya", "Lagu berikutnya")
     kembali kosong
 }
-// Navigasi bawah layar utama dan Unduhan seperti
-// activity_main.xml: LIMA kolom sama lebar, ikon di
+// Navigasi bawah PERMANEN semua layar utama seperti
+// perintah Bos: cukup LIMA kolom sama lebar, ikon di
 // atas label tengah tidak kepotong, terpilih merah
 // aksen, lain abu-abu.
 fungsi gambar_nav_bawah() {
@@ -239,35 +260,6 @@ fungsi gambar_nav_bawah() {
         i = i + 1
     }
     kembali kosong
-}
-// Navigasi bawah layar Pengaturan seperti
-// activity_settings.xml dan foto Bos: EMPAT kolom
-// Beranda Riwayat Playlist Pengaturan, TANPA Unduhan,
-// tanpa ikon, label tengah, Pengaturan putih terpilih.
-fungsi gambar_nav_pengaturan() {
-    isi l = layar_lebar()
-    isi t = l * 0.09
-    isi y = layar_tinggi() - t
-    gambar_kotak(0, y, l, t, 33, 33, 33)
-    isi nama = ["Beranda", "Riwayat", "Playlist",
-                "Pengaturan"]
-    isi akses = ["Beranda", "Riwayat putar", "Playlist",
-                "Pengaturan"]
-    isi satu = l / 4
-    isi i = 0
-    selama i < 4 {
-        isi r = 170
-        isi g = 170
-        isi b = 170
-        jika nama[i] == "Pengaturan" {
-            r = 255; g = 255; b = 255
-        }
-        teks_tengah(i * satu, y + t * 0.34, satu,
-            l * 0.032, nama[i], r, g, b)
-        catat(i * satu, y, satu, t, nama[i], akses[i])
-        i = i + 1
-    }
-    kembali y
 }
 fungsi tinggi_status() {
     isi l = layar_lebar()

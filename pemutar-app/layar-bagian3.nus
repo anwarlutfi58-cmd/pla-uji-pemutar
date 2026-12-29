@@ -108,7 +108,7 @@ fungsi gambar_cabang_mood(l, t) {
             "Mood Tidur dan Relaksasi", "Berita", "Dangdut",
             "Pop Indonesia", "Religi dan Sholawat",
             "Lagu Anak", "Campursari dan Jawa"]
-        isi y_bawah = layar_tinggi()
+        isi y_bawah = bawah_jendela_daftar(benar)
         isi geser = mulai_jendela_gulir("daftar", y,
             y_bawah, panjang(daftar_mood) * tinggi_baris())
         isi i_mood = 0
@@ -120,6 +120,8 @@ fungsi gambar_cabang_mood(l, t) {
             i_mood = i_mood + 1
         }
         selesai_jendela_gulir()
+        gambar_mini_bawah(benar)
+        gambar_nav_bawah()
     }
     kembali kosong
 }
@@ -154,7 +156,7 @@ fungsi gambar_cabang_cari(l, t) {
             204, 204, 204)
         y = y + tinggi_status()
         jika layar == "cari" {
-            isi y_bawah = bawah_jendela_daftar(salah)
+            isi y_bawah = bawah_jendela_daftar(benar)
             jika panjang(riwayat_cari) == 0 {
                 mulai_jendela_gulir("daftar", y, y_bawah,
                     tinggi_baris())
@@ -199,7 +201,7 @@ fungsi gambar_cabang_cari(l, t) {
             jika filter_cari != "Channel" {
                 jumlah_hasil = panjang(daftar_tampil)
             }
-            isi y_bawah = bawah_jendela_daftar(salah)
+            isi y_bawah = bawah_jendela_daftar(benar)
             isi geser = mulai_jendela_gulir("daftar", y,
                 y_bawah, tinggi_channel +
                     jumlah_hasil * l * 0.165)
@@ -221,18 +223,20 @@ fungsi gambar_cabang_cari(l, t) {
             }
             selesai_jendela_gulir()
         }
-        gambar_mini_bawah(salah)
+        gambar_mini_bawah(benar)
+        gambar_nav_bawah()
     }
     kembali kosong
 }
 
 fungsi gambar_cabang_unduhan(l, t) {
     jika layar == "unduhan" {
-        // activity_list asli: judul, status, daftar,
-        // mini player. Tanpa navigasi bawah.
+        // Judul, status, daftar, mini player, lalu
+        // navigasi bawah lima permanen perintah Bos.
         isi y = kepala("Unduhan", benar)
-        gambar_daftar(y, bawah_jendela_daftar(salah))
-        gambar_mini_bawah(salah)
+        gambar_daftar(y, bawah_jendela_daftar(benar))
+        gambar_mini_bawah(benar)
+        gambar_nav_bawah()
     }
     kembali kosong
 }

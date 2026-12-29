@@ -3,6 +3,23 @@
 Aplikasi uji terpisah (paket `id.pla.ujipemutar`), BUKAN
 PLA Player resmi dan tidak masuk katalog PLA Store.
 
+uji-v0.14 memperbaiki keluhan Bos atas uji-v0.13:
+tombol Putar besar sejajar kolom navigasi bawah, bukan
+di sebelah mini player, dan tombol bawah berubah-ubah.
+Sebabnya kotak catat Putar/Jeda dibuat selebar 0,17
+layar setinggi bilah mini. Sekarang Putar/Jeda dan
+Lagu berikutnya tombol kecil persegi (0,115 lebar
+layar) berdampingan di ujung kanan bilah mini di
+sebelah judul seperti ImageButton 52dp asli, judul
+berhenti tepat sebelum tombol Putar. Tombol bawah
+cukup LIMA permanen Beranda, Riwayat, Playlist,
+Unduhan, Pengaturan di semua layar utama termasuk
+Pengaturan (sebelumnya empat tanpa Unduhan), Unduhan,
+Pencarian, Mood, Menu lagu, dan Antrean (sebelumnya
+tanpa navigasi), mini player tepat di atasnya.
+Urutan sapuan TalkBack: mini player, Putar/Jeda, Lagu
+berikutnya, lalu lima navigasi, tidak campur.
+
 uji-v0.13 memperbaiki uji-v0.12 yang bisa dibuka
 tetapi tidak dibacakan TalkBack di HP Bos. Sebabnya
 delegasi aksesibilitas yang di uji-v0.12 dipasang di
@@ -226,4 +243,4 @@ SEMUA LULUS dengan jaringan tiruan bentuk jawaban
 YouTube (termasuk cari channel dan browse karya
 channel). DEX diperiksa `uji-dex-program/verifikasi-dex.py`
 wajib 0 kesalahan. Build GitHub Actions dari sumber,
-artefak PlaUjiPemutar, prerelease uji-v0.13.
+artefak PlaUjiPemutar, prerelease uji-v0.14.

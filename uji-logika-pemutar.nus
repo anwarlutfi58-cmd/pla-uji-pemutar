@@ -617,12 +617,14 @@ fungsi utama() {
     periksa("pesan kualitas asli", pesan,
         "Kualitas streaming diganti: Tinggi.")
     isi label_atur = label_sekarang()
-    periksa("nav pengaturan empat urutan asli",
+    // Perintah Bos uji-v0.14: tombol bawah cukup lima
+    // permanen di semua layar, termasuk Pengaturan.
+    periksa("nav pengaturan lima permanen",
         mengandung(label_atur,
-            "Beranda|Riwayat putar|Playlist|Pengaturan"),
+            "Beranda|Riwayat putar|Playlist|Unduhan, " +
+                "lagu yang bisa diputar offline|" +
+                "Pengaturan"),
         benar)
-    periksa("nav pengaturan tanpa unduhan",
-        mengandung(label_atur, "Unduhan, lagu"), salah)
     periksa("tanpa pengaturan berikutnya",
         ada_label("Pengaturan berikutnya"), salah)
     periksa_tanpa_tombol_gulir("pengaturan")
@@ -744,6 +746,11 @@ fungsi utama() {
     periksa("pesan mengunduh asli",
         mengandung(pesan, "Mengunduh audio:"), benar)
     buka_unduhan()
+    periksa("nav unduhan lima permanen",
+        mengandung(label_sekarang(),
+            "Beranda|Riwayat putar|Playlist|Unduhan, " +
+                "lagu yang bisa diputar offline|" +
+                "Pengaturan"), benar)
     periksa("halaman unduhan berisi lagu",
         panjang(daftar_tampil), 1)
     periksa("unduhan selesai dari status",
@@ -832,6 +839,23 @@ fungsi utama() {
     periksa("Putar tidak menimpa Berikutnya",
         batas_putar[0] + batas_putar[2] <=
             batas_berikut[0] + 1, benar)
+    // Keluhan Bos uji-v0.13: kotak fokus Putar besar
+    // sejajar kolom navigasi. Sekarang tombol mini
+    // kecil persegi di sebelah judul, berdampingan
+    // Putar lalu Berikutnya, bukan selebar kolom nav
+    // (1080/5 = 216) dan bukan setinggi bilah mini.
+    periksa("tombol Putar mini kecil persegi",
+        batas_putar[2] <= 130 dan batas_putar[3] <= 130,
+        benar)
+    periksa("tombol Berikutnya mini kecil persegi",
+        batas_berikut[2] <= 130 dan
+            batas_berikut[3] <= 130, benar)
+    periksa("Putar berdampingan Berikutnya di mini",
+        batas_berikut[0] - batas_putar[0] -
+            batas_putar[2] <= 1, benar)
+    periksa("mini judul berhenti sebelum Putar",
+        batas_mini[0] + batas_mini[2] >=
+            batas_putar[0] - 1, benar)
     periksa("mini judul channel dua baris asli",
         ada_teks_gambar("DIRANTAI DIGELANGI") dan
             ada_teks_gambar("RINDU — Laila Ayu"), benar)
