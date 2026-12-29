@@ -1,0 +1,52 @@
+fungsi mentah_catat_status(teks_status) {
+    JB_STATUS_AKSES = jb_potong_byte(teks_status, 639)
+    kembali kosong
+}
+
+// Siapkan Bitmap dan kanvas seukuran permukaan. Dipanggil
+// dalam kunci dari gambar ulang; ukuran berubah membuat
+// Bitmap baru, ukuran sama memakai yang lama.
+fungsi jb_siapkan_kanvas(lebar, tinggi) {
+    jika lebar <= 0 atau tinggi <= 0 { kembali salah }
+    jika JB_BITMAP != kosong dan JB_LEBAR == lebar dan
+            JB_TINGGI == tinggi dan JB_KANVAS != kosong {
+        kembali benar
+    }
+    isi bitmap = kosong
+    coba {
+        isi config = dex_sfield(
+            "Landroid/graphics/Bitmap$Config;", "ARGB_8888",
+            "Landroid/graphics/Bitmap$Config;")
+        bitmap = dex_statis("Landroid/graphics/Bitmap;",
+            "createBitmap", "Landroid/graphics/Bitmap;",
+            ["I", "I", "Landroid/graphics/Bitmap$Config;"],
+            lebar, tinggi, config)
+    } tangkap galat {
+        bitmap = kosong
+    }
+    jika bitmap == kosong { kembali salah }
+    JB_BITMAP = bitmap
+    JB_LEBAR = lebar
+    JB_TINGGI = tinggi
+    coba {
+        JB_KANVAS = dex_baru("Landroid/graphics/Canvas;",
+            ["Landroid/graphics/Bitmap;"], JB_BITMAP)
+        jika JB_CAT == kosong {
+            JB_CAT = dex_baru("Landroid/graphics/Paint;",
+                ["I"], 1)
+            isi gaya = dex_sfield(
+                "Landroid/graphics/Paint$Style;", "FILL",
+                "Landroid/graphics/Paint$Style;")
+            dex_panggil(JB_CAT, "Landroid/graphics/Paint;",
+                "setStyle", "V",
+                ["Landroid/graphics/Paint$Style;"], gaya)
+        }
+        jika JB_KOTAK_RECTF == kosong {
+            JB_KOTAK_RECTF = dex_baru(
+                "Landroid/graphics/RectF;", [])
+        }
+    } tangkap galat {
+        JB_KANVAS = kosong
+    }
+    kembali JB_KANVAS != kosong
+}

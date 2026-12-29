@@ -1,0 +1,298 @@
+fungsi baris_pilihan(y, tampil, label, terpilih, akses) {
+    isi l = layar_lebar()
+    isi t = tinggi_baris()
+    isi bulat = l * 0.055
+    isi x = tepi_layar()
+    isi yy = y + (t - bulat) / 2
+    jika terlihat_di_jendela(y, t) {
+    jika terpilih {
+        gambar_kotak_bulat(x, yy, bulat, bulat,
+            bulat / 2, 0, 229, 212)
+        gambar_kotak_bulat(x + bulat * 0.16,
+            yy + bulat * 0.16, bulat * 0.68,
+            bulat * 0.68, bulat * 0.34, 15, 15, 15)
+        gambar_kotak_bulat(x + bulat * 0.32,
+            yy + bulat * 0.32, bulat * 0.36,
+            bulat * 0.36, bulat * 0.18, 0, 229, 212)
+    } kalau tidak {
+        gambar_kotak_bulat(x, yy, bulat, bulat,
+            bulat / 2, 140, 140, 140)
+        gambar_kotak_bulat(x + bulat * 0.12,
+            yy + bulat * 0.12, bulat * 0.76,
+            bulat * 0.76, bulat * 0.38, 15, 15, 15)
+    }
+    gambar_teks(x + bulat + l * 0.035, y + t * 0.3,
+        ukuran_baris(), potong_teks_muat(tampil, 34),
+        255, 255, 255)
+    }
+    catat(0, y, l, t, label, akses)
+    kembali y + t
+}
+fungsi format_durasi(detik) {
+    isi d = lantai(detik)
+    jika d < 0 { d = 0 }
+    isi jam = lantai(d / 3600)
+    isi menit = lantai((d - jam * 3600) / 60)
+    isi sisa = d - jam * 3600 - menit * 60
+    isi teks_sisa = teks(sisa)
+    jika sisa < 10 { teks_sisa = "0" + teks_sisa }
+    jika jam > 0 {
+        isi teks_menit = teks(menit)
+        jika menit < 10 { teks_menit = "0" + teks_menit }
+        kembali teks(jam) + ":" + teks_menit + ":" +
+            teks_sisa
+    }
+    kembali teks(menit) + ":" + teks_sisa
+}
+// Pengumuman baris lagu sama Song.announcement asli.
+fungsi label_lagu(lagu) {
+    kembali "Lagu: " + lagu[1] + ", oleh " + lagu[2] +
+        ", durasi " + format_durasi(lagu[3]) +
+        ". Ketuk dua kali untuk memutar."
+}
+// Baris lagu asli: gambar kecil, judul putih, keterangan
+// abu-abu di bawahnya, Sukai dan titik tiga di kanan.
+fungsi baris_lagu(y, lagu) {
+    isi l = layar_lebar()
+    isi t = l * 0.165
+    isi tepi = l * 0.028
+    isi terlihat = terlihat_di_jendela(y, t)
+    jika terlihat {
+    gambar_kotak(tepi, y + l * 0.015, l * 0.19,
+        l * 0.135, 39, 39, 39)
+    gambar_lagu(tepi, y + l * 0.015, l * 0.19,
+        l * 0.135, lagu[0])
+    isi x_teks = tepi + l * 0.22
+    isi baris_judul = dua_baris_teks(lagu[1], 24)
+    gambar_teks(x_teks, y + l * 0.018, l * 0.034,
+        baris_judul[0], 255, 255, 255)
+    isi y_meta = y + l * 0.07
+    jika panjang(baris_judul) > 1 {
+        gambar_teks(x_teks, y + l * 0.062, l * 0.034,
+            baris_judul[1], 255, 255, 255)
+        y_meta = y + l * 0.112
+    }
+    isi meta = potong_teks_muat(lagu[2], 24) + " • " +
+        format_durasi(lagu[3])
+    gambar_teks(x_teks, y_meta, l * 0.028,
+        meta, 170, 170, 170)
+    }
+    isi tercatat = catat(0, y, l * 0.72, t, lagu[1],
+        label_lagu(lagu))
+    jika tercatat {
+        tambah(tombol[panjang(tombol) - 1], lagu[0])
+        tambah(tombol[panjang(tombol) - 1], "lagu")
+    }
+    isi fav = pustaka_pemutar_adalah_favorit(pemutar,
+        lagu[0])
+    isi sukai = "Simpan ke Playlist " + lagu[1]
+    jika fav {
+        sukai = "Hapus dari Playlist " + lagu[1]
+    }
+    isi r_sukai = 170
+    isi g_sukai = 170
+    isi b_sukai = 170
+    jika fav { r_sukai = 255; g_sukai = 60; b_sukai = 60 }
+    jika terlihat {
+        gambar_hati(l * 0.79, y + t * 0.32, l * 0.05,
+            r_sukai, g_sukai, b_sukai)
+    }
+    isi tercatat_s = catat(l * 0.72, y, l * 0.16, t,
+        "Sukai", sukai)
+    jika tercatat_s {
+        tambah(tombol[panjang(tombol) - 1], lagu[0])
+        tambah(tombol[panjang(tombol) - 1], "sukai")
+    }
+    isi titik = l * 0.012
+    isi i_titik = 0
+    selama terlihat dan i_titik < 3 {
+        gambar_kotak_bulat(l * 0.93,
+            y + t * 0.34 + i_titik * l * 0.035,
+            titik, titik, titik / 2, 200, 200, 200)
+        i_titik = i_titik + 1
+    }
+    isi tercatat_m = catat(l * 0.88, y, l * 0.12, t,
+        "Titik tiga", "Pilihan lain untuk " + lagu[1])
+    jika tercatat_m {
+        tambah(tombol[panjang(tombol) - 1], lagu[0])
+        tambah(tombol[panjang(tombol) - 1], "menu")
+    }
+    kembali y + t
+}
+// Daftar lagu panjang seperti RecyclerView asli:
+// semua lagu satu daftar digulir geser jari/TalkBack,
+// tanpa Halaman dan tanpa Lagu Berikutnya/Sebelumnya.
+// Semua baris dicatat sebagai tombol TalkBack; yang
+// digambar hanya yang bersinggungan jendela. Sapuan
+// TalkBack yang mentok menggulir sendiri ke baris
+// berikutnya seperti RecyclerView asli.
+fungsi gambar_daftar(y_atas, y_bawah) {
+    isi l = layar_lebar()
+    isi jumlah = panjang(daftar_tampil)
+    isi tinggi_isi = jumlah * l * 0.165
+    isi geser = mulai_jendela_gulir("daftar", y_atas,
+        y_bawah, tinggi_isi)
+    isi i = 0
+    selama i < jumlah {
+        isi y = y_atas - geser + i * l * 0.165
+        baris_lagu(y, daftar_tampil[i])
+        i = i + 1
+    }
+    selesai_jendela_gulir()
+    kembali y_bawah
+}
+// Mini player asli: bilah gelap tepat di atas navigasi
+// bawah, gambar kecil, judul dan channel, ikon
+// Putar/Jeda dan Lagu berikutnya di kanan. Diketuk
+// langsung membuka Sedang Diputar; Putar hanya memutar.
+fungsi gambar_mini_bawah(ada_nav) {
+    isi lagu = lagu_sekarang()
+    jika lagu == kosong { kembali kosong }
+    isi l = layar_lebar()
+    isi t = l * 0.15
+    isi y = layar_tinggi() - t
+    jika ada_nav { y = y - l * 0.11 }
+    gambar_kotak(0, y, l, t, 33, 33, 33)
+    gambar_kotak(l * 0.022, y + l * 0.018,
+        l * 0.117, l * 0.117, 39, 39, 39)
+    gambar_lagu(l * 0.022, y + l * 0.018,
+        l * 0.117, l * 0.117, lagu[0])
+    // Judul berhenti sebelum daerah ikon Putar/Jeda
+    // (0,66 lebar), ikon Putar 0,705-0,775 dan Berikutnya
+    // 0,865-0,935: tidak bertumpuk seperti tangkapan Bos.
+    // miniTitle asli: "judul — channel" putih dua
+    // baris maxLines=2, bukan judul lalu channel abu.
+    isi baris_mini = dua_baris_teks(
+        lagu[1] + " — " + lagu[2], 23)
+    gambar_teks(l * 0.16, y + t * 0.2, l * 0.032,
+        baris_mini[0], 255, 255, 255)
+    jika panjang(baris_mini) > 1 {
+        gambar_teks(l * 0.16, y + t * 0.55, l * 0.032,
+            baris_mini[1], 255, 255, 255)
+    }
+    isi tercatat = catat(0, y, l * 0.66, t, lagu[1],
+        "Mini player. Sedang diputar: " + lagu[1] +
+            ", oleh " + lagu[2] + ". Ketuk dua kali " +
+            "untuk membuka layar lagu penuh.")
+    jika tercatat {
+        tambah(tombol[panjang(tombol) - 1], lagu[0])
+        tambah(tombol[panjang(tombol) - 1], "mini")
+    }
+    isi label_pj = pustaka_label_putar_jeda(pemutar)
+    jika label_pj == "Jeda" {
+        gambar_ikon_jeda(l * 0.73, y + t * 0.32,
+            l * 0.055, 255, 255, 255)
+    } kalau tidak {
+        gambar_ikon_putar(l * 0.73, y + t * 0.32,
+            l * 0.055, 255, 255, 255)
+    }
+    catat(l * 0.66, y, l * 0.17, t, label_pj, label_pj)
+    gambar_ikon_berikutnya(l * 0.885, y + t * 0.32,
+        l * 0.055, 255, 255, 255)
+    catat(l * 0.83, y, l * 0.17, t, "Lagu berikutnya",
+        "Lagu berikutnya")
+    kembali kosong
+}
+// Navigasi bawah layar utama dan Unduhan seperti
+// activity_main.xml: LIMA kolom sama lebar, ikon di
+// atas label tengah tidak kepotong, terpilih merah
+// aksen, lain abu-abu.
+fungsi gambar_nav_bawah() {
+    isi l = layar_lebar()
+    isi t = l * 0.11
+    isi y = layar_tinggi() - t
+    gambar_kotak(0, y, l, t, 33, 33, 33)
+    isi nama = ["Beranda", "Riwayat", "Playlist",
+                "Unduhan", "Pengaturan"]
+    isi akses = ["Beranda", "Riwayat putar", "Playlist",
+        "Unduhan, lagu yang bisa diputar offline",
+        "Pengaturan"]
+    isi satu = l / 5
+    isi i = 0
+    selama i < 5 {
+        isi r = 170
+        isi g = 170
+        isi b = 170
+        isi terpilih = salah
+        jika nama[i] == "Beranda" dan
+                (layar == "beranda" atau
+                 layar == "mood") { terpilih = benar }
+        jika nama[i] == "Riwayat" dan
+                layar == "riwayat" { terpilih = benar }
+        jika nama[i] == "Playlist" dan
+                layar == "playlist" { terpilih = benar }
+        jika nama[i] == "Unduhan" dan
+                layar == "unduhan" { terpilih = benar }
+        jika nama[i] == "Pengaturan" dan
+                layar == "pengaturan" { terpilih = benar }
+        jika terpilih {
+            isi aksen = warna_aksen()
+            r = aksen[0]; g = aksen[1]; b = aksen[2]
+        }
+        isi ikon = l * 0.05
+        gambar_ikon_nav(nama[i],
+            i * satu + (satu - ikon) / 2, y + l * 0.016,
+            ikon, r, g, b)
+        teks_tengah(i * satu, y + t * 0.66, satu,
+            l * 0.026, nama[i], r, g, b)
+        catat(i * satu, y, satu, t, nama[i], akses[i])
+        i = i + 1
+    }
+    kembali kosong
+}
+// Navigasi bawah layar Pengaturan seperti
+// activity_settings.xml dan foto Bos: EMPAT kolom
+// Beranda Riwayat Playlist Pengaturan, TANPA Unduhan,
+// tanpa ikon, label tengah, Pengaturan putih terpilih.
+fungsi gambar_nav_pengaturan() {
+    isi l = layar_lebar()
+    isi t = l * 0.09
+    isi y = layar_tinggi() - t
+    gambar_kotak(0, y, l, t, 33, 33, 33)
+    isi nama = ["Beranda", "Riwayat", "Playlist",
+                "Pengaturan"]
+    isi akses = ["Beranda", "Riwayat putar", "Playlist",
+                "Pengaturan"]
+    isi satu = l / 4
+    isi i = 0
+    selama i < 4 {
+        isi r = 170
+        isi g = 170
+        isi b = 170
+        jika nama[i] == "Pengaturan" {
+            r = 255; g = 255; b = 255
+        }
+        teks_tengah(i * satu, y + t * 0.34, satu,
+            l * 0.032, nama[i], r, g, b)
+        catat(i * satu, y, satu, t, nama[i], akses[i])
+        i = i + 1
+    }
+    kembali y
+}
+fungsi tinggi_status() {
+    isi l = layar_lebar()
+    isi ukuran = l * 0.03
+    isi maks = lantai((l - tepi_layar() * 2) /
+        (ukuran * 0.5))
+    jika maks < 1 { maks = 1 }
+    isi baris = lantai((panjang(pesan) + maks - 1) / maks)
+    jika baris < 1 { baris = 1 }
+    jika baris > 4 { baris = 4 }
+    kembali baris * ukuran * 1.2 + l * 0.02
+}
+// Kepala asli: judul putih tebal, status abu-abu di
+// bawahnya bila diminta.
+fungsi kepala(judul, dengan_status) {
+    isi l = layar_lebar()
+    gambar_latar(15, 15, 15)
+    gambar_teks_tebal(tepi_layar(), l * 0.035,
+        l * 0.05, potong_teks_muat(judul, 26),
+        255, 255, 255)
+    isi y = l * 0.115
+    jika dengan_status {
+        gambar_teks(tepi_layar(), y, l * 0.03, pesan,
+            204, 204, 204)
+        y = y + tinggi_status()
+    }
+    kembali y
+}

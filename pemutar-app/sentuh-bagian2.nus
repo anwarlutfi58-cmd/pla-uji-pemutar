@@ -1,0 +1,269 @@
+fungsi klik_bagian_navigasi(label) {
+            jika label == "Beranda" {
+                buka_beranda()
+            } kalau tidak jika label == "Riwayat" {
+                buka_riwayat()
+            } kalau tidak jika label == "Playlist" {
+                buka_playlist()
+            } kalau tidak jika label == "Unduhan" {
+                buka_unduhan()
+            } kalau tidak jika label == "Pengaturan" {
+                buka_pengaturan()
+            } kalau tidak jika label ==
+                    "Cari lagu di YouTube" {
+                buka_cari()
+            } kalau tidak jika label ==
+                    "Pilihan Mood dan Kategori" {
+                buka_mood()
+            } kalau tidak jika label == "Cari" {
+                kategori_label = ""
+                aksi_cari()
+            } kalau tidak jika mengandung(label, "Filter: ") {
+                jika filter_cari == "Semua" {
+                    filter_cari = "Lagu"
+                } kalau tidak jika filter_cari == "Lagu" {
+                    filter_cari = "Channel"
+                } kalau tidak {
+                    filter_cari = "Semua"
+                }
+                simpan_pengaturan_app()
+                jika filter_cari == "Channel" {
+                    daftar_tampil = []
+                    jika saluran_cari == "" {
+                        pesan = "Filter Channel: tidak ada " +
+                            "channel yang cocok dengan " +
+                            "pencarian ini. Ganti filter ke " +
+                            "Semua untuk melihat lagu."
+                    } kalau tidak {
+                        pesan = "Filter Channel: " +
+                            "menampilkan channel " +
+                            saluran_cari + ". Ketuk untuk " +
+                            "melihat karyanya."
+                    }
+                } kalau tidak jika filter_cari == "Lagu" {
+                    daftar_tampil = hasil_cari
+                    pesan = "Filter Lagu: menampilkan " +
+                        teks(panjang(hasil_cari)) + " lagu."
+                } kalau tidak {
+                    daftar_tampil = hasil_cari
+                    pesan = "Filter Semua: menampilkan " +
+                        "channel dan " +
+                        teks(panjang(hasil_cari)) + " lagu."
+                }
+                gulir_daftar = 0
+            } kalau tidak jika mengandung(label,
+                    "Channel: ") dan layar == "hasil" {
+                buka_karya_saluran()
+            } kalau tidak jika label ==
+                    "Hapus semua riwayat pencarian" {
+                riwayat_cari = []
+                pesan = "Semua riwayat pencarian dihapus."
+            } kalau tidak {
+                kembali salah
+            }
+            kembali benar
+}
+
+fungsi klik_bagian_mood_playlist(label) {
+            jika layar == "mood" {
+                isi peta_mood = kamus()
+                peta_mood["Mood Santai"] =
+                    "lagu santai akustik indonesia"
+                peta_mood["Mood Semangat"] =
+                    "lagu semangat pagi indonesia"
+                peta_mood["Mood Bahagia"] =
+                    "lagu bahagia ceria indonesia"
+                peta_mood["Mood Sedih"] =
+                    "lagu sedih galau indonesia"
+                peta_mood["Mood Fokus"] =
+                    "musik fokus belajar instrumental"
+                peta_mood["Mood Tidur dan Relaksasi"] =
+                    "musik relaksasi tidur tenang"
+                peta_mood["Berita"] =
+                    "berita terbaru hari ini indonesia"
+                peta_mood["Dangdut"] = "dangdut koplo terbaru"
+                peta_mood["Pop Indonesia"] =
+                    "lagu pop indonesia terbaru"
+                peta_mood["Religi dan Sholawat"] =
+                    "sholawat religi terbaru"
+                peta_mood["Lagu Anak"] = "lagu anak indonesia"
+                peta_mood["Campursari dan Jawa"] =
+                    "campursari lagu jawa"
+                isi kata_mood = ""
+                jika ada(peta_mood, label) {
+                    kata_mood = peta_mood[label]
+                }
+                pilih_kategori(label, kata_mood)
+            } kalau tidak jika label == "Putar Semua" {
+                putar_semua_playlist()
+            } kalau tidak jika mengandung(label,
+                    "Playlist: Playlist Saya") {
+                pesan = "Playlist yang dibuka: Playlist Saya"
+            } kalau tidak {
+                kembali salah
+            }
+            kembali benar
+}
+
+fungsi klik_bagian_kontrol(label) {
+            jika mengandung(label, "Urutkan: ") {
+                jika urutan_playlist ==
+                        "Pertama ditambahkan" {
+                    urutan_playlist = "Terakhir ditambahkan"
+                } kalau tidak jika urutan_playlist ==
+                        "Terakhir ditambahkan" {
+                    urutan_playlist = "Nama"
+                } kalau tidak {
+                    urutan_playlist = "Pertama ditambahkan"
+                }
+                pesan = "Urutan Playlist diganti: " +
+                    urutan_playlist
+                buka_playlist()
+            } kalau tidak jika label == "Putar" atau
+                    label == "Jeda" {
+                aksi_putar_jeda()
+            } kalau tidak jika label == "Lagu berikutnya" {
+                aksi_berikutnya()
+            } kalau tidak jika label == "Lagu sebelumnya" {
+                aksi_sebelumnya()
+            } kalau tidak jika mengandung(label, "Ulang: ") {
+                aksi_ulang()
+            } kalau tidak jika label == "Timer Tidur" atau
+                    mengandung(label, "Timer: ") {
+                jika timer_label == "Timer Tidur" {
+                    timer_label = "Timer: 15 menit"
+                } kalau tidak jika timer_label ==
+                        "Timer: 15 menit" {
+                    timer_label = "Timer: 30 menit"
+                } kalau tidak jika timer_label ==
+                        "Timer: 30 menit" {
+                    timer_label = "Timer: 60 menit"
+                } kalau tidak {
+                    timer_label = "Timer Tidur"
+                }
+                pesan = timer_label
+            } kalau tidak {
+                kembali salah
+            }
+            kembali benar
+}
+
+fungsi klik_bagian_antrean_menu(label) {
+            jika mengandung(label,
+                    "Kecepatan: ") {
+                isi daftar_kecepatan = ["0.5x", "0.75x",
+                    "1x", "1.25x", "1.5x", "1.75x", "2x"]
+                isi idx = 2
+                isi i = 0
+                selama i < panjang(daftar_kecepatan) {
+                    jika daftar_kecepatan[i] ==
+                            kecepatan_label { idx = i }
+                    i = i + 1
+                }
+                idx = idx + 1
+                jika idx >= panjang(daftar_kecepatan) {
+                    idx = 0
+                }
+                kecepatan_label = daftar_kecepatan[idx]
+                pesan = "Kecepatan putar diganti: " +
+                    kecepatan_label + "."
+            } kalau tidak jika label == "Lihat Antrean" {
+                layar = "antrean"
+                gulir_daftar = 0
+                jika panjang(daftar_lagu) == 0 {
+                    pesan = "Antrean masih kosong. Cari " +
+                        "dan putar lagu dulu, antreannya " +
+                        "muncul di sini."
+                } kalau tidak {
+                    pesan = "Antrean: " +
+                        teks(panjang(daftar_lagu)) +
+                        " lagu. Sedang diputar nomor " +
+                        teks(pemutar["indeks"] + 1) + ": " +
+                        pustaka_pemutar_judul_sekarang(
+                            pemutar) + ". Ketuk lagu untuk " +
+                        "melompat, titik tiga untuk " +
+                        "menghapus dari antrean."
+                }
+            } kalau tidak jika label == "Putar Sekarang" {
+                jika lagu_menu != kosong {
+                    layar = "antrean"
+                    putar_dari_daftar(lagu_menu[0])
+                }
+            } kalau tidak jika label ==
+                    "Hapus dari Antrean" {
+                aksi_hapus_antrean(lagu_menu)
+                layar = "antrean"
+            } kalau tidak jika label == "Putar Offline" {
+                aksi_putar_offline(lagu_menu)
+            } kalau tidak jika label == "Hapus Unduhan" {
+                aksi_hapus_unduhan(lagu_menu)
+            } kalau tidak jika label == "Tutup" {
+                buka_pengaturan()
+            } kalau tidak jika label ==
+                    "LAGU TIDAK DISUKAI" {
+                layar = "tidak_disukai"
+                gulir_daftar = 0
+                jika panjang(tidak_disukai) == 0 {
+                    pesan = "Belum ada lagu yang ditandai " +
+                        "Tidak disukai. Tandai lewat tombol " +
+                        "Tidak disukai di layar lagu atau " +
+                        "menu titik tiga."
+                } kalau tidak {
+                    pesan = "Lagu Tidak Disukai (" +
+                        teks(panjang(tidak_disukai)) +
+                        "). Ketuk lagu untuk membatalkan " +
+                        "tanda."
+                }
+            } kalau tidak jika label == "Equalizer" {
+                aksi_equalizer()
+            } kalau tidak jika label ==
+                    "Simpan ke Playlist" atau label ==
+                    "Simpan ke Playlist..." atau label ==
+                    "Hapus dari Playlist" atau label ==
+                    "Hapus dari Playlist Playlist Saya" {
+                isi lagu_simpan = lagu_sekarang()
+                jika layar == "menu_lagu" {
+                    lagu_simpan = lagu_menu
+                }
+                jika lagu_simpan != kosong {
+                    catat_peta(lagu_simpan)
+                    isi masuk2 =
+                        pustaka_pemutar_balik_favorit(
+                            pemutar, lagu_simpan[0])
+                    jika masuk2 {
+                        pesan = "Disimpan ke Playlist " +
+                            "Playlist Saya: " +
+                            lagu_simpan[1]
+                    } kalau tidak {
+                        pesan = "Dihapus dari Playlist: " +
+                            lagu_simpan[1]
+                    }
+                    simpan_semua()
+                }
+            } kalau tidak jika label == "Sukai" atau
+                    label == "Sukai, terpilih" {
+                isi lagu_sukai = lagu_sekarang()
+                jika layar == "menu_lagu" {
+                    lagu_sukai = lagu_menu
+                }
+                jika lagu_sukai != kosong {
+                    catat_peta(lagu_sukai)
+                    isi masuk3 =
+                        pustaka_pemutar_balik_favorit(
+                            pemutar, lagu_sukai[0])
+                    jika masuk3 {
+                        pesan = "Disukai dan disimpan ke " +
+                            "Playlist Playlist Saya: " +
+                            lagu_sukai[1]
+                    } kalau tidak {
+                        pesan = "Sukai dibatalkan, dihapus " +
+                            "dari Playlist: " + lagu_sukai[1]
+                    }
+                    simpan_semua()
+                }
+            } kalau tidak {
+                kembali salah
+            }
+            kembali benar
+}
+

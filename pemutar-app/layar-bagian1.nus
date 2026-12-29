@@ -1,0 +1,280 @@
+// Layar mengikuti PLA Player asli persis tampilannya:
+// latar hitam #0F0F0F, judul putih tebal, status abu-abu,
+// baris polos huruf biasa Android (bukan huruf piksel,
+// bukan tombol besar bertumpuk), sakelar di kanan,
+// pilihan bulat, mini player bilah gelap tepat di atas
+// navigasi bawah penuh lima kolom tidak kepotong.
+// Urutan menu sama aslinya: Beranda PLA Player, kolom
+// Cari lagu di YouTube, Pilihan Mood dan Kategori,
+// status, daftar lagu Sukai/titik tiga, mini player,
+// nav Beranda Riwayat Playlist Unduhan Pengaturan.
+fungsi tepi_layar() { kembali layar_lebar() * 0.044 }
+fungsi tinggi_baris() { kembali layar_lebar() * 0.15 }
+fungsi ukuran_baris() {
+    isi faktor = 1
+    jika atur_ukuran_teks == "Kecil" { faktor = 0.85 }
+    jika atur_ukuran_teks == "Besar" { faktor = 1.15 }
+    jika atur_ukuran_teks == "Sangat Besar" {
+        faktor = 1.3
+    }
+    kembali layar_lebar() * 0.034 * faktor
+}
+// Warna Keseluruhan pilihan Bos sebagai aksen.
+fungsi warna_aksen() {
+    jika atur_warna == "Biru" { kembali [33, 150, 243] }
+    jika atur_warna == "Hijau" { kembali [76, 175, 80] }
+    jika atur_warna == "Ungu" { kembali [156, 39, 176] }
+    jika atur_warna == "Oranye" {
+        kembali [255, 152, 0]
+    }
+    kembali [255, 0, 0]
+}
+
+// Baris ini bersinggungan jendela gulir sekarang?
+fungsi terlihat_di_jendela(y, tinggi) {
+    jika bukan klip_aktif { kembali benar }
+    kembali y + tinggi > klip_atas dan y < klip_bawah
+}
+// Catat tombol TalkBack/sentuh. SEMUA baris dicatat,
+// termasuk yang masih di luar jendela gulir, seperti
+// RecyclerView/ScrollView asli: sapuan TalkBack yang
+// mentok di baris terakhir terlihat lanjut ke baris
+// berikutnya dan jendela menggulir sendiri mengikuti
+// fokus (akses_fokus_slot), Bos tidak perlu mengusap
+// layar. Batas tombol dijepit ke jendela: baris separuh
+// terlihat diketuk pada bagian terlihatnya, baris di
+// luar dijepit ke tepi jendela terdekat; batas nyata
+// disimpan sejajar di tombol_nyata untuk hitung geseran,
+// dan klik sentuh melewati baris di luar supaya tidak
+// mencuri ketukan kepala/mini player/navigasi.
+fungsi catat(x, y, lebar, tinggi, label, akses) {
+    isi yy = y
+    isi tt = tinggi
+    isi di_luar = salah
+    jika klip_aktif {
+        jika y + tinggi <= klip_atas atau
+                y >= klip_bawah {
+            di_luar = benar
+            tt = tinggi
+            jika tt > klip_bawah - klip_atas {
+                tt = klip_bawah - klip_atas
+            }
+            jika y >= klip_bawah {
+                yy = klip_bawah - tt
+            } kalau tidak {
+                yy = klip_atas
+            }
+        } kalau tidak {
+            jika yy < klip_atas {
+                tt = tt - (klip_atas - yy)
+                yy = klip_atas
+            }
+            jika yy + tt > klip_bawah {
+                tt = klip_bawah - yy
+            }
+        }
+    }
+    tambah(tombol, [x, yy, lebar, tt, label])
+    tambah(tombol_nyata, [y, tinggi, di_luar])
+    catat_tombol(x, yy, lebar, tt, akses)
+    kembali benar
+}
+// Teks tampil dipotong dengan elipsis seperti asli
+// (ellipsize end), label TalkBack tetap utuh. Ini yang
+// mencegah judul mini player menimpa ikon Putar.
+fungsi potong_teks_muat(isi_teks, maks_huruf) {
+    jika panjang(isi_teks) <= maks_huruf {
+        kembali isi_teks
+    }
+    jika maks_huruf < 2 { kembali isi_teks }
+    kembali potong_teks(isi_teks, 0, maks_huruf - 1) +
+        "…"
+}
+// Buka jendela gulir isi panjang: hitung batas geser,
+// jepit geseran sekarang, klip gambar ke jendela, dan
+// beri tahu jembatan aksi gulir TalkBack tersedia.
+// Kembali geseran yang sudah dijepit.
+fungsi mulai_jendela_gulir(jenis, atas, bawah,
+        tinggi_isi) {
+    gulir_jenis = jenis
+    gulir_jendela_atas = atas
+    gulir_jendela_bawah = bawah
+    gulir_maks = tinggi_isi - (bawah - atas)
+    jika gulir_maks < 0 { gulir_maks = 0 }
+    isi nilai = 0
+    jika jenis == "atur" { nilai = gulir_atur }
+    jika jenis == "putar" { nilai = gulir_putar }
+    jika jenis == "daftar" { nilai = gulir_daftar }
+    jika nilai < 0 { nilai = 0 }
+    jika nilai > gulir_maks { nilai = gulir_maks }
+    jika jenis == "atur" { gulir_atur = nilai }
+    jika jenis == "putar" { gulir_putar = nilai }
+    jika jenis == "daftar" { gulir_daftar = nilai }
+    klip_aktif = benar
+    klip_atas = atas
+    klip_bawah = bawah
+    gambar_klip(0, atas, layar_lebar(), bawah - atas)
+    atur_gulir_akses(gulir_maks > 0)
+    kembali nilai
+}
+fungsi selesai_jendela_gulir() {
+    klip_aktif = salah
+    gambar_klip_lepas()
+    kembali kosong
+}
+// Tepi bawah jendela daftar: di atas mini player bila
+// ada lagu, di atas navigasi bawah bila layar ber-nav.
+fungsi bawah_jendela_daftar(ada_nav) {
+    isi l = layar_lebar()
+    isi bawah = layar_tinggi()
+    jika ada_nav { bawah = bawah - l * 0.11 }
+    jika lagu_sekarang() != kosong {
+        bawah = bawah - l * 0.15
+    }
+    kembali bawah
+}
+fungsi teks_tengah(x, y, lebar, ukuran, isi_teks,
+        r, g, b) {
+    isi lebar_teks = panjang(isi_teks) * ukuran * 0.55
+    isi mulai = x + (lebar - lebar_teks) / 2
+    jika mulai < x { mulai = x }
+    gambar_teks(mulai, y, ukuran, isi_teks, r, g, b)
+    kembali kosong
+}
+
+// Ikon vektor persis drawable PLA Player asli lewat
+// gambar_jalur jembatan (PathParser): rumah, riwayat
+// bulat, hati, unduhan, kunci pengaturan, putar, jeda,
+// berikutnya, sebelumnya. Bukan kotak piksel gadungan.
+fungsi gambar_hati(x, y, ukuran, r, g, b) {
+    gambar_jalur(x, y, ukuran, "hati", r, g, b)
+    kembali kosong
+}
+fungsi gambar_ikon_nav(nama, x, y, ukuran, r, g, b) {
+    isi ikon = "pengaturan"
+    jika nama == "Beranda" { ikon = "rumah" }
+    jika nama == "Riwayat" { ikon = "riwayat" }
+    jika nama == "Playlist" { ikon = "hati" }
+    jika nama == "Unduhan" { ikon = "unduhan" }
+    gambar_jalur(x, y, ukuran, ikon, r, g, b)
+    kembali kosong
+}
+fungsi gambar_ikon_putar(x, y, ukuran, r, g, b) {
+    gambar_jalur(x, y, ukuran, "putar", r, g, b)
+    kembali kosong
+}
+fungsi gambar_ikon_jeda(x, y, ukuran, r, g, b) {
+    gambar_jalur(x, y, ukuran, "jeda", r, g, b)
+    kembali kosong
+}
+fungsi gambar_ikon_berikutnya(x, y, ukuran, r, g, b) {
+    gambar_jalur(x, y, ukuran, "berikutnya", r, g, b)
+    kembali kosong
+}
+fungsi gambar_ikon_sebelumnya(x, y, ukuran, r, g, b) {
+    gambar_jalur(x, y, ukuran, "sebelumnya", r, g, b)
+    kembali kosong
+}
+// Bungkus teks tampil maks dua baris seperti TextView
+// asli maxLines=2 ellipsize=end: baris pertama penuh,
+// sisa baris kedua dipotong elipsis bila masih panjang.
+fungsi dua_baris_teks(isi_teks, maks_huruf) {
+    jika panjang(isi_teks) <= maks_huruf {
+        kembali [isi_teks]
+    }
+    isi potong = maks_huruf
+    selama potong > 1 dan
+            potong_teks(isi_teks, potong, potong + 1) != " " {
+        potong = potong - 1
+    }
+    jika potong <= 1 { potong = maks_huruf }
+    isi baris1 = rapikan_teks(
+        potong_teks(isi_teks, 0, potong))
+    isi sisa = rapikan_teks(potong_teks(isi_teks,
+        potong, panjang(isi_teks)))
+    kembali [baris1, potong_teks_muat(sisa, maks_huruf)]
+}
+// Baris polos seperti daftar asli: teks putih di kiri,
+// tanpa kotak tombol.
+fungsi baris_polos(y, label, akses) {
+    isi l = layar_lebar()
+    isi t = tinggi_baris()
+    jika terlihat_di_jendela(y, t) {
+        gambar_teks(tepi_layar(), y + t * 0.3,
+            ukuran_baris(), potong_teks_muat(label, 38),
+            255, 255, 255)
+    }
+    catat(0, y, l, t, label, akses)
+    kembali y + t
+}
+// Tombol Material asli: merah aksen penuh, huruf
+// BESAR semua, sudut kecil. Semua Button layout asli
+// begitu (Mood, Filter, Playlist, Sedang Diputar,
+// Lagu Tidak Disukai), bukan abu-abu membulat besar.
+fungsi baris_tombol(y, label, akses, merah) {
+    isi l = layar_lebar()
+    isi t = l * 0.1
+    isi tepi = l * 0.033
+    isi aksen = warna_aksen()
+    jika terlihat_di_jendela(y, t) {
+        gambar_kotak_bulat(tepi, y, l - tepi * 2, t,
+            l * 0.011, aksen[0], aksen[1], aksen[2])
+        teks_tengah(tepi, y + t * 0.3, l - tepi * 2,
+            ukuran_baris(),
+            potong_teks_muat(huruf_besar(label), 36),
+            255, 255, 255)
+    }
+    catat(tepi, y, l - tepi * 2, t, label, akses)
+    kembali y + t + l * 0.02
+}
+fungsi judul_bagian(y, isi_teks) {
+    isi l = layar_lebar()
+    jika terlihat_di_jendela(y, l * 0.13) {
+        gambar_teks_tebal(tepi_layar(), y + l * 0.025,
+            l * 0.042, potong_teks_muat(isi_teks, 34),
+            255, 255, 255)
+    }
+    kembali y + l * 0.13
+}
+// Sakelar asli: teks di kiri, sakelar di kanan, hijau
+// toska bila nyala, abu-abu bila mati.
+fungsi baris_sakelar(y, label, nyala) {
+    isi l = layar_lebar()
+    isi t = tinggi_baris()
+    jika terlihat_di_jendela(y, t) {
+        gambar_teks(tepi_layar(), y + t * 0.3,
+            ukuran_baris(), potong_teks_muat(label, 32),
+            255, 255, 255)
+        isi lebar_sakelar = l * 0.115
+        isi tinggi_sakelar = l * 0.06
+        isi x = l - tepi_layar() - lebar_sakelar
+        isi yy = y + (t - tinggi_sakelar) / 2
+        jika nyala {
+            gambar_kotak_bulat(x, yy, lebar_sakelar,
+                tinggi_sakelar, tinggi_sakelar / 2,
+                0, 150, 140)
+        } kalau tidak {
+            gambar_kotak_bulat(x, yy, lebar_sakelar,
+                tinggi_sakelar, tinggi_sakelar / 2,
+                85, 85, 85)
+        }
+        isi bulat = tinggi_sakelar * 0.92
+        isi x_bulat = x + l * 0.004
+        jika nyala {
+            x_bulat = x + lebar_sakelar - bulat - l * 0.004
+        }
+        jika nyala {
+            gambar_kotak_bulat(x_bulat,
+                yy + (tinggi_sakelar - bulat) / 2,
+                bulat, bulat, bulat / 2, 0, 229, 212)
+        } kalau tidak {
+            gambar_kotak_bulat(x_bulat,
+                yy + (tinggi_sakelar - bulat) / 2,
+                bulat, bulat, bulat / 2, 200, 200, 200)
+        }
+    }
+    isi keadaan = "mati"
+    jika nyala { keadaan = "nyala" }
+    catat(0, y, l, t, label, label + ", " + keadaan)
+    kembali y + t
+}

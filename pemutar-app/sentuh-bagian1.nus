@@ -1,0 +1,235 @@
+// Sentuhan mengikuti label PLA Player lama persis.
+// Ketuk dua kali TalkBack masuk klik_pada dan langsung
+// jalan. Sentuh jari: tekan lalu angkat tanpa geser =
+// ketuk; geser di jendela isi = gulir daftar/ScrollView
+// seperti asli, tanpa tombol Gulir dan tanpa halaman.
+fungsi atur_gulir_jenis(jenis, nilai) {
+    jika jenis == "atur" {
+        gulir_atur = nilai
+    } kalau tidak jika jenis == "putar" {
+        gulir_putar = nilai
+    } kalau tidak jika jenis == "daftar" {
+        gulir_daftar = nilai
+    }
+    kembali kosong
+}
+fungsi nilai_gulir_jenis(jenis) {
+    jika jenis == "atur" { kembali gulir_atur }
+    jika jenis == "putar" { kembali gulir_putar }
+    jika jenis == "daftar" { kembali gulir_daftar }
+    kembali 0
+}
+// Aksi gulir TalkBack (geser dua jari) dari jembatan:
+// arah 1 ke bawah, -1 ke atas. Hanya jendela yang sedang
+// tampil dan memang lebih panjang dari layar yang jalan.
+fungsi akses_gulir(arah) {
+    jika gulir_jenis == "" atau gulir_maks <= 0 {
+        kembali salah
+    }
+    isi langkah = (gulir_jendela_bawah -
+        gulir_jendela_atas) * 0.85
+    isi lama = nilai_gulir_jenis(gulir_jenis)
+    isi nilai_baru = lama + arah * langkah
+    jika nilai_baru < 0 { nilai_baru = 0 }
+    jika nilai_baru > gulir_maks {
+        nilai_baru = gulir_maks
+    }
+    jika nilai_baru == lama { kembali salah }
+    atur_gulir_jenis(gulir_jenis, nilai_baru)
+    kembali benar
+}
+// Fokus TalkBack mendarat di tombol nomor slot. Bila
+// barisnya masih di luar jendela gulir (sapuan mentok di
+// baris terakhir terlihat lalu lanjut), jendela digulir
+// sendiri sampai baris itu terlihat penuh, seperti
+// RecyclerView/ScrollView asli. Bos tidak mengusap
+// layar. Kembali benar bila geseran berubah.
+fungsi akses_fokus_slot(slot) {
+    jika gulir_jenis == "" atau gulir_maks <= 0 {
+        kembali salah
+    }
+    jika slot < 0 atau slot >= panjang(tombol_nyata) {
+        kembali salah
+    }
+    isi nyata = tombol_nyata[slot]
+    isi atas_nyata = nyata[0]
+    isi bawah_nyata = nyata[0] + nyata[1]
+    isi geser = nilai_gulir_jenis(gulir_jenis)
+    isi nilai_nilai_baru = geser
+    jika bawah_nyata > gulir_jendela_bawah {
+        nilai_baru = geser + (bawah_nyata - gulir_jendela_bawah)
+    }
+    jika atas_nyata < gulir_jendela_atas {
+        nilai_baru = geser - (gulir_jendela_atas - atas_nyata)
+    }
+    // Baris lebih tinggi dari jendela: sejajarkan atasnya.
+    jika nyata[1] > gulir_jendela_bawah -
+            gulir_jendela_atas {
+        nilai_baru = geser + (atas_nyata - gulir_jendela_atas)
+    }
+    jika nilai_baru < 0 { nilai_baru = 0 }
+    jika nilai_baru > gulir_maks { nilai_baru = gulir_maks }
+    jika nilai_baru == geser { kembali salah }
+    atur_gulir_jenis(gulir_jenis, nilai_baru)
+    kembali benar
+}
+fungsi klik_pada(x, y) {
+    klik_isi(x, y)
+    kembali kosong
+}
+fungsi sentuh(x, y, jenis) {
+    jika jenis == 0 {
+        sentuh_aktif = benar
+        sentuh_geser = salah
+        sentuh_mulai_y = y
+        sentuh_jenis_gulir = ""
+        sentuh_awal_gulir = 0
+        // Hanya geseran yang mulai di jendela isi yang
+        // menggulir; kepala, mini player, dan navigasi
+        // tetap tombol ketuk seperti asli.
+        jika gulir_jenis != "" dan gulir_maks > 0 dan
+                y >= gulir_jendela_atas dan
+                y < gulir_jendela_bawah {
+            sentuh_jenis_gulir = gulir_jenis
+            sentuh_awal_gulir =
+                nilai_gulir_jenis(gulir_jenis)
+        }
+        kembali kosong
+    }
+    jika jenis == 1 {
+        jika sentuh_aktif dan
+                sentuh_jenis_gulir != "" {
+            isi geser = sentuh_mulai_y - y
+            isi jauh = geser
+            jika jauh < 0 { jauh = 0 - jauh }
+            jika jauh > 24 { sentuh_geser = benar }
+            jika sentuh_geser {
+                isi gulir_baru =
+                    sentuh_awal_gulir + geser
+                jika gulir_baru < 0 { gulir_baru = 0 }
+                jika gulir_baru > gulir_maks {
+                    gulir_baru = gulir_maks
+                }
+                atur_gulir_jenis(sentuh_jenis_gulir,
+                    gulir_baru)
+            }
+        }
+        kembali kosong
+    }
+    jika jenis == 2 {
+        isi jalan_klik = sentuh_aktif dan
+            bukan sentuh_geser
+        sentuh_aktif = salah
+        sentuh_geser = salah
+        sentuh_jenis_gulir = ""
+        jika jalan_klik { klik_isi(x, y) }
+        kembali kosong
+    }
+    kembali kosong
+}
+// Klik sentuh jari: tombol pertama yang memuat titik,
+// melewati baris di luar jendela gulir (batasnya dijepit
+// ke tepi jendela dan tidak boleh mencuri ketukan).
+fungsi klik_isi(x, y) {
+    isi i = 0
+    selama i < panjang(tombol) {
+        isi t = tombol[i]
+        isi di_luar = salah
+        jika i < panjang(tombol_nyata) {
+            di_luar = tombol_nyata[i][2]
+        }
+        jika bukan di_luar dan
+                x >= t[0] dan x <= t[0] + t[2] dan
+                y >= t[1] dan y <= t[1] + t[3] {
+            klik_tombol(t)
+            kembali kosong
+        }
+        i = i + 1
+    }
+    kembali kosong
+}
+// Klik TalkBack ketuk dua kali: slot-nya sendiri yang
+// diklik, termasuk baris di luar layar yang batasnya
+// dijepit ke tepi jendela.
+fungsi klik_slot(slot) {
+    jika slot < 0 atau slot >= panjang(tombol) {
+        kembali kosong
+    }
+    klik_tombol(tombol[slot])
+    kembali kosong
+}
+fungsi klik_tombol(t) {
+            isi label = t[4]
+            jika panjang(t) >= 7 {
+                jika t[6] == "lagu" {
+                    jika layar == "unduhan" {
+                        isi lagu_off = kosong
+                        jika ada(peta_lagu, t[5]) {
+                            lagu_off = peta_lagu[t[5]]
+                        }
+                        aksi_putar_offline(lagu_off)
+                    } kalau tidak {
+                        putar_dari_daftar(t[5])
+                    }
+                } kalau tidak jika t[6] == "sukai" {
+                    isi lagu_s = kosong
+                    jika ada(peta_lagu, t[5]) {
+                        lagu_s = peta_lagu[t[5]]
+                    }
+                    isi masuk = pustaka_pemutar_balik_favorit(
+                        pemutar, t[5])
+                    jika lagu_s != kosong {
+                        jika masuk {
+                            pesan = "Ditambahkan ke Playlist " +
+                                "Playlist Saya: " + lagu_s[1]
+                        } kalau tidak {
+                            pesan = "Dihapus dari Playlist " +
+                                "Playlist Saya: " + lagu_s[1]
+                        }
+                    }
+                    simpan_semua()
+                    jika layar == "playlist" { buka_playlist() }
+                } kalau tidak jika t[6] == "menu" {
+                    buka_menu_lagu(t[5])
+                } kalau tidak jika t[6] == "mini" {
+                    // Mini player diketuk langsung membuka
+                    // layar lagu penuh, seperti aslinya.
+                    buka_putar()
+                } kalau tidak jika t[6] == "batal_tolak" {
+                    isi sisa_tolak = []
+                    untuk id_lama dalam tidak_disukai {
+                        jika id_lama != t[5] {
+                            tambah(sisa_tolak, id_lama)
+                        }
+                    }
+                    tidak_disukai = sisa_tolak
+                    simpan_semua()
+                    isi lagu_batal = kosong
+                    jika ada(peta_lagu, t[5]) {
+                        lagu_batal = peta_lagu[t[5]]
+                    }
+                    jika lagu_batal != kosong {
+                        pesan = "Tanda Tidak disukai " +
+                            "dibatalkan: " + lagu_batal[1] +
+                            ". Lagu ini boleh tampil lagi."
+                    }
+                }
+                kembali kosong
+            }
+            jika klik_bagian_navigasi(label) {
+                kembali kosong
+            }
+            jika klik_bagian_mood_playlist(label) {
+                kembali kosong
+            }
+            jika klik_bagian_kontrol(label) {
+                kembali kosong
+            }
+            jika klik_bagian_antrean_menu(label) {
+                kembali kosong
+            }
+            jika klik_bagian_sisa(label) {
+                kembali kosong
+            }
+            kembali kosong
+}

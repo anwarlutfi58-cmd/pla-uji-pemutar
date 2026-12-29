@@ -1,0 +1,272 @@
+// Jembatan fitur PlaUjiPemutar: notifikasi latar dengan
+// layanan depan mediaPlayback, Unduh Audio lewat
+// DownloadManager sistem, Bagikan lagu, Equalizer sistem,
+// dan gambar lagu YouTube. Keputusan ada di program tamu;
+// di sini hanya panggilan Android mentah seperti
+// PLA Player asli (PlaybackService, AudioDownloader,
+// ShareHelper, NowPlayingActivity.openEqualizer).
+
+isi JB_NOTIF_JUDUL = ""
+isi JB_NOTIF_CHANNEL = ""
+isi JB_NOTIF_SEDANG = salah
+isi JB_NOTIF_ID_LAGU = ""
+isi JB_LAYANAN_JALAN = salah
+isi JB_GAMBAR_ID = []
+isi JB_GAMBAR_BITMAP = []
+isi JB_GAMBAR_ANTRE = []
+isi JB_GAMBAR_JALAN = salah
+
+fungsi jb_intent_kelas(nama) {
+    isi sendiri = jb_paket_sendiri()
+    jika panjang(sendiri) == 0 { kembali kosong }
+    isi intent = dex_baru("Landroid/content/Intent;", [])
+    dex_panggil(intent, "Landroid/content/Intent;",
+        "setClassName", "Landroid/content/Intent;",
+        ["Ljava/lang/String;", "Ljava/lang/String;"],
+        dex_teks_java(sendiri),
+        dex_teks_java(sendiri + "." + nama))
+    kembali intent
+}
+
+fungsi jb_bendera_pending() {
+    isi bendera = 134217728
+    jika jb_sdk() >= 31 { bendera = bendera + 67108864 }
+    kembali bendera
+}
+
+fungsi jb_pending_aksi(aksi, kode) {
+    isi konteks = jb_konteks()
+    isi intent = jb_intent_kelas("PenerimaAksi")
+    jika konteks == kosong atau intent == kosong {
+        kembali kosong
+    }
+    dex_panggil(intent, "Landroid/content/Intent;",
+        "setAction", "Landroid/content/Intent;",
+        ["Ljava/lang/String;"],
+        dex_teks_java(jb_paket_sendiri() + ".AKSI_PUTAR"))
+    dex_panggil(intent, "Landroid/content/Intent;",
+        "putExtra", "Landroid/content/Intent;",
+        ["Ljava/lang/String;", "Ljava/lang/String;"],
+        dex_teks_java("aksi_putar"), dex_teks_java(aksi))
+    kembali dex_statis("Landroid/app/PendingIntent;",
+        "getBroadcast", "Landroid/app/PendingIntent;",
+        ["Landroid/content/Context;", "I",
+            "Landroid/content/Intent;", "I"],
+        konteks, kode, intent, jb_bendera_pending())
+}
+
+// Gambar lagu dari cache; kosong bila belum diambil.
+fungsi jb_gambar_cache(id) {
+    isi i = 0
+    selama i < panjang(JB_GAMBAR_ID) {
+        jika JB_GAMBAR_ID[i] == id {
+            kembali JB_GAMBAR_BITMAP[i]
+        }
+        i = i + 1
+    }
+    kembali kosong
+}
+
+fungsi jb_bangun_notifikasi() {
+    isi konteks = jb_konteks()
+    isi manajer = jb_layanan("notification")
+    jika konteks == kosong atau manajer == kosong {
+        kembali kosong
+    }
+    isi notifikasi = kosong
+    coba {
+        isi builder = kosong
+        jika jb_sdk() >= 26 {
+            isi saluran = dex_baru(
+                "Landroid/app/NotificationChannel;",
+                ["Ljava/lang/String;",
+                    "Ljava/lang/CharSequence;", "I"],
+                dex_teks_java("pla_uji_pemutar_putar"),
+                dex_teks_java("Pemutaran lagu"), 2)
+            dex_panggil(manajer,
+                "Landroid/app/NotificationManager;",
+                "createNotificationChannel", "V",
+                ["Landroid/app/NotificationChannel;"],
+                saluran)
+            builder = dex_baru(
+                "Landroid/app/Notification$Builder;",
+                ["Landroid/content/Context;",
+                    "Ljava/lang/String;"],
+                konteks,
+                dex_teks_java("pla_uji_pemutar_putar"))
+        } kalau tidak {
+            builder = dex_baru(
+                "Landroid/app/Notification$Builder;",
+                ["Landroid/content/Context;"], konteks)
+        }
+        isi judul = JB_NOTIF_JUDUL
+        jika judul == "" { judul = "PlaUjiPemutar" }
+        dex_panggil(builder,
+            "Landroid/app/Notification$Builder;",
+            "setContentTitle",
+            "Landroid/app/Notification$Builder;",
+            ["Ljava/lang/CharSequence;"],
+            dex_teks_java(judul))
+        dex_panggil(builder,
+            "Landroid/app/Notification$Builder;",
+            "setContentText",
+            "Landroid/app/Notification$Builder;",
+            ["Ljava/lang/CharSequence;"],
+            dex_teks_java(JB_NOTIF_CHANNEL))
+        dex_panggil(builder,
+            "Landroid/app/Notification$Builder;",
+            "setSmallIcon",
+            "Landroid/app/Notification$Builder;", ["I"],
+            17301540)
+        dex_panggil(builder,
+            "Landroid/app/Notification$Builder;",
+            "setOngoing",
+            "Landroid/app/Notification$Builder;", ["Z"],
+            JB_NOTIF_SEDANG)
+        dex_panggil(builder,
+            "Landroid/app/Notification$Builder;",
+            "setOnlyAlertOnce",
+            "Landroid/app/Notification$Builder;", ["Z"],
+            benar)
+        dex_panggil(builder,
+            "Landroid/app/Notification$Builder;",
+            "setShowWhen",
+            "Landroid/app/Notification$Builder;", ["Z"],
+            salah)
+        dex_panggil(builder,
+            "Landroid/app/Notification$Builder;",
+            "setVisibility",
+            "Landroid/app/Notification$Builder;", ["I"], 1)
+        dex_panggil(builder,
+            "Landroid/app/Notification$Builder;",
+            "setCategory",
+            "Landroid/app/Notification$Builder;",
+            ["Ljava/lang/String;"],
+            dex_teks_java("transport"))
+        isi gambar = jb_gambar_cache(JB_NOTIF_ID_LAGU)
+        jika gambar != kosong {
+            dex_panggil(builder,
+                "Landroid/app/Notification$Builder;",
+                "setLargeIcon",
+                "Landroid/app/Notification$Builder;",
+                ["Landroid/graphics/Bitmap;"], gambar)
+        }
+        // Ketuk notifikasi membuka aplikasi.
+        isi intent_buka = jb_intent_kelas("MainActivity")
+        jika intent_buka != kosong {
+            dex_panggil(intent_buka,
+                "Landroid/content/Intent;", "addFlags",
+                "Landroid/content/Intent;", ["I"],
+                268435456 + 67108864)
+            isi pi_buka = dex_statis(
+                "Landroid/app/PendingIntent;", "getActivity",
+                "Landroid/app/PendingIntent;",
+                ["Landroid/content/Context;", "I",
+                    "Landroid/content/Intent;", "I"],
+                konteks, 1001, intent_buka,
+                jb_bendera_pending())
+            jika pi_buka != kosong {
+                dex_panggil(builder,
+                    "Landroid/app/Notification$Builder;",
+                    "setContentIntent",
+                    "Landroid/app/Notification$Builder;",
+                    ["Landroid/app/PendingIntent;"],
+                    pi_buka)
+            }
+        }
+        // Geser hilang saat jeda = berhenti, seperti asli.
+        isi pi_hapus = jb_pending_aksi("berhenti", 3002)
+        jika pi_hapus != kosong {
+            dex_panggil(builder,
+                "Landroid/app/Notification$Builder;",
+                "setDeleteIntent",
+                "Landroid/app/Notification$Builder;",
+                ["Landroid/app/PendingIntent;"], pi_hapus)
+        }
+        // Aksi eksplisit selalu lengkap seperti asli:
+        // Sebelumnya, Putar/Jeda, Berikutnya, Berhenti.
+        isi label_pj = "Putar"
+        jika JB_NOTIF_SEDANG { label_pj = "Jeda" }
+        isi daftar_aksi = [
+            ["sebelumnya", "Sebelumnya", 3003],
+            ["putar_jeda", label_pj, 3004],
+            ["berikutnya", "Berikutnya", 3005],
+            ["berhenti", "Berhenti", 3006]]
+        untuk satu dalam daftar_aksi {
+            isi pi = jb_pending_aksi(satu[0], satu[2])
+            jika pi != kosong {
+                dex_panggil(builder,
+                    "Landroid/app/Notification$Builder;",
+                    "addAction",
+                    "Landroid/app/Notification$Builder;",
+                    ["I", "Ljava/lang/CharSequence;",
+                        "Landroid/app/PendingIntent;"],
+                    17301540, dex_teks_java(satu[1]), pi)
+            }
+        }
+        // Gaya media dengan tiga aksi ringkas pertama.
+        coba {
+            isi gaya = dex_baru(
+                "Landroid/app/Notification$MediaStyle;", [])
+            isi ringkas = dex_larik_baru("[I", 3)
+            dex_larik_atur(ringkas, 0, 0, "I")
+            dex_larik_atur(ringkas, 1, 1, "I")
+            dex_larik_atur(ringkas, 2, 2, "I")
+            dex_panggil(gaya,
+                "Landroid/app/Notification$MediaStyle;",
+                "setShowActionsInCompactView",
+                "Landroid/app/Notification$MediaStyle;",
+                ["[I"], ringkas)
+            dex_panggil(builder,
+                "Landroid/app/Notification$Builder;",
+                "setStyle",
+                "Landroid/app/Notification$Builder;",
+                ["Landroid/app/Notification$Style;"],
+                gaya)
+        } tangkap galat {
+            judul = judul
+        }
+        notifikasi = dex_panggil(builder,
+            "Landroid/app/Notification$Builder;", "build",
+            "Landroid/app/Notification;", [])
+    } tangkap galat {
+        notifikasi = kosong
+    }
+    kembali notifikasi
+}
+
+// Minta izin notifikasi Android 13+ sekali saat aplikasi
+// dibuka, seperti requestNotificationPermissionIfNeeded
+// asli. Hasilnya masuk jb_hasil_izin kode 4205.
+fungsi mentah_minta_izin_notifikasi() {
+    jika jb_sdk() < 33 atau JB_AKTIVITAS == kosong {
+        kembali 1
+    }
+    isi ok = 0
+    coba {
+        isi keadaan = dex_panggil(JB_AKTIVITAS,
+            "Landroid/content/Context;",
+            "checkSelfPermission", "I",
+            ["Ljava/lang/String;"],
+            dex_teks_java(
+                "android.permission.POST_NOTIFICATIONS"))
+        jika keadaan == 0 {
+            ok = 1
+        } kalau tidak {
+            isi daftar = dex_larik_baru(
+                "[Ljava/lang/String;", 1)
+            dex_larik_atur(daftar, 0, dex_teks_java(
+                "android.permission.POST_NOTIFICATIONS"),
+                "Ljava/lang/String;")
+            dex_panggil(JB_AKTIVITAS,
+                "Landroid/app/Activity;",
+                "requestPermissions", "V",
+                ["[Ljava/lang/String;", "I"], daftar, 4205)
+            ok = 1
+        }
+    } tangkap galat {
+        ok = 0
+    }
+    kembali ok
+}
+

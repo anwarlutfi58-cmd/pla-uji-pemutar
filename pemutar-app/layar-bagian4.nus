@@ -1,0 +1,187 @@
+fungsi gambar_cabang_pengaturan(l, t) {
+    jika layar == "pengaturan" {
+        // SATU halaman digulir seperti ScrollView
+        // activity_settings.xml: judul dan status tetap
+        // di atas, semua bagian berurutan, tombol merah
+        // penuh LAGU TIDAK DISUKAI paling bawah, lalu
+        // navigasi EMPAT kolom tanpa Unduhan.
+        isi y_kepala = kepala("Pengaturan", benar)
+        isi y_nav = layar_tinggi() - l * 0.09
+        // ScrollView asli sampai tepat di atas navigasi:
+        // tidak ada baris tombol Gulir di antaranya.
+        // Tinggi isi tetap: 5 judul, 3 sakelar, 15
+        // pilihan, tombol akhir.
+        isi geser = mulai_jendela_gulir("atur", y_kepala,
+            y_nav, l * 3.45)
+        isi y = y_kepala - geser
+        y = judul_bagian(y, "Mengingat data ketika memutar")
+        y = baris_sakelar(y, "Ingat riwayat putar",
+            atur_riwayat_putar)
+        y = baris_sakelar(y, "Ingat riwayat pencarian",
+            atur_riwayat_cari)
+        y = baris_sakelar(y,
+            "Ingat posisi terakhir lagu", atur_posisi)
+        y = judul_bagian(y, "Kualitas Streaming")
+        untuk pilihan dalam ["Rendah", "Menengah",
+                "Tinggi"] {
+            isi akses_k = "Kualitas streaming " + pilihan
+            jika pilihan == "Rendah" {
+                akses_k = "Kualitas streaming Rendah, " +
+                    "suara paling hemat data"
+            }
+            jika pilihan == "Tinggi" {
+                akses_k = "Kualitas streaming Tinggi, " +
+                    "suara paling jernih"
+            }
+            y = baris_pilihan(y, pilihan,
+                "Kualitas: " + pilihan,
+                atur_kualitas == pilihan, akses_k)
+        }
+        y = judul_bagian(y, "Folder Unduhan")
+        untuk pilihan dalam ["Folder Unduhan",
+                "Folder Musik", "Folder Aplikasi"] {
+            y = baris_pilihan(y, pilihan,
+                "Folder: " + pilihan,
+                atur_folder == pilihan, pilihan)
+        }
+        y = judul_bagian(y, "Warna Keseluruhan")
+        untuk pilihan dalam ["Merah", "Biru", "Hijau",
+                "Ungu", "Oranye"] {
+            y = baris_pilihan(y, pilihan,
+                "Warna: " + pilihan,
+                atur_warna == pilihan,
+                "Warna " + pilihan)
+        }
+        y = judul_bagian(y, "Ukuran Teks Keseluruhan")
+        untuk pilihan dalam ["Kecil", "Sedang",
+                "Besar", "Sangat Besar"] {
+            y = baris_pilihan(y, pilihan,
+                "Ukuran Teks: " + pilihan,
+                atur_ukuran_teks == pilihan,
+                "Ukuran teks " + pilihan)
+        }
+        y = y + l * 0.03
+        y = baris_tombol(y, "LAGU TIDAK DISUKAI",
+            "Lagu Tidak Disukai. Ketuk dua kali untuk " +
+                "melihat daftarnya dan membatalkan " +
+                "tanda.", benar)
+        selesai_jendela_gulir()
+        gambar_nav_pengaturan()
+    }
+    kembali kosong
+}
+
+fungsi gambar_cabang_tidak_disukai(l, t) {
+    jika layar == "tidak_disukai" {
+        isi y = kepala("Lagu Tidak Disukai (" +
+            teks(panjang(tidak_disukai)) + ")", benar)
+        // Daftar dialog digulir; Tutup tetap di bawah
+        // daftar, navigasi Pengaturan paling bawah.
+        isi y_nav = layar_tinggi() - l * 0.09
+        isi y_daftar_bawah = y_nav - tinggi_baris()
+        isi jumlah_baris = panjang(tidak_disukai)
+        jika jumlah_baris == 0 { jumlah_baris = 1 }
+        isi geser = mulai_jendela_gulir("daftar", y,
+            y_daftar_bawah,
+            jumlah_baris * tinggi_baris())
+        jika panjang(tidak_disukai) == 0 {
+            baris_polos(y - geser,
+                "Belum ada lagu yang ditandai Tidak " +
+                    "disukai.",
+                "Belum ada lagu yang ditandai Tidak " +
+                    "disukai. Tandai lewat tombol Tidak " +
+                    "disukai di layar lagu atau menu " +
+                    "titik tiga.")
+        } kalau tidak {
+            isi i_tolak = 0
+            selama i_tolak < panjang(tidak_disukai) {
+                isi id_tolak = tidak_disukai[i_tolak]
+                isi lagu_tolak = kosong
+                jika ada(peta_lagu, id_tolak) {
+                    lagu_tolak = peta_lagu[id_tolak]
+                }
+                isi y_baris = y - geser +
+                    i_tolak * tinggi_baris()
+                jika lagu_tolak != kosong {
+                    isi label_tolak = lagu_tolak[1] +
+                        " — " + lagu_tolak[2]
+                    baris_polos(y_baris, label_tolak,
+                        label_tolak + ". Ketuk untuk " +
+                            "membatalkan tanda.")
+                    tambah(tombol[panjang(tombol) - 1],
+                        id_tolak)
+                    tambah(tombol[panjang(tombol) - 1],
+                        "batal_tolak")
+                }
+                i_tolak = i_tolak + 1
+            }
+        }
+        selesai_jendela_gulir()
+        baris_polos(y_daftar_bawah, "Tutup", "Tutup")
+        gambar_nav_pengaturan()
+    }
+    kembali kosong
+}
+
+fungsi gambar_cabang_menu(l, t) {
+    jika layar == "menu_lagu" {
+        isi judul_menu = "Menu lagu"
+        jika lagu_menu != kosong { judul_menu = lagu_menu[1] }
+        isi y = kepala(judul_menu, benar)
+        isi daftar_menu = []
+        isi ada_nav_menu = salah
+        jika menu_dari == "antrean" {
+            daftar_menu = ["Putar Sekarang",
+                "Hapus dari Antrean"]
+        } kalau tidak jika menu_dari == "unduhan" {
+            daftar_menu = ["Putar Offline",
+                "Hapus Unduhan"]
+            ada_nav_menu = salah
+        } kalau tidak {
+            isi sukai = "Sukai"
+            jika lagu_menu != kosong dan
+                    pustaka_pemutar_adalah_favorit(pemutar,
+                                                   lagu_menu[0]) {
+                sukai = "Sukai, terpilih"
+            }
+            daftar_menu = [sukai, "Tidak disukai",
+                "Bagikan", "Putar Berikutnya",
+                "Tambah ke Antrean", "Simpan ke Playlist...",
+                "Unduh Audio"]
+            jika lagu_menu != kosong dan
+                    pustaka_pemutar_adalah_favorit(pemutar,
+                                                   lagu_menu[0]) {
+                tambah(daftar_menu,
+                    "Hapus dari Playlist Playlist Saya")
+            }
+        }
+        isi y_bawah = bawah_jendela_daftar(ada_nav_menu)
+        isi geser = mulai_jendela_gulir("daftar", y,
+            y_bawah, panjang(daftar_menu) * tinggi_baris())
+        isi i_menu = 0
+        selama i_menu < panjang(daftar_menu) {
+            isi y_baris = y - geser +
+                i_menu * tinggi_baris()
+            baris_polos(y_baris, daftar_menu[i_menu],
+                daftar_menu[i_menu])
+            i_menu = i_menu + 1
+        }
+        selesai_jendela_gulir()
+        gambar_mini_bawah(ada_nav_menu)
+        jika ada_nav_menu { gambar_nav_bawah() }
+    }
+    kembali kosong
+}
+
+fungsi gambar_cabang_antrean(l, t) {
+    jika layar == "antrean" {
+        isi y = kepala("Antrean", benar)
+        isi simpan_tampil = daftar_tampil
+        daftar_tampil = daftar_lagu
+        gambar_daftar(y, bawah_jendela_daftar(salah))
+        daftar_tampil = simpan_tampil
+        gambar_mini_bawah(salah)
+    }
+    kembali kosong
+}
+

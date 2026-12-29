@@ -1,0 +1,186 @@
+fungsi jb_aktivitas_hancur(aktivitas) {
+    jb_kunci()
+    // Aplikasi ditutup: lagu TIDAK berhenti. Layanan
+    // depan dan notifikasi menjaga pemutaran latar
+    // seperti PlaybackService asli; Berhenti di
+    // notifikasi yang menghentikannya.
+    JB_AKTIVITAS = kosong
+    JB_PERMUKAAN = kosong
+    JB_AKAR = kosong
+    JB_TOMBOL_VIEW = []
+    JB_SINKRON_ELEMEN = []
+    JB_SINKRON_VALID = []
+    JB_PENDENGAR_SENTUH = kosong
+    JB_PENDENGAR_PERMUKAAN = kosong
+    JB_PENDENGAR_KLIK = kosong
+    JB_PENDENGAR_SINKRON = kosong
+    JB_PENDENGAR_GAMBAR = kosong
+    JB_DELEGASI_AKSES = kosong
+    JB_GULIR_AKSES = salah
+    JB_KOLOM = kosong
+    JB_PENDENGAR_KOLOM = kosong
+    JB_FRAME_TERPOSTING = salah
+    JB_SINKRON_TERTUNDA = salah
+    JB_GAMBAR_TERTUNDA = salah
+    JB_PERLU_GAMBAR = benar
+    jb_lepas_kunci()
+    kembali kosong
+}
+
+fungsi jb_hasil_izin(kode_java) {
+    isi kode = kode_java
+    coba {
+        kode = dex_panggil(kode_java,
+            "Ljava/lang/Integer;", "intValue", "I", [])
+    } tangkap galat {
+        kode = kode_java
+    }
+    jika kode != 4201 dan kode != 4204 {
+        mentah_umumkan("Hasil izin diterima")
+        mentah_gambar_ulang()
+    }
+    kembali kosong
+}
+
+fungsi jb_hasil_aktivitas(data) {
+    kembali kosong
+}
+
+// Tombol kembali HP: 1 bila program menangani dan status
+// diumumkan, 0 bila aktivitas meneruskan ke induknya.
+fungsi jb_kembali() {
+    jb_kunci()
+    isi ditangani = salah
+    isi status = ""
+    jika JB_VM_SIAP dan JB_UTAMA_SUDAH dan
+            cari_fungsi("kembali_layar") >= 0 {
+        isi hasil = nilai_kosong()
+        coba {
+            hasil = panggil_vm("kembali_layar", [])
+        } tangkap galat {
+            VM_GAGAL = benar
+        }
+        jika bukan VM_GAGAL {
+            ditangani = nilai_ke_angka(hasil) != 0
+        }
+    }
+    jika ditangani {
+        jb_gambar_ulang_dalam()
+        status = JB_STATUS_AKSES
+    }
+    jb_lepas_kunci()
+    jika ditangani { jb_umumkan_sekarang(status) }
+    kembali ditangani
+}
+
+fungsi jb_sentuh(view, peristiwa) {
+    isi jenis = 0 - 1
+    isi x = 0
+    isi y = 0
+    coba {
+        isi aksi = dex_panggil(peristiwa,
+            "Landroid/view/MotionEvent;", "getActionMasked",
+            "I", [])
+        jika aksi == 0 atau aksi == 5 { jenis = 0 }
+        kalau tidak jika aksi == 2 { jenis = 1 }
+        kalau tidak jika aksi == 1 atau aksi == 6 atau
+                aksi == 3 { jenis = 2 }
+        isi kiri = dex_panggil(view, "Landroid/view/View;",
+            "getLeft", "I", [])
+        isi atas = dex_panggil(view, "Landroid/view/View;",
+            "getTop", "I", [])
+        x = kiri + dex_panggil(peristiwa,
+            "Landroid/view/MotionEvent;", "getX", "F", [])
+        y = atas + dex_panggil(peristiwa,
+            "Landroid/view/MotionEvent;", "getY", "F", [])
+    } tangkap galat {
+        jenis = 0 - 1
+    }
+    jika jenis < 0 atau bukan JB_VM_SIAP atau
+            bukan JB_UTAMA_SUDAH {
+        kembali benar
+    }
+    jb_kunci()
+    coba {
+        panggil_vm("sentuh",
+            [nilai_angka(x), nilai_angka(y),
+                nilai_angka(jenis)])
+    } tangkap galat {
+        VM_GAGAL = benar
+    }
+    jb_gambar_ulang_dalam()
+    jb_lepas_kunci()
+    kembali benar
+}
+
+// Klik Button asli, termasuk ketuk dua kali TalkBack:
+// jalankan klik_pada program bila ada, selain itu sentuh
+// di tengah tombol, gambar ulang, umumkan status baru.
+fungsi jb_klik(view) {
+    isi indeks = 0 - 1
+    coba {
+        indeks = dex_panggil(view, "Landroid/view/View;",
+            "getId", "I", []) - 1000
+    } tangkap galat {
+        indeks = 0 - 1
+    }
+    jika indeks < 0 atau indeks >= 192 { kembali kosong }
+    jb_kunci()
+    isi status = ""
+    isi jalan = benar
+    jika indeks >= panjang(JB_ELEMEN) atau
+            bukan JB_VM_SIAP atau bukan JB_UTAMA_SUDAH {
+        jalan = salah
+    }
+    jika jalan {
+        isi elemen = JB_ELEMEN[indeks]
+        isi args = [nilai_angka(elemen[0] + elemen[2] / 2),
+            nilai_angka(elemen[1] + elemen[3] / 2),
+            nilai_angka(0)]
+        coba {
+            // Ketuk dua kali TalkBack mengklik slot-nya
+            // sendiri, bukan titik tengah batasnya: baris
+            // di luar layar batasnya dijepit ke tepi
+            // jendela dan titik itu milik baris lain.
+            jika cari_fungsi("klik_slot") >= 0 {
+                panggil_vm("klik_slot",
+                    [nilai_angka(indeks)])
+            } kalau tidak jika cari_fungsi("klik_pada") >= 0 {
+                panggil_vm("klik_pada", args)
+            } kalau tidak {
+                panggil_vm("sentuh", args)
+            }
+        } tangkap galat {
+            VM_GAGAL = benar
+        }
+        jb_gambar_ulang_dalam()
+        status = JB_STATUS_AKSES
+    }
+    jb_lepas_kunci()
+    jika jalan { jb_umumkan_sekarang(status) }
+    kembali kosong
+}
+
+fungsi jb_permukaan_dibuat(pemegang) {
+    jb_kunci()
+    JB_PERLU_GAMBAR = benar
+    jb_gambar_ulang_dalam()
+    jb_lepas_kunci()
+    kembali kosong
+}
+
+fungsi jb_permukaan_berubah(pemegang) {
+    jb_kunci()
+    JB_PERLU_GAMBAR = benar
+    jb_gambar_ulang_dalam()
+    jb_lepas_kunci()
+    kembali kosong
+}
+
+fungsi jb_permukaan_hancur(pemegang) {
+    jb_kunci()
+    JB_FRAME_TERPOSTING = salah
+    JB_PERLU_GAMBAR = benar
+    jb_lepas_kunci()
+    kembali kosong
+}

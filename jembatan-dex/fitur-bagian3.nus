@@ -1,0 +1,268 @@
+// Unduh Audio lewat DownloadManager sistem seperti
+// AudioDownloader.enqueue asli. Kembali
+// "id_unduhan\tnama_berkas" atau "" gagal.
+fungsi mentah_unduh_audio(url, judul, mime, folder) {
+    isi konteks = jb_konteks()
+    isi dm = jb_layanan("download")
+    jika konteks == kosong atau dm == kosong atau
+            panjang(url) == 0 {
+        kembali ""
+    }
+    isi nama = jb_nama_berkas_aman(judul, mime)
+    isi hasil = ""
+    coba {
+        isi uri = dex_statis("Landroid/net/Uri;",
+            "parse", "Landroid/net/Uri;",
+            ["Ljava/lang/String;"], dex_teks_java(url))
+        isi minta = dex_baru(
+            "Landroid/app/DownloadManager$Request;",
+            ["Landroid/net/Uri;"], uri)
+        dex_panggil(minta,
+            "Landroid/app/DownloadManager$Request;",
+            "setTitle",
+            "Landroid/app/DownloadManager$Request;",
+            ["Ljava/lang/CharSequence;"],
+            dex_teks_java(nama))
+        dex_panggil(minta,
+            "Landroid/app/DownloadManager$Request;",
+            "setDescription",
+            "Landroid/app/DownloadManager$Request;",
+            ["Ljava/lang/CharSequence;"],
+            dex_teks_java("Audio: " + judul))
+        jika mime != "" {
+            dex_panggil(minta,
+                "Landroid/app/DownloadManager$Request;",
+                "setMimeType",
+                "Landroid/app/DownloadManager$Request;",
+                ["Ljava/lang/String;"],
+                dex_teks_java(mime))
+        }
+        dex_panggil(minta,
+            "Landroid/app/DownloadManager$Request;",
+            "setNotificationVisibility",
+            "Landroid/app/DownloadManager$Request;",
+            ["I"], 1)
+        jika folder == "Folder Aplikasi" {
+            dex_panggil(minta,
+                "Landroid/app/DownloadManager$Request;",
+                "setDestinationInExternalFilesDir",
+                "Landroid/app/DownloadManager$Request;",
+                ["Landroid/content/Context;",
+                    "Ljava/lang/String;",
+                    "Ljava/lang/String;"],
+                konteks, dex_teks_java("Music"),
+                dex_teks_java(nama))
+        } kalau tidak {
+            isi direktori = "Download"
+            jika folder == "Folder Musik" {
+                direktori = "Music"
+            }
+            dex_panggil(minta,
+                "Landroid/app/DownloadManager$Request;",
+                "setDestinationInExternalPublicDir",
+                "Landroid/app/DownloadManager$Request;",
+                ["Ljava/lang/String;",
+                    "Ljava/lang/String;"],
+                dex_teks_java(direktori),
+                dex_teks_java(nama))
+        }
+        dex_panggil(minta,
+            "Landroid/app/DownloadManager$Request;",
+            "setAllowedOverMetered",
+            "Landroid/app/DownloadManager$Request;",
+            ["Z"], benar)
+        dex_panggil(minta,
+            "Landroid/app/DownloadManager$Request;",
+            "setAllowedOverRoaming",
+            "Landroid/app/DownloadManager$Request;",
+            ["Z"], benar)
+        isi id_unduh = dex_panggil(dm,
+            "Landroid/app/DownloadManager;", "enqueue",
+            "J", ["Landroid/app/DownloadManager$Request;"],
+            minta)
+        jika id_unduh > 0 {
+            hasil = teks(lantai(id_unduh)) + "\t" + nama
+        }
+    } tangkap galat {
+        hasil = ""
+    }
+    kembali hasil
+}
+
+// Keadaan unduhan: "selesai\turi", "jalan", "gagal".
+fungsi mentah_unduh_status(id_unduh) {
+    isi dm = jb_layanan("download")
+    jika dm == kosong atau id_unduh <= 0 {
+        kembali "gagal"
+    }
+    isi hasil = "jalan"
+    coba {
+        isi kueri = dex_baru(
+            "Landroid/app/DownloadManager$Query;", [])
+        isi daftar = dex_larik_baru("[J", 1)
+        dex_larik_atur(daftar, 0, id_unduh, "J")
+        dex_panggil(kueri,
+            "Landroid/app/DownloadManager$Query;",
+            "setFilterById",
+            "Landroid/app/DownloadManager$Query;",
+            ["[J"], daftar)
+        isi kursor = dex_panggil(dm,
+            "Landroid/app/DownloadManager;", "query",
+            "Landroid/database/Cursor;",
+            ["Landroid/app/DownloadManager$Query;"],
+            kueri)
+        jika kursor == kosong {
+            hasil = "gagal"
+        } kalau tidak {
+            isi ada_baris = dex_panggil(kursor,
+                "Landroid/database/Cursor;",
+                "moveToFirst", "Z", [])
+            jika bukan ada_baris {
+                hasil = "gagal"
+            } kalau tidak {
+                isi idx = dex_panggil(kursor,
+                    "Landroid/database/Cursor;",
+                    "getColumnIndex", "I",
+                    ["Ljava/lang/String;"],
+                    dex_teks_java("status"))
+                isi status = 0
+                jika idx >= 0 {
+                    status = dex_panggil(kursor,
+                        "Landroid/database/Cursor;",
+                        "getInt", "I", ["I"], idx)
+                }
+                jika status == 8 {
+                    isi uri = ""
+                    isi idx_uri = dex_panggil(kursor,
+                        "Landroid/database/Cursor;",
+                        "getColumnIndex", "I",
+                        ["Ljava/lang/String;"],
+                        dex_teks_java("local_uri"))
+                    jika idx_uri >= 0 {
+                        isi nilai = dex_panggil(kursor,
+                            "Landroid/database/Cursor;",
+                            "getString",
+                            "Ljava/lang/String;",
+                            ["I"], idx_uri)
+                        jika nilai != kosong {
+                            uri = dex_dari_java(nilai)
+                        }
+                    }
+                    hasil = "selesai\t" + uri
+                } kalau tidak jika status == 16 {
+                    hasil = "gagal"
+                } kalau tidak {
+                    hasil = "jalan"
+                }
+            }
+            dex_panggil(kursor, "Landroid/database/Cursor;",
+                "close", "V", [])
+        }
+    } tangkap galat {
+        hasil = "jalan"
+    }
+    kembali hasil
+}
+
+// Hapus unduhan (berkas + catatan sistem).
+fungsi mentah_unduh_hapus(id_unduh) {
+    isi dm = jb_layanan("download")
+    jika dm == kosong atau id_unduh <= 0 { kembali 0 }
+    isi ok = 0
+    coba {
+        isi daftar = dex_larik_baru("[J", 1)
+        dex_larik_atur(daftar, 0, id_unduh, "J")
+        isi jumlah = dex_panggil(dm,
+            "Landroid/app/DownloadManager;", "remove",
+            "I", ["[J"], daftar)
+        jika jumlah > 0 { ok = 1 }
+    } tangkap galat {
+        ok = 0
+    }
+    kembali ok
+}
+
+// Gambar lagu YouTube: ambil hqdefault di utas latar,
+// simpan cache, gambar ulang saat tiba. Kotak kosong
+// hanya selama gambar belum tiba/gagal.
+fungsi jb_ambil_gambar(id) {
+    isi bitmap = kosong
+    coba {
+        isi url = "https://i.ytimg.com/vi/" + id +
+            "/hqdefault.jpg"
+        isi url_obj = dex_baru("Ljava/net/URL;",
+            ["Ljava/lang/String;"], dex_teks_java(url))
+        isi sambungan = dex_panggil(url_obj,
+            "Ljava/net/URL;", "openConnection",
+            "Ljava/net/URLConnection;", [])
+        dex_panggil(sambungan, "Ljava/net/URLConnection;",
+            "setConnectTimeout", "V", ["I"], 8000)
+        dex_panggil(sambungan, "Ljava/net/URLConnection;",
+            "setReadTimeout", "V", ["I"], 12000)
+        isi aliran = dex_panggil(sambungan,
+            "Ljava/net/URLConnection;", "getInputStream",
+            "Ljava/io/InputStream;", [])
+        bitmap = dex_statis(
+            "Landroid/graphics/BitmapFactory;",
+            "decodeStream", "Landroid/graphics/Bitmap;",
+            ["Ljava/io/InputStream;"], aliran)
+        dex_panggil(aliran, "Ljava/io/InputStream;",
+            "close", "V", [])
+        dex_panggil(sambungan,
+            "Ljava/net/HttpURLConnection;", "disconnect",
+            "V", [])
+    } tangkap galat {
+        bitmap = kosong
+    }
+    kembali bitmap
+}
+
+fungsi jb_gambar_lagu_jalan() {
+    isi jalan = benar
+    selama jalan {
+        jb_kunci()
+        isi id = ""
+        jika panjang(JB_GAMBAR_ANTRE) > 0 {
+            id = JB_GAMBAR_ANTRE[0]
+            isi sisa = []
+            isi i = 1
+            selama i < panjang(JB_GAMBAR_ANTRE) {
+                tambah(sisa, JB_GAMBAR_ANTRE[i])
+                i = i + 1
+            }
+            JB_GAMBAR_ANTRE = sisa
+        }
+        jika id == "" {
+            JB_GAMBAR_JALAN = salah
+            jalan = salah
+            jb_lepas_kunci()
+        } kalau tidak {
+            isi pegangan = jb_kunci_lepas_sementara()
+            isi bitmap = jb_ambil_gambar(id)
+            jb_kunci_pasang_lagi(pegangan)
+            jika bitmap != kosong dan
+                    jb_gambar_cache(id) == kosong {
+                tambah(JB_GAMBAR_ID, id)
+                tambah(JB_GAMBAR_BITMAP, bitmap)
+                // Cache dibatasi 40 gambar.
+                selama panjang(JB_GAMBAR_ID) > 40 {
+                    isi sisa_id = []
+                    isi sisa_bm = []
+                    isi j = 1
+                    selama j < panjang(JB_GAMBAR_ID) {
+                        tambah(sisa_id, JB_GAMBAR_ID[j])
+                        tambah(sisa_bm,
+                            JB_GAMBAR_BITMAP[j])
+                        j = j + 1
+                    }
+                    JB_GAMBAR_ID = sisa_id
+                    JB_GAMBAR_BITMAP = sisa_bm
+                }
+            }
+            jb_lepas_kunci()
+            mentah_gambar_ulang()
+        }
+    }
+    kembali kosong
+}
+

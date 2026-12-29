@@ -1,0 +1,287 @@
+// Ketuk lagu di daftar tampil: jadikan daftar itu antrian
+// lalu putar lagu tersebut, tetap di layar daftar
+// seperti asli. Lagu Serupa dan Antrean memakai daftar
+// masing-masing.
+fungsi putar_dari_daftar(id) {
+    isi sumber = daftar_tampil
+    isi indeks = 0 - 1
+    isi i = 0
+    selama i < panjang(sumber) {
+        jika sumber[i][0] == id { indeks = i }
+        i = i + 1
+    }
+    jika indeks < 0 dan layar == "putar" {
+        sumber = daftar_serupa
+        i = 0
+        selama i < panjang(sumber) {
+            jika sumber[i][0] == id { indeks = i }
+            i = i + 1
+        }
+    }
+    jika indeks < 0 dan layar == "antrean" {
+        sumber = daftar_lagu
+        i = 0
+        selama i < panjang(sumber) {
+            jika sumber[i][0] == id { indeks = i }
+            i = i + 1
+        }
+    }
+    jika indeks < 0 { kembali salah }
+    atur_antrian(sumber)
+    pustaka_pemutar_pindah(pemutar, indeks)
+    minta_aliran(0)
+    kembali benar
+}
+
+// Sisipkan lagu ke antrean tanpa mengganggu lagu yang
+// sedang diputar; pesan sama SongMenu asli.
+fungsi sisip_antrean(lagu, berikutnya) {
+    jika lagu == kosong { kembali kosong }
+    catat_peta(lagu)
+    untuk ada_lagu dalam daftar_lagu {
+        jika ada_lagu[0] == lagu[0] {
+            pesan = "Lagu ini sudah ada di antrean: " +
+                lagu[1]
+            kembali kosong
+        }
+    }
+    isi indeks_lama = pemutar["indeks"]
+    isi sedang = pustaka_pemutar_sedang_putar(pemutar)
+    isi posisi = pustaka_pemutar_posisi(pemutar)
+    isi antrean_baru = []
+    isi i = 0
+    selama i < panjang(daftar_lagu) {
+        tambah(antrean_baru, daftar_lagu[i])
+        jika berikutnya dan i == indeks_lama {
+            tambah(antrean_baru, lagu)
+        }
+        i = i + 1
+    }
+    jika bukan berikutnya atau
+            panjang(daftar_lagu) == 0 {
+        tambah(antrean_baru, lagu)
+    }
+    atur_antrian(antrean_baru)
+    jika indeks_lama >= 0 {
+        pemutar["indeks"] = indeks_lama
+    }
+    jika sedang { pustaka_pemutar_putar(pemutar) }
+    pustaka_pemutar_atur_posisi(pemutar, posisi)
+    jika berikutnya {
+        pesan = "Akan diputar berikutnya: " + lagu[1]
+    } kalau tidak {
+        pesan = "Ditambahkan ke antrean: " + lagu[1]
+    }
+    kembali kosong
+}
+
+fungsi aksi_putar_jeda() {
+    isi lagu = lagu_sekarang()
+    jika lagu == kosong {
+        pesan = "Belum ada lagu. Cari lagu dulu."
+        kembali kosong
+    }
+    jika pustaka_pemutar_sedang_putar(pemutar) {
+        niat_putar = salah
+        isi posisi = suara_jeda()
+        pustaka_pemutar_atur_posisi(pemutar, posisi)
+        pustaka_pemutar_jeda(pemutar)
+        // Status asli tetap "Memutar: judul, oleh
+        // channel" saat jeda; bukan Jeda Posisi.
+        pesan = "Memutar: " + lagu[1] + ", oleh " +
+            lagu[2]
+        simpan_semua()
+    } kalau tidak {
+        // Putar hanya memutar, tidak masuk menu pemutar,
+        // seperti PLA Player lama.
+        jika id_termuat == lagu[0] dan suara_siap() == 1 {
+            jika suara_lanjut() == 1 {
+                niat_putar = benar
+                pustaka_pemutar_putar(pemutar)
+                pesan = "Memutar: " + lagu[1] + ", oleh " +
+                    lagu[2]
+            } kalau tidak {
+                minta_aliran(
+                    pustaka_pemutar_posisi(pemutar))
+            }
+        } kalau tidak {
+            minta_aliran(pustaka_pemutar_posisi(pemutar))
+        }
+    }
+    sinkron_notifikasi()
+    kembali kosong
+}
+
+fungsi aksi_pindah(berhasil, kata_gagal) {
+    jika bukan berhasil {
+        pesan = kata_gagal
+        kembali kosong
+    }
+    jika pustaka_pemutar_sedang_putar(pemutar) {
+        minta_aliran(0)
+    } kalau tidak {
+        suara_berhenti()
+        id_termuat = ""
+        pesan = "Dipilih, " +
+            pustaka_pemutar_judul_sekarang(pemutar) +
+            ". Ketuk Putar untuk mendengar."
+        simpan_semua()
+    }
+    sinkron_notifikasi()
+    kembali kosong
+}
+
+fungsi aksi_berikutnya() {
+    samakan_posisi()
+    kembali aksi_pindah(
+        pustaka_pemutar_berikutnya(pemutar),
+        "Sudah lagu terakhir. Nyalakan Ulang semua " +
+            "lagu bila ingin memutar balik ke awal.")
+}
+
+fungsi aksi_sebelumnya() {
+    samakan_posisi()
+    isi indeks_lama = pemutar["indeks"]
+    isi berhasil = pustaka_pemutar_sebelumnya(pemutar)
+    jika berhasil dan pemutar["indeks"] == indeks_lama {
+        jika pustaka_pemutar_sedang_putar(pemutar) {
+            minta_aliran(0)
+        } kalau tidak {
+            suara_berhenti()
+            id_termuat = ""
+            pesan = "Kembali ke awal, " +
+                pustaka_pemutar_judul_sekarang(pemutar)
+        }
+        kembali kosong
+    }
+    kembali aksi_pindah(berhasil, "Sudah lagu pertama")
+}
+
+fungsi aksi_acak() {
+    jika panjang(daftar_lagu) == 0 {
+        // Acak dari daftar tampil bila antrian kosong.
+        jika panjang(daftar_tampil) > 0 {
+            atur_antrian(daftar_tampil)
+        }
+    }
+    isi berhasil =
+        pustaka_pemutar_acak_berikutnya(pemutar)
+    jika bukan berhasil {
+        pesan = "Tidak ada lagu untuk diacak. " +
+            "Cari lagu dulu."
+        kembali kosong
+    }
+    minta_aliran(0)
+    kembali kosong
+}
+
+fungsi aksi_ulang() {
+    isi mode = pemutar["mode_ulang"]
+    jika mode == "mati" {
+        pustaka_pemutar_atur_ulang(pemutar, "semua")
+    } kalau tidak jika mode == "semua" {
+        pustaka_pemutar_atur_ulang(pemutar, "satu")
+    } kalau tidak {
+        pustaka_pemutar_atur_ulang(pemutar, "mati")
+    }
+    pesan = pustaka_label_ulang(pemutar)
+    simpan_semua()
+    kembali kosong
+}
+
+fungsi aksi_favorit() {
+    isi lagu = lagu_sekarang()
+    jika lagu == kosong { kembali kosong }
+    catat_peta(lagu)
+    isi masuk = pustaka_pemutar_balik_favorit(pemutar,
+                                              lagu[0])
+    jika masuk {
+        pesan = lagu[1] + " masuk favorit"
+    } kalau tidak {
+        pesan = lagu[1] + " keluar dari favorit"
+    }
+    simpan_semua()
+    kembali kosong
+}
+
+// Samakan posisi pustaka dengan MediaPlayer. Lagu selesai
+// sendiri lanjut sesuai mode ulang; galat aliran
+// diberitahukan jujur, tidak diam.
+fungsi samakan_posisi() {
+    jika suara_galat() == 1 {
+        jika pustaka_pemutar_sedang_putar(pemutar) {
+            pustaka_pemutar_jeda(pemutar)
+            niat_putar = salah
+            id_termuat = ""
+            pesan = "Aliran lagu terputus atau gagal " +
+                "diputar. Ketuk Putar untuk mencoba lagi."
+            umumkan(pesan)
+            simpan_semua()
+        }
+        kembali kosong
+    }
+    jika suara_siap() == 1 dan id_termuat != "" {
+        pustaka_pemutar_atur_posisi(pemutar,
+                                    suara_posisi())
+        isi durasi_aliran = suara_durasi()
+        isi lagu = lagu_sekarang()
+        jika durasi_aliran > 0 dan lagu != kosong dan
+                lagu[3] == 0 {
+            lagu[3] = durasi_aliran
+            pemutar["antrian"][pemutar["indeks"]][1] =
+                durasi_aliran
+        }
+    }
+    jika suara_selesai() == 1 {
+        isi lanjut = pustaka_pemutar_selesai(pemutar)
+        jika lanjut {
+            minta_aliran(0)
+        } kalau tidak {
+            niat_putar = salah
+            id_termuat = ""
+            pesan = "Selesai, " +
+                pustaka_pemutar_judul_sekarang(pemutar) +
+                ". Ketuk Putar untuk mengulang dari awal."
+            umumkan(pesan)
+            pustaka_pemutar_atur_posisi(pemutar, 0)
+            simpan_semua()
+        }
+    }
+    sinkron_notifikasi()
+    kembali kosong
+}
+
+// Beranda Cerdas seperti loadHomeFeed asli: peringkat
+// channel dari riwayat/favorit/kata pencarian, cache
+// tampil seketika, basi/kosong diperbarui di latar
+// (cache segar 6 jam tidak diambil ulang).
+fungsi muat_beranda_cerdas() {
+    saluran_beranda = peringkat_saluran(
+        lagu_dari_id(pemutar["terakhir"]),
+        lagu_dari_id(pemutar["favorit"]),
+        riwayat_cari)
+    daftar_tampil = daftar_beranda()
+    gulir_daftar = 0
+    pesan = status_beranda()
+    jika panjang(saluran_beranda) == 0 {
+        kembali kosong
+    }
+    isi segar = sekarang_ms() - umpan_waktu_ms <
+        6 * 60 * 60 * 1000
+    jika panjang(daftar_tampil) > 0 dan segar dan
+            umpan_waktu_ms > 0 {
+        kembali kosong
+    }
+    jika beranda_sedang_muat atau sedang_kerja != "" {
+        kembali kosong
+    }
+    sedang_kerja = "beranda"
+    beranda_sedang_muat = benar
+    jika kerja_mulai("beranda",
+            gabung_teks(saluran_beranda, "\n")) != 1 {
+        sedang_kerja = ""
+        beranda_sedang_muat = salah
+    }
+    kembali kosong
+}
+

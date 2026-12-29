@@ -1,0 +1,270 @@
+fungsi buka_menu_lagu(id) {
+    gulir_daftar = 0
+    menu_dari = layar
+    untuk lagu dalam daftar_tampil {
+        jika lagu[0] == id { lagu_menu = lagu }
+    }
+    untuk lagu dalam daftar_lagu {
+        jika lagu[0] == id { lagu_menu = lagu }
+    }
+    untuk lagu dalam daftar_serupa {
+        jika lagu[0] == id { lagu_menu = lagu }
+    }
+    jika lagu_menu == kosong dan ada(peta_lagu, id) {
+        lagu_menu = peta_lagu[id]
+    }
+    layar = "menu_lagu"
+    jika lagu_menu != kosong {
+        pesan = lagu_menu[1]
+    }
+    kembali kosong
+}
+
+// ---- Fitur sekalian: notifikasi, bagikan, equalizer,
+// unduh audio. Jembatan HP di fitur.nus, keputusan dan
+// pesan sama PLA Player asli di sini.
+
+// Samakan notifikasi latar dengan lagu sekarang.
+// Kunci dedupe supaya gambar ulang tidak memasang ulang.
+fungsi sinkron_notifikasi() {
+    isi lagu = lagu_sekarang()
+    jika lagu == kosong {
+        jika notif_kunci != "" {
+            notif_kunci = ""
+            notifikasi_hapus()
+        }
+        kembali kosong
+    }
+    isi sedang = 0
+    jika pustaka_pemutar_sedang_putar(pemutar) atau
+            niat_putar {
+        sedang = 1
+    }
+    isi kunci_baru = lagu[0] + "|" + teks(sedang)
+    jika kunci_baru == notif_kunci {
+        kembali kosong
+    }
+    notif_kunci = kunci_baru
+    notifikasi_putar(lagu[1], lagu[2], sedang, lagu[0])
+    kembali kosong
+}
+
+// Aksi tombol notifikasi: Sebelumnya, Putar/Jeda,
+// Berikutnya, Berhenti, sama PlaybackService asli.
+fungsi aksi_notifikasi(aksi) {
+    jika aksi == "sebelumnya" {
+        aksi_sebelumnya()
+    } kalau tidak jika aksi == "berikutnya" {
+        aksi_berikutnya()
+    } kalau tidak jika aksi == "putar_jeda" {
+        aksi_putar_jeda()
+    } kalau tidak jika aksi == "berhenti" {
+        niat_putar = salah
+        suara_berhenti()
+        id_termuat = ""
+        pustaka_pemutar_jeda(pemutar)
+        notif_kunci = ""
+        notifikasi_hapus()
+        isi lagu = lagu_sekarang()
+        jika lagu != kosong {
+            pesan = "Berhenti, " + lagu[1]
+        }
+        simpan_semua()
+        kembali kosong
+    }
+    sinkron_notifikasi()
+    kembali kosong
+}
+
+fungsi aksi_bagikan(lagu) {
+    jika lagu == kosong { kembali kosong }
+    jika bagikan_lagu(lagu[1], lagu[0]) == 1 {
+        pesan = "Membagikan lagu: " + lagu[1]
+    } kalau tidak {
+        pesan = "Bagikan tidak bisa dibuka di HP ini."
+    }
+    kembali kosong
+}
+
+fungsi aksi_equalizer() {
+    jika equalizer_buka() == 1 {
+        pesan = "Membuka equalizer sistem."
+    } kalau tidak {
+        pesan = "Perangkat ini tidak menyediakan " +
+            "equalizer sistem untuk aplikasi ini. " +
+            "Pengaturan suara bisa dicoba dari " +
+            "Pengaturan suara HP."
+    }
+    kembali kosong
+}
+
+fungsi catatan_unduhan(id) {
+    untuk catatan dalam daftar_unduhan {
+        jika catatan[0][0] == id { kembali catatan }
+    }
+    kembali kosong
+}
+
+// Segarkan keadaan unduhan dari DownloadManager.
+fungsi segarkan_unduhan() {
+    isi berubah = salah
+    untuk catatan dalam daftar_unduhan {
+        jika bukan catatan[3] {
+            isi status = unduh_status(catatan[1])
+            isi bagian = pisah_teks(status, "\t")
+            jika bagian[0] == "selesai" {
+                catatan[3] = benar
+                jika panjang(bagian) >= 2 {
+                    catatan[4] = bagian[1]
+                }
+                berubah = benar
+            }
+        }
+    }
+    jika berubah { simpan_semua() }
+    kembali kosong
+}
+
+// Unduh Audio menu titik tiga: ambil aliran di latar
+// (kerja unduh), lalu serahkan ke DownloadManager.
+fungsi aksi_unduh_audio(lagu) {
+    jika lagu == kosong { kembali kosong }
+    catat_peta(lagu)
+    isi lama = catatan_unduhan(lagu[0])
+    jika lama != kosong dan lama[3] {
+        pesan = "Lagu ini sudah terunduh: " + lagu[1] +
+            ". Ada di halaman Unduhan, bisa diputar " +
+            "offline."
+        kembali kosong
+    }
+    jika sedang_kerja != "" dan
+            kerja_status() == "jalan" {
+        pesan = "Masih ada kerja berjalan. Tunggu " +
+            "sebentar lalu ketuk Unduh Audio lagi."
+        kembali kosong
+    }
+    lagu_unduh_tunggu = lagu
+    sedang_kerja = "unduh"
+    pesan = "Mengambil aliran untuk diunduh, " + lagu[1]
+    jika kerja_mulai("unduh", lagu[0] + "\t" +
+            atur_kualitas) != 1 {
+        sedang_kerja = ""
+        lagu_unduh_tunggu = kosong
+        pesan = "Unduhan belum bisa dimulai. Coba lagi " +
+            "sebentar."
+    }
+    kembali kosong
+}
+
+// Hasil kerja unduh: OK, url, mime, bitrate, sumber, id.
+fungsi terima_unduh(kepala) {
+    isi lagu = lagu_unduh_tunggu
+    lagu_unduh_tunggu = kosong
+    jika lagu == kosong atau panjang(kepala) < 3 {
+        pesan = "Aliran lagu ini tidak bisa diambil " +
+            "untuk diunduh sekarang. Coba lagi sebentar."
+        kembali kosong
+    }
+    isi hasil = unduh_audio(kepala[1], lagu[1],
+        kepala[2], atur_folder)
+    jika hasil == "" {
+        pesan = "Unduhan gagal dimulai di HP ini: " +
+            lagu[1]
+        kembali kosong
+    }
+    isi bagian = pisah_teks(hasil, "\t")
+    isi nama_berkas = ""
+    jika panjang(bagian) >= 2 { nama_berkas = bagian[1] }
+    isi lama = catatan_unduhan(lagu[0])
+    jika lama != kosong {
+        lama[1] = angka(bagian[0])
+        lama[2] = nama_berkas
+        lama[3] = salah
+        lama[4] = ""
+    } kalau tidak {
+        isi baru_catatan = [lagu, angka(bagian[0]),
+            nama_berkas, salah, ""]
+        isi gabung = [baru_catatan]
+        untuk catatan_lama dalam daftar_unduhan {
+            tambah(gabung, catatan_lama)
+        }
+        daftar_unduhan = gabung
+    }
+    simpan_semua()
+    pesan = "Mengunduh audio: " + lagu[1] +
+        ". Berkas " + nama_berkas +
+        " akan tersimpan di halaman Unduhan."
+    umumkan(pesan)
+    kembali kosong
+}
+
+fungsi aksi_putar_offline(lagu) {
+    jika lagu == kosong { kembali kosong }
+    segarkan_unduhan()
+    isi catatan = catatan_unduhan(lagu[0])
+    jika catatan == kosong atau bukan catatan[3] atau
+            catatan[4] == "" {
+        pesan = "Unduhan lagu ini belum selesai: " +
+            lagu[1] + ". Tunggu sampai selesai, lalu " +
+            "ketuk lagi."
+        layar = "unduhan"
+        kembali kosong
+    }
+    isi daftar = []
+    isi indeks = 0
+    untuk catatan_lain dalam daftar_unduhan {
+        jika catatan_lain[3] {
+            jika catatan_lain[0][0] == lagu[0] {
+                indeks = panjang(daftar)
+            }
+            tambah(daftar, catatan_lain[0])
+        }
+    }
+    atur_antrian(daftar)
+    pustaka_pemutar_pindah(pemutar, indeks)
+    niat_putar = benar
+    pustaka_pemutar_putar(pemutar)
+    jika suara_putar_url(catatan[4], 0) == 1 {
+        id_termuat = lagu[0]
+        pesan = "Memutar offline: " + lagu[1] +
+            ", oleh " + lagu[2]
+        umumkan(pesan)
+    } kalau tidak {
+        niat_putar = salah
+        pustaka_pemutar_jeda(pemutar)
+        pesan = "Berkas unduhan tidak bisa diputar: " +
+            lagu[1]
+    }
+    sinkron_notifikasi()
+    simpan_semua()
+    kembali kosong
+}
+
+fungsi aksi_hapus_unduhan(lagu) {
+    jika lagu == kosong { kembali kosong }
+    isi catatan = catatan_unduhan(lagu[0])
+    jika catatan == kosong {
+        pesan = "Unduhan tidak ditemukan: " + lagu[1]
+        layar = "unduhan"
+        kembali kosong
+    }
+    isi berkas_hilang = unduh_hapus(catatan[1]) == 1
+    isi sisa = []
+    untuk catatan_lain dalam daftar_unduhan {
+        jika catatan_lain[0][0] != lagu[0] {
+            tambah(sisa, catatan_lain)
+        }
+    }
+    daftar_unduhan = sisa
+    simpan_semua()
+    jika berkas_hilang {
+        pesan = "Unduhan dihapus: " + lagu[1] +
+            ". Berkasnya juga sudah dihapus."
+    } kalau tidak {
+        pesan = "Catatan unduhan dihapus: " + lagu[1] +
+            ". Berkasnya mungkin masih ada di folder " +
+            "Unduhan."
+    }
+    buka_unduhan()
+    kembali kosong
+}

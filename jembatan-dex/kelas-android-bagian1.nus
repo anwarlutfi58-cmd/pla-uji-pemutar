@@ -1,0 +1,108 @@
+// Bagian: deskripsi kelas Android untuk penyusun DEX.
+// Berkas ini dipakai saat membangun APK bersama
+// penyusun-dex (dex_kelas, dex_tambah_metode, dex_kode),
+// bukan dimasukkan ke program APK. Kelas-kelas ini hanya
+// meneruskan peristiwa Android ke fungsi jb_* kelas
+// Program hasil backend; tidak ada metode native dan
+// tidak ada pemuatan pustaka asli. Semua fungsi jb_*
+// menangkap galatnya sendiri, jadi penerus di sini tidak
+// perlu penanganan pengecualian. Tiap pintu masuk
+// memanggil Program.jb_awal_sekali() paling awal, yang
+// menjalankan Bantu.__awal() lalu Program.__awal() sekali
+// saja sebelum jb_* pertama, termasuk penerima dingin
+// yang belum pernah menjalankan utama program tamu.
+
+isi JB_DEX_OBJECT = "Ljava/lang/Object;"
+isi JB_DEX_BOOLEAN = "Ljava/lang/Boolean;"
+isi JB_DEX_INTEGER = "Ljava/lang/Integer;"
+isi JB_DEX_STRING = "Ljava/lang/String;"
+isi JB_DEX_ACTIVITY = "Landroid/app/Activity;"
+isi JB_DEX_BUNDLE = "Landroid/os/Bundle;"
+isi JB_DEX_CONTEXT = "Landroid/content/Context;"
+isi JB_DEX_INTENT = "Landroid/content/Intent;"
+isi JB_DEX_RECEIVER = "Landroid/content/BroadcastReceiver;"
+isi JB_DEX_VIEW = "Landroid/view/View;"
+isi JB_DEX_MOTION = "Landroid/view/MotionEvent;"
+isi JB_DEX_HOLDER = "Landroid/view/SurfaceHolder;"
+isi JB_DEX_SERVICE = "Landroid/app/Service;"
+isi JB_DEX_IBINDER = "Landroid/os/IBinder;"
+
+fungsi jb_dex_konstruktor(kelas_dex, induk) {
+    // Konstruktor induk wajib invoke-direct; verifier
+    // menolak invoke-super ke konstruktor.
+    dex_tambah_metode(kelas_dex, "<init>", "V", [],
+        DEX_PUBLIK + DEX_KONSTRUKTOR,
+        dex_kode(1, 1, 1, [
+            ["invoke-direct", [induk, "<init>", "V", []],
+                [0]],
+            ["return-void"]
+        ]))
+    kembali kosong
+}
+
+// Rujukan metode Program: satu Object kembali, parameter
+// Object semua, sesuai bentuk fungsi hasil backend.
+fungsi jb_dex_ref_program(desk_program, nama, jumlah) {
+    isi parameter = []
+    isi i = 0
+    selama i < jumlah {
+        tambah(parameter, JB_DEX_OBJECT)
+        i = i + 1
+    }
+    kembali [desk_program, nama, JB_DEX_OBJECT, parameter]
+}
+
+// Instruksi awal tiap pintu masuk: inisialisasi global
+// sekali saja. Hasil Object dibuang, tanpa move-result,
+// jadi register metode tidak berubah.
+fungsi jb_dex_awal(desk_program) {
+    kembali ["invoke-static",
+        jb_dex_ref_program(desk_program, "jb_awal_sekali",
+            0), []]
+}
+
+
+// Metode pintu masuk dibungkus tangkap Throwable: bila
+// kelas Program gagal diverifikasi atau inisialisasi
+// melempar Error, aplikasi tidak crash diam-diam.
+// onCreate menampilkan sebabnya sebagai teks yang
+// terbaca TalkBack; pintu lain diam dan kembali.
+fungsi jb_dex_tambah_aman(kelas_dex, nama, kembali_jenis,
+        parameter, akses, register, masuk, keluar,
+        instruksi, penangkap) {
+    isi semua = [["label", "awal_coba"]]
+    untuk ins dalam instruksi {
+        tambah(semua, ins)
+    }
+    tambah(semua, ["label", "akhir_coba"])
+    tambah(semua, ["label", "penangkap"])
+    tambah(semua, ["move-exception", 0])
+    untuk ins dalam penangkap {
+        tambah(semua, ins)
+    }
+    isi kode = dex_kode(register, masuk, keluar, semua)
+    kode["coba"] = [["awal_coba", "akhir_coba",
+        "penangkap", "Ljava/lang/Throwable;"]]
+    dex_tambah_metode(kelas_dex, nama, kembali_jenis,
+        parameter, akses, kode)
+    kembali kosong
+}
+
+fungsi jb_dex_runnable(jalur, nama, nama_program,
+        desk_program) {
+    isi kelas_dex = dex_kelas(jalur + nama + ";",
+        JB_DEX_OBJECT, DEX_PUBLIK, nama + ".nus",
+        ["Ljava/lang/Runnable;"])
+    jb_dex_konstruktor(kelas_dex, JB_DEX_OBJECT)
+    jb_dex_tambah_aman(kelas_dex, "run", "V", [],
+        DEX_PUBLIK, 2, 1, 0, [
+            jb_dex_awal(desk_program),
+            ["invoke-static",
+                jb_dex_ref_program(desk_program, nama_program,
+                    0), []],
+            ["move-result-object", 0],
+            ["return-void"]
+        ], [["return-void"]])
+    kembali kelas_dex
+}
+

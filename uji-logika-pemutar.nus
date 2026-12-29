@@ -329,12 +329,14 @@ fungsi periksa(nama, hasil, diharapkan) {
 
 fungsi ketuk(label) {
     gambar()
-    untuk t dalam tombol {
-        jika t[4] == label {
-            klik_pada(t[0] + t[2] / 2, t[1] + t[3] / 2)
+    isi i_ketuk = 0
+    selama i_ketuk < panjang(tombol) {
+        jika tombol[i_ketuk][4] == label {
+            klik_slot(i_ketuk)
             gambar()
             kembali benar
         }
+        i_ketuk = i_ketuk + 1
     }
     cetak("TOMBOL TIDAK ADA", label, "layar", layar)
     kembali salah
@@ -342,14 +344,33 @@ fungsi ketuk(label) {
 
 fungsi ketuk_mini() {
     gambar()
-    untuk t dalam tombol {
+    isi i_mini = 0
+    selama i_mini < panjang(tombol) {
+        isi t = tombol[i_mini]
         jika panjang(t) >= 7 dan t[6] == "mini" {
-            klik_pada(t[0] + t[2] / 2, t[1] + t[3] / 2)
+            klik_slot(i_mini)
             gambar()
             kembali benar
         }
+        i_mini = i_mini + 1
     }
     kembali salah
+}
+fungsi indeks_label(label) {
+    gambar()
+    isi i_label = 0
+    selama i_label < panjang(tombol) {
+        jika tombol[i_label][4] == label {
+            kembali i_label
+        }
+        i_label = i_label + 1
+    }
+    kembali 0 - 1
+}
+fungsi di_luar_label(label) {
+    isi i_luar = indeks_label(label)
+    jika i_luar < 0 { kembali salah }
+    kembali tombol_nyata[i_luar][2]
 }
 fungsi label_sekarang() {
     catatan_label = []
@@ -607,8 +628,16 @@ fungsi utama() {
     periksa_tanpa_tombol_gulir("pengaturan")
     periksa("gulir akses pengaturan tersedia",
         gulir_akses_terakhir, benar)
-    periksa("hijau belum terlihat sebelum gulir",
-        ada_label("Warna: Hijau"), salah)
+    periksa("hijau tercatat walau di luar jendela",
+        ada_label("Warna: Hijau"), benar)
+    periksa("hijau di luar jendela sebelum fokus",
+        di_luar_label("Warna: Hijau"), benar)
+    periksa("fokus mentok pengaturan menggulir sendiri",
+        akses_fokus_slot(indeks_label("Warna: Hijau")),
+        benar)
+    gambar()
+    periksa("hijau terlihat sesudah fokus mentok",
+        di_luar_label("Warna: Hijau"), salah)
     periksa("akses gulir pengaturan ke bawah",
         akses_gulir(1), benar)
     periksa("gulir pengaturan bergerak",
@@ -783,8 +812,10 @@ fungsi utama() {
     periksa_tanpa_tombol_gulir("beranda daftar panjang")
     periksa("daftar panjang lagu pertama terlihat",
         ada_label("Lagu Panjang 01"), benar)
-    periksa("daftar panjang lagu terakhir belum terlihat",
-        ada_label("Lagu Panjang 18"), salah)
+    periksa("daftar panjang lagu terakhir tercatat",
+        ada_label("Lagu Panjang 18"), benar)
+    periksa("lagu terakhir di luar jendela sebelum fokus",
+        di_luar_label("Lagu Panjang 18"), benar)
     periksa("daftar panjang gulir akses tersedia",
         gulir_akses_terakhir, benar)
     periksa("daftar panjang jendela diklip",
@@ -817,6 +848,35 @@ fungsi utama() {
             ada_jalur_gambar("riwayat") dan
             ada_jalur_gambar("unduhan") dan
             ada_jalur_gambar("pengaturan"), benar)
+    // Urutan sapuan TalkBack persis asli: mini player,
+    // Jeda, Lagu berikutnya, baru navigasi bawah
+    // Beranda Riwayat Playlist Unduhan Pengaturan,
+    // tidak berantakan mini-Beranda-Putar-Playlist.
+    isi label_beranda = label_sekarang()
+    periksa("urutan sapuan mini putar berikutnya nav",
+        mengandung(label_beranda,
+            "untuk membuka layar lagu penuh.|Jeda|" +
+            "Lagu berikutnya|Beranda|Riwayat putar|" +
+            "Playlist|Unduhan, lagu yang bisa diputar " +
+            "offline|Pengaturan"), benar)
+    // Sapuan mentok: fokus ke lagu terakhir menggulir
+    // jendela sendiri, tanpa usap layar.
+    periksa("fokus mentok beranda menggulir sendiri",
+        akses_fokus_slot(indeks_label("Lagu Panjang 18")),
+        benar)
+    periksa("gulir daftar bergerak karena fokus",
+        gulir_daftar > 0, benar)
+    gambar()
+    periksa("lagu terakhir terlihat sesudah fokus",
+        di_luar_label("Lagu Panjang 18"), salah)
+    // Fokus balik ke lagu pertama menggulir ke atas lagi.
+    periksa("fokus balik lagu pertama menggulir atas",
+        akses_fokus_slot(indeks_label("Lagu Panjang 01")),
+        benar)
+    gambar()
+    periksa("lagu pertama terlihat lagi",
+        di_luar_label("Lagu Panjang 01"), salah)
+    gulir_daftar = 0
     gambar()
     isi y_mulai_geser = gulir_jendela_atas + 600
     sentuh(540, y_mulai_geser, 0)
@@ -855,8 +915,16 @@ fungsi utama() {
     pesan = "Antrean panjang uji"
     gambar()
     periksa_tanpa_tombol_gulir("antrean")
-    periksa("antrean terakhir belum terlihat",
-        ada_label("Lagu Panjang 18"), salah)
+    periksa("antrean terakhir tercatat di luar jendela",
+        di_luar_label("Lagu Panjang 18"), benar)
+    periksa("fokus mentok antrean menggulir sendiri",
+        akses_fokus_slot(indeks_label("Lagu Panjang 18")),
+        benar)
+    gambar()
+    periksa("antrean terakhir terlihat sesudah fokus",
+        di_luar_label("Lagu Panjang 18"), salah)
+    gulir_daftar = 0
+    gambar()
     akses_gulir(1)
     akses_gulir(1)
     periksa("antrean digulir sampai terakhir",
@@ -885,8 +953,16 @@ fungsi utama() {
     pesan = "Saran panjang uji"
     gambar()
     periksa_tanpa_tombol_gulir("pencarian saran")
-    periksa("saran terakhir belum terlihat",
-        ada_label("Saran Panjang 18"), salah)
+    periksa("saran terakhir tercatat di luar jendela",
+        di_luar_label("Saran Panjang 18"), benar)
+    periksa("fokus mentok saran menggulir sendiri",
+        akses_fokus_slot(indeks_label("Saran Panjang 18")),
+        benar)
+    gambar()
+    periksa("saran terakhir terlihat sesudah fokus",
+        di_luar_label("Saran Panjang 18"), salah)
+    gulir_daftar = 0
+    gambar()
     periksa("hapus riwayat tetap terlihat",
         ada_label("Hapus semua riwayat pencarian"), benar)
     akses_gulir(1)
@@ -926,6 +1002,17 @@ fungsi utama() {
     periksa("tidak disukai digulir sampai terakhir",
         ada_label("Lagu Panjang 18 — Channel Panjang"),
         benar)
+    // Ketuk dua kali TalkBack pada slot baris di luar
+    // layar mengklik baris itu sendiri, bukan baris yang
+    // batas jepitnya tertimpa di tepi jendela.
+    buka_pengaturan()
+    gulir_atur = 0
+    gambar()
+    periksa("tombol tidak disukai di luar jendela",
+        di_luar_label("LAGU TIDAK DISUKAI"), benar)
+    klik_slot(indeks_label("LAGU TIDAK DISUKAI"))
+    periksa("klik slot luar layar membuka tidak disukai",
+        layar, "tidak_disukai")
     cetak("PERIKSA", jumlah_periksa, "GAGAL", jumlah_gagal)
     jika jumlah_gagal == 0 {
         cetak("SEMUA LULUS")

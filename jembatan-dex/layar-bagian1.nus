@@ -1,0 +1,183 @@
+// Bagian: layar dan gambar. Model sama seperti runtime
+// C mode toko: program menggambar ke permukaan sendiri,
+// tombol dicatat tiap gambar untuk disinkronkan menjadi
+// Button Android asli transparan. Di sini permukaan
+// digambar dulu ke Bitmap seukuran SurfaceView, lalu
+// Bitmap ditempel ke kanvas permukaan sekali jalan;
+// huruf biasa Android (Paint drawText), sama seperti
+// PLA Player asli, bukan huruf piksel.
+
+fungsi mentah_layar_lebar() {
+    jika JB_LEBAR > 0 { kembali JB_LEBAR }
+    kembali 1080
+}
+
+fungsi mentah_layar_tinggi() {
+    jika JB_TINGGI > 0 { kembali JB_TINGGI }
+    kembali 2400
+}
+
+fungsi jb_atur_cat(r, g, b) {
+    dex_panggil(JB_CAT, "Landroid/graphics/Paint;",
+        "setColor", "V", ["I"], jb_warna(r, g, b))
+    kembali kosong
+}
+
+fungsi mentah_gambar_latar(r, g, b) {
+    jika JB_KANVAS == kosong { kembali kosong }
+    coba {
+        dex_panggil(JB_KANVAS, "Landroid/graphics/Canvas;",
+            "drawColor", "V", ["I"], jb_warna(r, g, b))
+    } tangkap galat {
+        r = r
+    }
+    kembali kosong
+}
+
+// Klip jendela gulir: isi ScrollView/RecyclerView tidak
+// menggambar di bawah kepala, mini player, atau navigasi.
+fungsi mentah_gambar_klip(x, y, l, t) {
+    jika JB_KANVAS == kosong { kembali kosong }
+    coba {
+        dex_panggil(JB_KANVAS, "Landroid/graphics/Canvas;",
+            "save", "I", [])
+        dex_panggil(JB_KANVAS, "Landroid/graphics/Canvas;",
+            "clipRect", "Z", ["F", "F", "F", "F"],
+            x, y, x + l, y + t)
+    } tangkap galat {
+        x = x
+    }
+    kembali kosong
+}
+fungsi mentah_gambar_klip_lepas() {
+    jika JB_KANVAS == kosong { kembali kosong }
+    coba {
+        dex_panggil(JB_KANVAS, "Landroid/graphics/Canvas;",
+            "restore", "V", [])
+    } tangkap galat {
+        JB_KANVAS = JB_KANVAS
+    }
+    kembali kosong
+}
+fungsi jb_klip_bersihkan() {
+    jika JB_KANVAS == kosong { kembali kosong }
+    coba {
+        dex_panggil(JB_KANVAS, "Landroid/graphics/Canvas;",
+            "restoreToCount", "V", ["I"], 1)
+    } tangkap galat {
+        JB_KANVAS = JB_KANVAS
+    }
+    kembali kosong
+}
+
+fungsi mentah_gambar_kotak(x, y, l, t, r, g, b) {
+    jika JB_KANVAS == kosong { kembali kosong }
+    coba {
+        jb_atur_cat(r, g, b)
+        dex_panggil(JB_KANVAS, "Landroid/graphics/Canvas;",
+            "drawRect", "V",
+            ["F", "F", "F", "F", "Landroid/graphics/Paint;"],
+            x, y, x + l, y + t, JB_CAT)
+    } tangkap galat {
+        x = x
+    }
+    kembali kosong
+}
+
+fungsi mentah_gambar_kotak_bulat(x, y, l, t,
+        radius, r, g, b) {
+    jika JB_KANVAS == kosong { kembali kosong }
+    jika bukan (l > 0) atau bukan (t > 0) {
+        kembali kosong
+    }
+    isi rad = radius
+    jika rad > l / 2 { rad = l / 2 }
+    jika rad > t / 2 { rad = t / 2 }
+    jika rad < 0 { rad = 0 }
+    coba {
+        jb_atur_cat(r, g, b)
+        dex_panggil(JB_KOTAK_RECTF,
+            "Landroid/graphics/RectF;", "set", "V",
+            ["F", "F", "F", "F"], x, y, x + l, y + t)
+        dex_panggil(JB_KANVAS, "Landroid/graphics/Canvas;",
+            "drawRoundRect", "V",
+            ["Landroid/graphics/RectF;", "F", "F",
+                "Landroid/graphics/Paint;"],
+            JB_KOTAK_RECTF, rad, rad, JB_CAT)
+    } tangkap galat {
+        x = x
+    }
+    kembali kosong
+}
+
+// Ikon vektor persis drawable PLA Player asli
+// (ic_home, ic_history, ic_favorite, ic_play, ic_pause,
+// ic_next, ic_prev) dan ikon sistem Unduhan/Pengaturan
+// (stat_sys_download_done, ic_menu_preferences).
+// Data jalurnya SVG yang sama dengan drawable asli,
+// diurai SENDIRI di sini menjadi android.graphics.Path
+// publik (moveTo/lineTo/cubicTo/quadTo/close). JANGAN
+// memakai PathParser: kelas android.graphics.PathParser
+// TIDAK ADA (yang publik AndroidX, rangka Android
+// android.util.PathParser tersembunyi); uji-v0.10
+// memanggilnya dan layar hitam di HP Bos karena
+// NoClassDefFoundError lolos dari tangkap galat.
+// Nama ikon dari program tamu.
+isi JB_JALUR_TOKEN = []
+isi JB_JALUR_POS = 0
+
+// Pecah data jalur menjadi token [jenis, nilai]:
+// "P" perintah huruf, "A" angka.
+fungsi jb_jalur_token(data) {
+    isi hasil = []
+    isi i = 0
+    isi n = panjang(data)
+    selama i < n {
+        isi c = potong_teks(data, i, i + 1)
+        isi k = kode_byte(c)
+        jika (k >= 65 dan k <= 90) atau
+                (k >= 97 dan k <= 122) {
+            tambah(hasil, ["P", c])
+            i = i + 1
+        } kalau tidak jika (k >= 48 dan k <= 57) atau
+                c == "." atau c == "-" atau c == "+" {
+            isi mulai = i
+            jika c == "-" atau c == "+" { i = i + 1 }
+            isi ada_titik = salah
+            isi jalan = benar
+            selama jalan dan i < n {
+                isi d = potong_teks(data, i, i + 1)
+                isi kd = kode_byte(d)
+                jika kd >= 48 dan kd <= 57 {
+                    i = i + 1
+                } kalau tidak jika d == "." dan
+                        bukan ada_titik {
+                    ada_titik = benar
+                    i = i + 1
+                } kalau tidak {
+                    jalan = salah
+                }
+            }
+            tambah(hasil, ["A",
+                angka(potong_teks(data, mulai, i))])
+        } kalau tidak {
+            i = i + 1
+        }
+    }
+    kembali hasil
+}
+
+fungsi jb_jalur_ada_angka() {
+    jika JB_JALUR_POS >= panjang(JB_JALUR_TOKEN) {
+        kembali salah
+    }
+    kembali JB_JALUR_TOKEN[JB_JALUR_POS][0] == "A"
+}
+
+fungsi jb_jalur_angka() {
+    jika bukan jb_jalur_ada_angka() { kembali 0 }
+    isi nilai = JB_JALUR_TOKEN[JB_JALUR_POS][1]
+    JB_JALUR_POS = JB_JALUR_POS + 1
+    kembali nilai
+}
+

@@ -1,0 +1,49 @@
+// Buat objek kelas kita lewat nama paket aktif, tanpa
+// bergantung paket uji atau paket resmi.
+fungsi jb_buat_objek(nama) {
+    isi kelas_java = kosong
+    coba {
+        kelas_java = dex_statis("Ljava/lang/Class;",
+            "forName", "Ljava/lang/Class;",
+            ["Ljava/lang/String;"],
+            dex_teks_java(jb_nama_kelas(nama)))
+    } tangkap galat {
+        kelas_java = kosong
+    }
+    jika kelas_java == kosong { kembali kosong }
+    isi hasil = kosong
+    coba {
+        hasil = dex_panggil(kelas_java, "Ljava/lang/Class;",
+            "newInstance", "Ljava/lang/Object;", [])
+    } tangkap galat {
+        hasil = kosong
+    }
+    kembali hasil
+}
+
+fungsi jb_utas_baru(pendengar, nama) {
+    isi utas = kosong
+    coba {
+        utas = dex_baru("Ljava/lang/Thread;",
+            ["Ljava/lang/Runnable;"], pendengar)
+        dex_panggil(utas, "Ljava/lang/Thread;", "setName",
+            "V", ["Ljava/lang/String;"], dex_teks_java(nama))
+        dex_panggil(utas, "Ljava/lang/Thread;", "setDaemon",
+            "V", ["Z"], benar)
+        dex_panggil(utas, "Ljava/lang/Thread;", "start",
+            "V", [])
+    } tangkap galat {
+        utas = kosong
+    }
+    kembali utas
+}
+
+fungsi jb_tidur(ms) {
+    coba {
+        dex_statis("Ljava/lang/Thread;", "sleep", "V",
+            ["J"], ms)
+    } tangkap galat {
+        ms = ms
+    }
+    kembali kosong
+}

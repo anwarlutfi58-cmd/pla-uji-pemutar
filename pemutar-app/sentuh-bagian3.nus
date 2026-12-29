@@ -1,0 +1,108 @@
+fungsi klik_bagian_sisa(label) {
+            jika label == "Tidak disukai" {
+                isi lagu_tolak = lagu_sekarang()
+                jika layar == "menu_lagu" {
+                    lagu_tolak = lagu_menu
+                }
+                aksi_tidak_disukai(lagu_tolak)
+            } kalau tidak jika mengandung(label,
+                    "Mode lanjut: ") {
+                aksi_mode_lanjut()
+            } kalau tidak jika label == "Bagikan" {
+                aksi_bagikan(lagu_menu)
+            } kalau tidak jika label == "Putar Berikutnya" {
+                sisip_antrean(lagu_menu, benar)
+            } kalau tidak jika label == "Tambah ke Antrean" {
+                sisip_antrean(lagu_menu, salah)
+            } kalau tidak jika label == "Unduh Audio" {
+                aksi_unduh_audio(lagu_menu)
+            } kalau tidak jika label == "Posisi lagu" {
+                samakan_posisi()
+                pesan = pustaka_label_posisi(
+                    pustaka_pemutar_posisi(pemutar),
+                    pustaka_pemutar_durasi_sekarang(pemutar))
+            } kalau tidak jika label == "Lagu Serupa" {
+                pesan = serupa_status
+            } kalau tidak jika label ==
+                    "Coba Lagi Muat Lagu Serupa" {
+                isi lagu_serupa = lagu_sekarang()
+                jika lagu_serupa != kosong {
+                    serupa_id = ""
+                    buka_putar()
+                }
+            } kalau tidak jika layar == "cari" {
+                kolom_atur_teks(label)
+                kategori_label = ""
+                cari_kata(label)
+            } kalau tidak jika layar == "pengaturan" {
+                // Sakelar beralih sungguhan dan pilihan
+                // bulat memilih sungguhan, pesan sama
+                // SettingsActivity asli, langsung tersimpan.
+                jika label == "Ingat riwayat putar" {
+                    atur_riwayat_putar =
+                        bukan atur_riwayat_putar
+                    jika atur_riwayat_putar {
+                        pesan = "Ingat riwayat putar: hidup."
+                    } kalau tidak {
+                        pesan = "Ingat riwayat putar: mati. " +
+                            "Lagu yang diputar tidak dicatat " +
+                            "ke Riwayat."
+                    }
+                } kalau tidak jika label ==
+                        "Ingat riwayat pencarian" {
+                    atur_riwayat_cari =
+                        bukan atur_riwayat_cari
+                    jika atur_riwayat_cari {
+                        pesan = "Ingat riwayat pencarian: " +
+                            "hidup."
+                    } kalau tidak {
+                        pesan = "Ingat riwayat pencarian: " +
+                            "mati. Kata yang dicari tidak " +
+                            "dicatat."
+                    }
+                } kalau tidak jika label ==
+                        "Ingat posisi terakhir lagu" {
+                    atur_posisi = bukan atur_posisi
+                    jika atur_posisi {
+                        pesan = "Ingat posisi terakhir " +
+                            "lagu: hidup."
+                    } kalau tidak {
+                        pesan = "Ingat posisi terakhir " +
+                            "lagu: mati. Lagu selalu mulai " +
+                            "dari awal."
+                    }
+                } kalau tidak jika mengandung(label,
+                        "Kualitas: ") {
+                    atur_kualitas = potong_teks(label, 10,
+                        panjang(label))
+                    pesan = "Kualitas streaming diganti: " +
+                        atur_kualitas + "."
+                } kalau tidak jika mengandung(label,
+                        "Folder: ") {
+                    atur_folder = potong_teks(label, 8,
+                        panjang(label))
+                    pesan = "Folder unduhan diganti: " +
+                        atur_folder + ". Unduh Audio " +
+                        "berikutnya masuk ke sana."
+                } kalau tidak jika mengandung(label,
+                        "Warna: ") {
+                    atur_warna = potong_teks(label, 7,
+                        panjang(label))
+                    pesan = "Warna keseluruhan diganti: " +
+                        atur_warna + ". Berlaku di seluruh " +
+                        "aplikasi."
+                } kalau tidak jika mengandung(label,
+                        "Ukuran Teks: ") {
+                    atur_ukuran_teks = potong_teks(label,
+                        13, panjang(label))
+                    pesan = "Ukuran teks diganti: " +
+                        atur_ukuran_teks + "."
+                } kalau tidak {
+                    pesan = label
+                }
+                simpan_pengaturan_app()
+            } kalau tidak {
+                kembali salah
+            }
+            kembali benar
+}

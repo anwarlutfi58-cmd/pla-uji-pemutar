@@ -1,0 +1,296 @@
+// Muat berkas daftar lagu; kembali daftar id-nya dan
+// rincian masuk peta_lagu.
+fungsi muat_daftar_lagu(jalur) {
+    isi hasil_id = []
+    jika jalur == "" { kembali hasil_id }
+    isi isi_teks = pustaka_baca_aman(jalur)
+    jika isi_teks == "" { kembali hasil_id }
+    untuk baris dalam pisah_teks(isi_teks, "\n") {
+        isi bagian = pisah_teks(baris, "\t")
+        jika panjang(bagian) >= 2 dan
+                rapikan_teks(bagian[0]) != "" {
+            isi channel = ""
+            isi durasi = 0
+            jika panjang(bagian) >= 3 {
+                channel = bagian[2]
+            }
+            jika panjang(bagian) >= 4 {
+                durasi = angka(bagian[3])
+            }
+            isi lagu = [rapikan_teks(bagian[0]),
+                        bagian[1], channel, lantai(durasi)]
+            catat_peta(lagu)
+            tambah(hasil_id, lagu[0])
+        }
+    }
+    kembali hasil_id
+}
+
+// Jadikan daftar ini antrian pemutar pustaka.
+fungsi atur_antrian(daftar) {
+    daftar_lagu = daftar
+    pustaka_pemutar_kosongkan(pemutar)
+    untuk lagu dalam daftar {
+        catat_peta(lagu)
+        pustaka_pemutar_tambah(pemutar, lagu[1], lagu[3])
+    }
+    kembali kosong
+}
+
+fungsi siapkan_pemutar() {
+    muat_pengaturan_app()
+    pemutar["favorit"] =
+        muat_daftar_lagu(jalur_simpan("favorit.txt"))
+    pemutar["terakhir"] =
+        muat_daftar_lagu(jalur_simpan("terakhir.txt"))
+    tidak_disukai =
+        muat_daftar_lagu(jalur_simpan("tidak-disukai.txt"))
+    daftar_unduhan = []
+    isi jalur_unduh_muat = jalur_simpan("unduhan.txt")
+    jika jalur_unduh_muat != "" {
+        untuk baris_u dalam pisah_teks(
+                pustaka_baca_aman(jalur_unduh_muat),
+                "\n") {
+            isi b_u = pisah_teks(baris_u, "\t")
+            jika panjang(b_u) >= 8 dan
+                    rapikan_teks(b_u[0]) != "" {
+                isi lagu_u = [rapikan_teks(b_u[0]),
+                    b_u[1], b_u[2],
+                    lantai(angka(b_u[3]))]
+                catat_peta(lagu_u)
+                tambah(daftar_unduhan, [lagu_u,
+                    angka(b_u[4]), b_u[5],
+                    b_u[6] == "benar", b_u[7]])
+            }
+        }
+    }
+    riwayat_cari = []
+    isi jalur_cari = jalur_simpan("riwayat-cari.txt")
+    jika jalur_cari != "" {
+        untuk kata_lama dalam pisah_teks(
+                pustaka_baca_aman(jalur_cari), "\n") {
+            isi kata_rapi = rapikan_teks(kata_lama)
+            jika kata_rapi != "" {
+                tambah(riwayat_cari, kata_rapi)
+            }
+        }
+    }
+    // Cache Beranda Cerdas tampil seketika seperti asli.
+    umpan_beranda = lagu_dari_id(
+        muat_daftar_lagu(jalur_simpan("beranda.txt")))
+    isi jalur_waktu = jalur_simpan("beranda-waktu.txt")
+    jika jalur_waktu != "" {
+        umpan_waktu_ms = angka(
+            pustaka_baca_aman(jalur_waktu))
+    }
+    // Antrian awal lagu terakhir didengar, supaya Putar
+    // langsung bisa dan posisi lama kembali.
+    atur_antrian(lagu_dari_id(pemutar["terakhir"]))
+    isi jalur_posisi = jalur_simpan("posisi.txt")
+    jika jalur_posisi != "" {
+        isi tersimpan = pustaka_baca_aman(jalur_posisi)
+        jika tersimpan != "" {
+            isi pengaturan =
+                pustaka_urai_pengaturan(tersimpan)
+            pustaka_pemutar_atur_ulang(pemutar,
+                pustaka_nilai_pengaturan(pengaturan,
+                    "mode_ulang", "mati"))
+            isi id_tersimpan = pustaka_nilai_pengaturan(
+                pengaturan, "id", "")
+            isi i = 0
+            selama i < panjang(daftar_lagu) {
+                jika daftar_lagu[i][0] == id_tersimpan {
+                    pemutar["indeks"] = i
+                    pustaka_pemutar_atur_posisi(pemutar,
+                        angka(pustaka_nilai_pengaturan(
+                            pengaturan, "posisi_detik",
+                            "0")))
+                }
+                i = i + 1
+            }
+        }
+    }
+    daftar_tampil = daftar_beranda()
+    kembali kosong
+}
+
+// ---- Beranda Cerdas: padanan InterestFeed.kt asli ----
+// Bobot sama: riwayat 3, playlist/favorit 2, kata
+// pencarian yang cocok channel dikenal 2; maks 3 channel,
+// maks 30 lagu; lagu sudah diputar dikeluarkan, duplikat
+// dibuang, channel dicampur selang-seling.
+fungsi normalisasi_teks(teks_masuk) {
+    isi kecil = huruf_kecil(rapikan_teks(teks_masuk))
+    isi hasil = ""
+    isi i = 0
+    selama i < panjang(kecil) {
+        isi huruf = potong_teks(kecil, i, i + 1)
+        jika mengandung("abcdefghijklmnopqrstuvwxyz" +
+                "0123456789", huruf) {
+            hasil = hasil + huruf
+        } kalau tidak {
+            hasil = hasil + " "
+        }
+        i = i + 1
+    }
+    // Rapatkan spasi beruntun.
+    isi rapat = ""
+    isi spasi_sebelum = benar
+    isi j = 0
+    selama j < panjang(hasil) {
+        isi h = potong_teks(hasil, j, j + 1)
+        jika h == " " {
+            jika bukan spasi_sebelum {
+                rapat = rapat + " "
+                spasi_sebelum = benar
+            }
+        } kalau tidak {
+            rapat = rapat + h
+            spasi_sebelum = salah
+        }
+        j = j + 1
+    }
+    kembali rapikan_teks(rapat)
+}
+
+fungsi peringkat_saluran(riwayat_lagu, favorit_lagu,
+        kata_pencarian) {
+    isi skor = kamus()
+    isi nama_tampil = kamus()
+    isi pertama = kamus()
+    isi urut = 0
+    // Catat satu channel; ditulis berulang di bawah
+    // karena Nusantara tanpa fungsi dalam fungsi.
+    untuk lagu_satu dalam riwayat_lagu {
+        isi kunci = normalisasi_teks(lagu_satu[2])
+        jika kunci != "" {
+            jika bukan ada(pertama, kunci) {
+                pertama[kunci] = urut
+                urut = urut + 1
+                nama_tampil[kunci] =
+                    rapikan_teks(lagu_satu[2])
+                skor[kunci] = 0
+            }
+            skor[kunci] = skor[kunci] + 3
+        }
+    }
+    untuk lagu_satu dalam favorit_lagu {
+        isi kunci = normalisasi_teks(lagu_satu[2])
+        jika kunci != "" {
+            jika bukan ada(pertama, kunci) {
+                pertama[kunci] = urut
+                urut = urut + 1
+                nama_tampil[kunci] =
+                    rapikan_teks(lagu_satu[2])
+                skor[kunci] = 0
+            }
+            skor[kunci] = skor[kunci] + 2
+        }
+    }
+    isi dikenal = kunci(skor)
+    untuk istilah_satu dalam kata_pencarian {
+        isi t = normalisasi_teks(istilah_satu)
+        jika t != "" {
+            untuk kunci_satu dalam dikenal {
+                jika kunci_satu == t atau
+                        mengandung(kunci_satu, t) atau
+                        mengandung(t, kunci_satu) {
+                    skor[kunci_satu] =
+                        skor[kunci_satu] + 2
+                }
+            }
+        }
+    }
+    // Urut skor turun, seri: kemunculan pertama menang.
+    isi daftar_kunci = kunci(skor)
+    isi a = 0
+    selama a < panjang(daftar_kunci) {
+        isi b = a + 1
+        selama b < panjang(daftar_kunci) {
+            isi ka = daftar_kunci[a]
+            isi kb = daftar_kunci[b]
+            jika skor[kb] > skor[ka] atau
+                    (skor[kb] == skor[ka] dan
+                     pertama[kb] < pertama[ka]) {
+                daftar_kunci[a] = kb
+                daftar_kunci[b] = ka
+            }
+            b = b + 1
+        }
+        a = a + 1
+    }
+    isi hasil = []
+    isi i = 0
+    selama i < panjang(daftar_kunci) dan i < 3 {
+        tambah(hasil, nama_tampil[daftar_kunci[i]])
+        i = i + 1
+    }
+    kembali hasil
+}
+
+fungsi lagu_pendek(lagu) {
+    // ShortsFilter asli: durasi 1-60 detik atau #shorts.
+    jika lagu[3] >= 1 dan lagu[3] <= 60 {
+        kembali benar
+    }
+    kembali mengandung(huruf_kecil(lagu[1]), "#shorts")
+}
+
+fungsi id_ditolak(id) {
+    untuk tolak dalam tidak_disukai {
+        jika tolak == id { kembali benar }
+    }
+    kembali salah
+}
+
+// Bangun umpan dari karya per-channel seperti
+// InterestFeed.buildFeed: yang sudah diputar dan yang
+// tidak disukai/Shorts dikeluarkan, selang-seling.
+fungsi bangun_umpan_beranda(per_saluran, dimainkan_id) {
+    isi antre = []
+    untuk karya_satu dalam per_saluran {
+        isi saring = []
+        untuk lagu_satu dalam karya_satu {
+            isi sudah_putar = salah
+            untuk id_putar dalam dimainkan_id {
+                jika id_putar == lagu_satu[0] {
+                    sudah_putar = benar
+                }
+            }
+            jika bukan sudah_putar dan
+                    bukan id_ditolak(lagu_satu[0]) dan
+                    bukan lagu_pendek(lagu_satu) {
+                tambah(saring, lagu_satu)
+            }
+        }
+        tambah(antre, saring)
+    }
+    isi sudah = kamus()
+    isi hasil = []
+    isi posisi = []
+    untuk karya_satu dalam antre {
+        tambah(posisi, 0)
+    }
+    isi maju = benar
+    selama panjang(hasil) < 30 dan maju {
+        maju = salah
+        isi c = 0
+        selama c < panjang(antre) dan
+                panjang(hasil) < 30 {
+            selama posisi[c] < panjang(antre[c]) dan
+                    ada(sudah, antre[c][posisi[c]][0]) {
+                posisi[c] = posisi[c] + 1
+            }
+            jika posisi[c] < panjang(antre[c]) {
+                isi lagu_pilih = antre[c][posisi[c]]
+                posisi[c] = posisi[c] + 1
+                sudah[lagu_pilih[0]] = benar
+                tambah(hasil, lagu_pilih)
+                maju = benar
+            }
+            c = c + 1
+        }
+    }
+    kembali hasil
+}
+

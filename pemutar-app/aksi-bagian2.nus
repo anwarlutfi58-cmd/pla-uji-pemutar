@@ -1,0 +1,278 @@
+// Ambil hasil kerja latar bila selesai. Dipanggil tiap
+// gambar; pengumuman hasil cari dari mesin, hasil putar
+// diumumkan di sini saat aliran mulai.
+fungsi terima_kerja() {
+    jika kerja_status() != "selesai" {
+        kembali kosong
+    }
+    isi hasil = kerja_ambil()
+    isi jenis = sedang_kerja
+    sedang_kerja = ""
+    isi baris = pisah_teks(hasil, "\n")
+    jika panjang(baris) == 0 { kembali kosong }
+    isi kepala = pisah_teks(baris[0], "\t")
+    jika kepala[0] == "GAGAL" {
+        isi sebab = "Kerja gagal. Coba lagi."
+        jika panjang(kepala) >= 2 { sebab = kepala[1] }
+        pesan = sebab
+        jika jenis == "putar" {
+            pustaka_pemutar_jeda(pemutar)
+            niat_putar = salah
+        }
+        jika jenis == "unduh" {
+            lagu_unduh_tunggu = kosong
+        }
+        jika jenis == "cari" {
+            layar = "cari"
+        }
+        jika jenis == "beranda" {
+            beranda_sedang_muat = salah
+            jika layar == "beranda" dan
+                    kategori_label == "" {
+                daftar_tampil = daftar_beranda()
+                pesan = status_beranda()
+            }
+        }
+    jika jenis == "serupa" {
+            serupa_status = "Lagu serupa belum bisa " +
+                "dimuat. Periksa koneksi internet, lalu " +
+                "coba lagi."
+        }
+        kembali kosong
+    }
+    jika jenis == "beranda" {
+        beranda_sedang_muat = salah
+        isi per_saluran = []
+        isi karya = kosong
+        isi i = 1
+        selama i < panjang(baris) {
+            isi bagian = pisah_teks(baris[i], "\t")
+            jika bagian[0] == "SALURAN" {
+                karya = []
+                tambah(per_saluran, karya)
+            } kalau tidak {
+                isi lagu = lagu_dari_baris(baris[i])
+                jika lagu != kosong dan karya != kosong {
+                    tambah(karya, lagu)
+                }
+            }
+            i = i + 1
+        }
+        isi umpan_baru = bangun_umpan_beranda(
+            per_saluran, pemutar["terakhir"])
+        jika panjang(umpan_baru) > 0 {
+            umpan_beranda = umpan_baru
+            umpan_waktu_ms = sekarang_ms()
+            simpan_semua()
+        }
+        jika layar == "beranda" dan
+                kategori_label == "" {
+            daftar_tampil = daftar_beranda()
+            gulir_daftar = 0
+            pesan = status_beranda()
+            umumkan(pesan)
+        }
+        teruskan_tunda()
+        kembali kosong
+    }
+    jika jenis == "saluran" {
+        isi daftar = []
+        isi i = 1
+        selama i < panjang(baris) {
+            isi lagu = lagu_dari_baris(baris[i])
+            jika lagu != kosong dan
+                    bukan id_ditolak(lagu[0]) dan
+                    bukan lagu_pendek(lagu) {
+                tambah(daftar, lagu)
+            }
+            i = i + 1
+        }
+        hasil_cari = daftar
+        daftar_tampil = daftar
+        gulir_daftar = 0
+        layar = "hasil"
+        layar_daftar_terakhir = "hasil"
+        pesan = "Karya dari channel " + saluran_cari +
+            ": " + teks(panjang(daftar)) + " lagu. " +
+            "Tekan tombol Kembali untuk hasil pencarian."
+        saluran_cari = ""
+        teruskan_tunda()
+        kembali kosong
+    }
+    jika jenis == "serupa" {
+        isi daftar = []
+        isi i = 1
+        selama i < panjang(baris) {
+            isi lagu = lagu_dari_baris(baris[i])
+            jika lagu != kosong dan
+                    lagu[0] != serupa_id dan
+                    bukan id_ditolak(lagu[0]) dan
+                    bukan lagu_pendek(lagu) {
+                tambah(daftar, lagu)
+            }
+            i = i + 1
+        }
+        daftar_serupa = daftar
+        jika panjang(daftar) > 0 {
+            serupa_status = "Lagu Serupa: " +
+                teks(panjang(daftar)) + " lagu dari " +
+                "channel yang sama. Ketuk lagu untuk " +
+                "langsung memutarnya."
+        } kalau tidak {
+            serupa_status = "Belum ada lagu serupa dari " +
+                "channel ini."
+        }
+        teruskan_tunda()
+        kembali kosong
+    }
+    jika jenis == "cari" {
+        isi daftar = []
+        isi i = 1
+        selama i < panjang(baris) {
+            isi bagian = pisah_teks(baris[i], "\t")
+            jika panjang(bagian) >= 2 {
+                isi channel = ""
+                isi durasi = 0
+                jika panjang(bagian) >= 3 {
+                    channel = bagian[2]
+                }
+                jika panjang(bagian) >= 4 {
+                    durasi = angka(bagian[3])
+                }
+                isi lagu = [bagian[0], bagian[1],
+                            channel, lantai(durasi)]
+                catat_peta(lagu)
+                tambah(daftar, lagu)
+            }
+            i = i + 1
+        }
+        hasil_cari = daftar
+        saluran_cari = ""
+        jika kategori_label == "" {
+            // Kepala channel seperti SearchRanker.
+            // channelMatch: nama channel hasil yang
+            // persis/mengandung kata pencarian.
+            isi q = normalisasi_teks(kata_cari_terakhir)
+            isi skor_terbaik = 1
+            untuk lagu_satu dalam daftar {
+                isi n = normalisasi_teks(lagu_satu[2])
+                isi skor = 0 - 1
+                jika n != "" dan n == q { skor = 3 }
+                jika n != "" dan skor < 0 dan
+                        (mengandung(n, q) atau
+                         mengandung(q, n)) {
+                    skor = 2
+                }
+                jika skor > skor_terbaik {
+                    skor_terbaik = skor
+                    saluran_cari = lagu_satu[2]
+                }
+            }
+        }
+        jika filter_cari == "Channel" dan
+                kategori_label == "" {
+            daftar_tampil = []
+        } kalau tidak {
+            daftar_tampil = daftar
+        }
+        gulir_daftar = 0
+        jika kategori_label != "" {
+            layar = "beranda"
+            layar_daftar_terakhir = "beranda"
+            pesan = kategori_label + ": " +
+                teks(panjang(daftar)) +
+                " lagu berkumpul di Beranda. Ketuk lagu " +
+                "untuk memutar, antrean mengikuti daftar ini."
+        } kalau tidak {
+            layar = "hasil"
+            layar_daftar_terakhir = "hasil"
+            pesan = "Hasil pencarian " +
+                kata_cari_terakhir + ", " +
+                teks(panjang(daftar)) +
+                " lagu. Ketuk lagu untuk memutar."
+        }
+        kembali kosong
+    }
+    jika jenis == "unduh" {
+        terima_unduh(kepala)
+        teruskan_tunda()
+        kembali kosong
+    }
+    jika jenis == "putar" {
+        // OK, url, mime, bitrate, sumber
+        jika panjang(kepala) < 2 { kembali kosong }
+        isi url = kepala[1]
+        isi id_hasil = ""
+        jika panjang(kepala) >= 6 { id_hasil = kepala[5] }
+        jika id_hasil != id_sekarang() {
+            // Bos sudah pindah lagu saat aliran diambil;
+            // aliran lama dibuang, lagu sekarang diminta.
+            jika niat_putar {
+                minta_aliran(posisi_diminta)
+            }
+            kembali kosong
+        }
+        jika niat_putar {
+            mulai_aliran(url, posisi_diminta)
+        } kalau tidak {
+            id_siap_url = id_diminta
+            url_siap = url
+            pesan = "Aliran siap, " +
+                pustaka_pemutar_judul_sekarang(pemutar) +
+                ". Ketuk Putar untuk mendengar."
+        }
+        kembali kosong
+    }
+    kembali kosong
+}
+
+fungsi aksi_cari() {
+    kembali cari_kata(rapikan_teks(kolom_teks()))
+}
+
+fungsi cari_kata(kata) {
+    jika kata == "" {
+        pesan = "Ketik judul lagu dulu di kolom cari, " +
+            "lalu ketuk Cari."
+        kembali kosong
+    }
+    kata_cari_terakhir = kata
+    jika atur_riwayat_cari {
+        isi baru_cari = [kata]
+        untuk lama dalam riwayat_cari {
+            jika lama != kata { tambah(baru_cari, lama) }
+        }
+        riwayat_cari = baru_cari
+        simpan_semua()
+    }
+    jika sedang_kerja != "" dan
+            kerja_status() == "jalan" {
+        kata_tunda = kata
+        daftar_tampil = []
+        gulir_daftar = 0
+        layar = "hasil"
+        layar_daftar_terakhir = "hasil"
+        pesan = "Mencari lagu " + kata + " di YouTube"
+        kembali kosong
+    }
+    sedang_kerja = "cari"
+    jika kerja_mulai("cari", kata) != 1 {
+        sedang_kerja = ""
+        pesan = "Masih ada kerja berjalan. Tunggu " +
+            "sebentar lalu ketuk Cari lagi."
+        kembali kosong
+    }
+    daftar_tampil = []
+    gulir_daftar = 0
+    layar = "hasil"
+    layar_daftar_terakhir = "hasil"
+    pesan = "Mencari lagu " + kata + " di YouTube"
+    kembali kosong
+}
+
+// Tombol Cari papan ketik dari jembatan kolom.
+fungsi aksi_cari_dari_kolom() {
+    aksi_cari()
+    kembali kosong
+}
+

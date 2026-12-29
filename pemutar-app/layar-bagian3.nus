@@ -1,0 +1,239 @@
+fungsi gambar() {
+    terima_kerja()
+    samakan_posisi()
+    tombol = []
+    tombol_nyata = []
+    gulir_jenis = ""
+    gulir_maks = 0
+    klip_aktif = salah
+    atur_gulir_akses(salah)
+    catat_status(pesan)
+    isi l = layar_lebar()
+    isi t = tinggi_baris()
+    jika layar != "cari" dan layar != "hasil" {
+        kolom_sembunyi()
+    }
+    gambar_cabang_utama(l, t)
+    gambar_cabang_mood(l, t)
+    gambar_cabang_cari(l, t)
+    gambar_cabang_unduhan(l, t)
+    gambar_cabang_pengaturan(l, t)
+    gambar_cabang_tidak_disukai(l, t)
+    gambar_cabang_menu(l, t)
+    gambar_cabang_antrean(l, t)
+    gambar_cabang_putar(l, t)
+}
+fungsi gambar_cabang_utama(l, t) {
+    jika layar == "beranda" atau layar == "riwayat" atau
+            layar == "playlist" {
+        isi y = kepala("PLA Player", salah)
+        // Kolom cari asli: kotak gelap, petunjuk di kiri,
+        // tombol Cari merah di dalam ujung kanan kolom.
+        isi tepi_kotak = l * 0.033
+        isi t_kotak = l * 0.1
+        gambar_kotak(tepi_kotak, y,
+            l - tepi_kotak * 2, t_kotak, 39, 39, 39)
+        gambar_teks(tepi_kotak + l * 0.033,
+            y + t_kotak * 0.3, ukuran_baris(),
+            "Cari lagu di YouTube", 170, 170, 170)
+        gambar_kotak_bulat(l - tepi_kotak - l * 0.19,
+            y + l * 0.012, l * 0.17, t_kotak - l * 0.024,
+            l * 0.011, 255, 0, 0)
+        teks_tengah(l - tepi_kotak - l * 0.19,
+            y + t_kotak * 0.3, l * 0.17, ukuran_baris(),
+            "CARI", 255, 255, 255)
+        catat(tepi_kotak, y, l - tepi_kotak * 2, t_kotak,
+            "Cari lagu di YouTube",
+            "Kolom pencarian lagu. Ketuk dua kali untuk " +
+                "membuka halaman pencarian.")
+        y = y + t_kotak + l * 0.02
+        y = baris_tombol(y, "Pilihan Mood dan Kategori",
+            "Pilihan mood dan kategori. Ketuk dua kali " +
+                "untuk memilih mood musik, Berita, dan " +
+                "kategori lain.", salah)
+        gambar_teks(tepi_layar(), y, l * 0.03, pesan,
+            204, 204, 204)
+        y = y + tinggi_status()
+        jika layar == "playlist" {
+            isi satu = (l - tepi_kotak * 2 - l * 0.02) / 3
+            gambar_kotak_bulat(tepi_kotak, y, satu,
+                t_kotak, l * 0.011, 255, 0, 0)
+            teks_tengah(tepi_kotak, y + t_kotak * 0.34,
+                satu, l * 0.03,
+                potong_teks_muat(
+                    "PLAYLIST: PLAYLIST SAYA", 20),
+                255, 255, 255)
+            catat(tepi_kotak, y, satu, t_kotak,
+                "Playlist: Playlist Saya",
+                "Playlist yang dibuka: Playlist Saya. " +
+                    "Ketuk dua kali untuk memilih, " +
+                    "membuat, mengganti nama, atau " +
+                    "menghapus playlist.")
+            gambar_kotak_bulat(tepi_kotak + satu +
+                l * 0.01, y, satu, t_kotak, l * 0.011,
+                255, 0, 0)
+            teks_tengah(tepi_kotak + satu + l * 0.01,
+                y + t_kotak * 0.34, satu, l * 0.032,
+                "PUTAR SEMUA", 255, 255, 255)
+            catat(tepi_kotak + satu + l * 0.01, y, satu,
+                t_kotak, "Putar Semua",
+                "Putar semua lagu di Playlist")
+            gambar_kotak_bulat(tepi_kotak +
+                (satu + l * 0.01) * 2, y, satu, t_kotak,
+                l * 0.011, 255, 0, 0)
+            teks_tengah(tepi_kotak + (satu + l * 0.01) * 2,
+                y + t_kotak * 0.34, satu, l * 0.032,
+                huruf_besar("Urutkan: " + urutan_playlist),
+                255, 255, 255)
+            catat(tepi_kotak + (satu + l * 0.01) * 2, y,
+                satu, t_kotak,
+                "Urutkan: " + urutan_playlist,
+                "Pilih urutan Playlist. Urutan sekarang: " +
+                    urutan_playlist)
+            y = y + t_kotak + l * 0.02
+        }
+        gambar_daftar(y, bawah_jendela_daftar(benar))
+        gambar_mini_bawah(benar)
+        gambar_nav_bawah()
+    }
+    kembali kosong
+}
+
+fungsi gambar_cabang_mood(l, t) {
+    jika layar == "mood" {
+        isi y = kepala("Pilihan Mood dan Kategori", benar)
+        isi daftar_mood = ["Saran Beranda (biasa)",
+            "Mood Santai", "Mood Semangat", "Mood Bahagia",
+            "Mood Sedih", "Mood Fokus",
+            "Mood Tidur dan Relaksasi", "Berita", "Dangdut",
+            "Pop Indonesia", "Religi dan Sholawat",
+            "Lagu Anak", "Campursari dan Jawa"]
+        isi y_bawah = layar_tinggi()
+        isi geser = mulai_jendela_gulir("daftar", y,
+            y_bawah, panjang(daftar_mood) * tinggi_baris())
+        isi i_mood = 0
+        selama i_mood < panjang(daftar_mood) {
+            isi y_baris = y - geser +
+                i_mood * tinggi_baris()
+            baris_polos(y_baris, daftar_mood[i_mood],
+                daftar_mood[i_mood])
+            i_mood = i_mood + 1
+        }
+        selesai_jendela_gulir()
+    }
+    kembali kosong
+}
+
+fungsi gambar_cabang_cari(l, t) {
+    jika layar == "cari" atau layar == "hasil" {
+        isi y = kepala("Pencarian", salah)
+        isi tepi = l * 0.033
+        gambar_kotak(tepi, y, l - tepi * 2,
+            l * 0.1, 39, 39, 39)
+        kolom_tampil(tepi, y,
+            l - tepi * 2 - l * 0.2, l * 0.1,
+            "Kolom pencarian lagu")
+        gambar_kotak_bulat(l - tepi - l * 0.19,
+            y + l * 0.012, l * 0.17, l * 0.1 - l * 0.024,
+            l * 0.011, 255, 0, 0)
+        teks_tengah(l - tepi - l * 0.19, y + t * 0.28,
+            l * 0.17, ukuran_baris(), "CARI",
+            255, 255, 255)
+        catat(l - tepi - l * 0.19, y, l * 0.19, l * 0.1,
+            "Cari", "Cari")
+        jika perlu_fokus_kolom {
+            perlu_fokus_kolom = salah
+            kolom_fokus()
+        }
+        y = y + l * 0.1 + l * 0.02
+        y = baris_tombol(y, "Filter: " + filter_cari,
+            "Filter hasil pencarian. Sekarang: " +
+                filter_cari + ". Ketuk dua kali untuk " +
+                "mengganti filter.", salah)
+        gambar_teks(tepi_layar(), y, l * 0.03, pesan,
+            204, 204, 204)
+        y = y + tinggi_status()
+        jika layar == "cari" {
+            isi y_bawah = bawah_jendela_daftar(salah)
+            jika panjang(riwayat_cari) == 0 {
+                mulai_jendela_gulir("daftar", y, y_bawah,
+                    tinggi_baris())
+                baris_polos(y - gulir_daftar,
+                    "Ketik judul lagu, saran pencarian " +
+                        "muncul di bawah kolom.",
+                    "Ketik judul lagu, saran pencarian " +
+                        "muncul di bawah kolom.")
+                selesai_jendela_gulir()
+            } kalau tidak {
+                // Saran RecyclerView digulir; Hapus semua
+                // tetap di bawah daftar seperti layout asli.
+                isi y_daftar_bawah = y_bawah - tinggi_baris()
+                isi geser = mulai_jendela_gulir("daftar",
+                    y, y_daftar_bawah,
+                    panjang(riwayat_cari) * tinggi_baris())
+                isi i_saran = 0
+                selama i_saran < panjang(riwayat_cari) {
+                    isi y_baris = y - geser +
+                        i_saran * tinggi_baris()
+                    baris_polos(y_baris,
+                        riwayat_cari[i_saran],
+                        "Saran pencarian, " +
+                            riwayat_cari[i_saran])
+                    i_saran = i_saran + 1
+                }
+                selesai_jendela_gulir()
+                baris_tombol(y_daftar_bawah,
+                    "Hapus semua riwayat pencarian",
+                    "Hapus semua riwayat pencarian", benar)
+            }
+        } kalau tidak {
+            // Kepala channel dan hasil satu RecyclerView
+            // panjang seperti SongAdapter asli.
+            isi ada_channel = saluran_cari != "" dan
+                filter_cari != "Lagu"
+            isi tinggi_channel = 0
+            jika ada_channel {
+                tinggi_channel = tinggi_baris()
+            }
+            isi jumlah_hasil = 0
+            jika filter_cari != "Channel" {
+                jumlah_hasil = panjang(daftar_tampil)
+            }
+            isi y_bawah = bawah_jendela_daftar(salah)
+            isi geser = mulai_jendela_gulir("daftar", y,
+                y_bawah, tinggi_channel +
+                    jumlah_hasil * l * 0.165)
+            isi y_isi = y - geser
+            jika ada_channel {
+                baris_polos(y_isi,
+                    "Channel: " + saluran_cari,
+                    "Channel, " + saluran_cari +
+                        ". Ketuk dua kali untuk membuka " +
+                        "karya-karya dari channel ini.")
+                y_isi = y_isi + tinggi_baris()
+            }
+            isi i_hasil = 0
+            selama i_hasil < jumlah_hasil {
+                isi y_baris = y_isi + i_hasil * l * 0.165
+                baris_lagu(y_baris,
+                    daftar_tampil[i_hasil])
+                i_hasil = i_hasil + 1
+            }
+            selesai_jendela_gulir()
+        }
+        gambar_mini_bawah(salah)
+    }
+    kembali kosong
+}
+
+fungsi gambar_cabang_unduhan(l, t) {
+    jika layar == "unduhan" {
+        // activity_list asli: judul, status, daftar,
+        // mini player. Tanpa navigasi bawah.
+        isi y = kepala("Unduhan", benar)
+        gambar_daftar(y, bawah_jendela_daftar(salah))
+        gambar_mini_bawah(salah)
+    }
+    kembali kosong
+}
+

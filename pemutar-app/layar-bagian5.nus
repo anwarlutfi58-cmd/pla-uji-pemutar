@@ -1,0 +1,187 @@
+fungsi gambar_cabang_putar(l, t) {
+    jika layar == "putar" {
+        // Layar Sedang Diputar BISA DIGULIR seperti
+        // activity_now_playing.xml ScrollView asli:
+        // gambar, judul, channel, posisi, kontrol,
+        // Ulang/Timer/Kecepatan, Antrean/Equalizer,
+        // Simpan, Sukai, Tidak disukai, Mode lanjut,
+        // status, Lagu Serupa.
+        isi lagu = lagu_sekarang()
+        isi judul = pustaka_pemutar_judul_sekarang(pemutar)
+        // Layout asli tanpa judul Sedang Diputar:
+        // langsung gambar dengan padding 16dp.
+        gambar_latar(15, 15, 15)
+        isi y_kepala = l * 0.044
+        // ScrollView asli sampai tepi bawah layar:
+        // tidak ada baris tombol Gulir.
+        isi y_gulir = layar_tinggi()
+        isi jumlah_serupa = panjang(daftar_serupa)
+        jika jumlah_serupa > 10 { jumlah_serupa = 10 }
+        isi tinggi_serupa = l * 0.16
+        jika jumlah_serupa > 0 {
+            tinggi_serupa = jumlah_serupa * l * 0.165
+        }
+        isi tinggi_isi_awal = l * 2.3 +
+            tinggi_status() + tinggi_serupa
+        isi geser = mulai_jendela_gulir("putar",
+            y_kepala, y_gulir, tinggi_isi_awal)
+        isi y = y_kepala - geser
+        gambar_kotak(tepi_layar(), y,
+            l - tepi_layar() * 2, l * 0.36, 39, 39, 39)
+        jika lagu != kosong {
+            gambar_lagu(tepi_layar(), y,
+                l - tepi_layar() * 2, l * 0.36, lagu[0])
+        }
+        catat(0, y, l, l * 0.36, "Gambar lagu",
+            "Gambar lagu yang sedang diputar")
+        y = y + l * 0.4
+        // Judul asli membungkus penuh, tidak dipotong.
+        gambar_teks_tebal(tepi_layar(), y, l * 0.042,
+            judul, 255, 255, 255)
+        isi baris_judul_putar = lantai(
+            (panjang(judul) + 31) / 32)
+        jika baris_judul_putar < 1 { baris_judul_putar = 1 }
+        catat(0, y, l, l * 0.07 * baris_judul_putar,
+            judul, judul)
+        y = y + l * 0.07 * baris_judul_putar + l * 0.02
+        isi channel = ""
+        jika lagu != kosong { channel = lagu[2] }
+        gambar_teks(tepi_layar(), y, l * 0.034,
+            potong_teks_muat(channel, 38), 170, 170, 170)
+        catat(0, y, l, l * 0.08, channel, channel)
+        y = y + l * 0.1
+        isi posisi = pustaka_pemutar_posisi(pemutar)
+        isi durasi = pustaka_pemutar_durasi_sekarang(pemutar)
+        isi lebar_garis = l - tepi_layar() * 2
+        gambar_kotak_bulat(tepi_layar(), y, lebar_garis,
+            l * 0.012, l * 0.006, 85, 85, 85)
+        isi bagian = 0
+        jika durasi > 0 { bagian = posisi / durasi }
+        jika bagian > 1 { bagian = 1 }
+        jika bagian < 0 { bagian = 0 }
+        gambar_kotak_bulat(tepi_layar(), y,
+            lebar_garis * bagian, l * 0.012,
+            l * 0.006, 255, 0, 0)
+        gambar_kotak_bulat(tepi_layar() +
+            lebar_garis * bagian - l * 0.018,
+            y - l * 0.016, l * 0.036, l * 0.036,
+            l * 0.018, 255, 0, 0)
+        catat(0, y - l * 0.03, l, l * 0.09, "Posisi lagu",
+            "Posisi lagu, " + pustaka_label_posisi(
+                posisi, durasi))
+        y = y + l * 0.045
+        gambar_teks(tepi_layar(), y, l * 0.036,
+            format_durasi(posisi), 204, 204, 204)
+        isi teks_durasi = format_durasi(durasi)
+        gambar_teks(l - tepi_layar() -
+            panjang(teks_durasi) * l * 0.036 * 0.5, y,
+            l * 0.036, teks_durasi, 204, 204, 204)
+        y = y + l * 0.09
+        isi t_kontrol = l * 0.17
+        gambar_ikon_sebelumnya(l * 0.14, y + t_kontrol * 0.28,
+            l * 0.11, 255, 255, 255)
+        catat(l * 0.08, y, l * 0.24, t_kontrol,
+            "Lagu sebelumnya", "Lagu sebelumnya")
+        gambar_kotak(l * 0.4, y, l * 0.2,
+            t_kontrol, 255, 0, 0)
+        jika pustaka_label_putar_jeda(pemutar) == "Jeda" {
+            gambar_ikon_jeda(l * 0.455, y + t_kontrol * 0.24,
+                l * 0.09, 255, 255, 255)
+        } kalau tidak {
+            gambar_ikon_putar(l * 0.455, y + t_kontrol * 0.24,
+                l * 0.09, 255, 255, 255)
+        }
+        catat(l * 0.4, y, l * 0.2, t_kontrol,
+            pustaka_label_putar_jeda(pemutar),
+            pustaka_label_putar_jeda(pemutar))
+        gambar_ikon_berikutnya(l * 0.75, y + t_kontrol * 0.28,
+            l * 0.11, 255, 255, 255)
+        catat(l * 0.68, y, l * 0.24, t_kontrol,
+            "Lagu berikutnya", "Lagu berikutnya")
+        y = y + t_kontrol + l * 0.03
+        isi ulang = "Ulang: Mati"
+        jika pemutar["mode_ulang"] == "semua" {
+            ulang = "Ulang: Ulang Semua"
+        }
+        jika pemutar["mode_ulang"] == "satu" {
+            ulang = "Ulang: Ulang Satu Lagu"
+        }
+        // Baris tiga tombol seperti asli.
+        isi tepi_k = l * 0.033
+        isi satu_k = (l - tepi_k * 2 - l * 0.02) / 3
+        isi t_tombol = l * 0.1
+        isi label_tiga = [ulang, timer_label,
+            "Kecepatan: " + kecepatan_label]
+        isi i_tiga = 0
+        selama i_tiga < 3 {
+            isi x_k = tepi_k + i_tiga * (satu_k + l * 0.01)
+            gambar_kotak_bulat(x_k, y, satu_k, t_tombol,
+                l * 0.011, 255, 0, 0)
+            isi tampil_k = potong_teks_muat(
+                huruf_besar(label_tiga[i_tiga]), 15)
+            teks_tengah(x_k, y + t_tombol * 0.34, satu_k,
+                l * 0.032, tampil_k, 255, 255, 255)
+            catat(x_k, y, satu_k, t_tombol,
+                label_tiga[i_tiga], label_tiga[i_tiga])
+            i_tiga = i_tiga + 1
+        }
+        y = y + t_tombol + l * 0.02
+        isi dua_k = (l - tepi_k * 2 - l * 0.01) / 2
+        isi label_dua = ["Lihat Antrean", "Equalizer"]
+        isi i_dua = 0
+        selama i_dua < 2 {
+            isi x_d = tepi_k + i_dua * (dua_k + l * 0.01)
+            gambar_kotak_bulat(x_d, y, dua_k, t_tombol,
+                l * 0.011, 255, 0, 0)
+            teks_tengah(x_d, y + t_tombol * 0.34, dua_k,
+                l * 0.036, huruf_besar(label_dua[i_dua]),
+                255, 255, 255)
+            catat(x_d, y, dua_k, t_tombol,
+                label_dua[i_dua], label_dua[i_dua])
+            i_dua = i_dua + 1
+        }
+        y = y + t_tombol + l * 0.02
+        isi simpan = "Simpan ke Playlist"
+        jika lagu != kosong dan
+                pustaka_pemutar_adalah_favorit(pemutar,
+                                               lagu[0]) {
+            simpan = "Hapus dari Playlist"
+        }
+        y = baris_tombol(y, simpan, simpan, salah)
+        isi sukai = "Sukai"
+        jika lagu != kosong dan
+                pustaka_pemutar_adalah_favorit(pemutar,
+                                               lagu[0]) {
+            sukai = "Sukai, terpilih"
+        }
+        y = baris_tombol(y, sukai, sukai, salah)
+        y = baris_tombol(y, "Tidak disukai",
+            "Tidak disukai", salah)
+        y = baris_tombol(y, "Mode lanjut: " + mode_lanjut,
+            "Mode lanjut: " + mode_lanjut, salah)
+        gambar_teks(tepi_layar(), y, l * 0.03, pesan,
+            204, 204, 204)
+        catat(0, y, l, tinggi_baris() * 0.7, pesan, pesan)
+        y = y + tinggi_status()
+        y = judul_bagian(y, "Lagu Serupa")
+        gambar_teks(tepi_layar(), y, l * 0.03,
+            serupa_status, 204, 204, 204)
+        catat(0, y, l, tinggi_baris() * 0.7,
+            serupa_status, serupa_status)
+        y = y + l * 0.09
+        jika panjang(daftar_serupa) == 0 {
+            y = baris_tombol(y, "Coba Lagi Muat Lagu Serupa",
+                "Coba lagi memuat lagu serupa", salah)
+        } kalau tidak {
+            isi i_serupa = 0
+            selama i_serupa < panjang(daftar_serupa) dan
+                    i_serupa < 10 {
+                baris_lagu(y, daftar_serupa[i_serupa])
+                y = y + l * 0.165
+                i_serupa = i_serupa + 1
+            }
+        }
+        selesai_jendela_gulir()
+    }
+    kembali kosong
+}

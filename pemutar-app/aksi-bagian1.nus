@@ -1,0 +1,104 @@
+// Aksi PlaUjiPemutar: cari lagu YouTube, ketuk hasil
+// memutar aliran sungguhan, Putar/Jeda satu tombol,
+// Berikutnya, Sebelumnya, Favorit, Acak tanpa mengulang,
+// Ulang mati/semua/satu. Cari dan ambil alamat aliran di
+// utas latar mesin; layar tidak membeku.
+
+fungsi minta_aliran(posisi) {
+    isi lagu = lagu_sekarang()
+    jika lagu == kosong {
+        pesan = "Belum ada lagu. Cari lagu dulu."
+        kembali salah
+    }
+    niat_putar = benar
+    pustaka_pemutar_putar(pemutar)
+    // Aliran lagu ini sudah siap dari permintaan sebelum
+    // jeda: langsung putar tanpa mengambil lagi.
+    jika id_siap_url == lagu[0] dan url_siap != "" {
+        isi url = url_siap
+        url_siap = ""
+        id_siap_url = ""
+        mulai_aliran(url, posisi)
+        kembali benar
+    }
+    id_diminta = lagu[0]
+    posisi_diminta = posisi
+    pesan = "Mengambil aliran, " + lagu[1]
+    sinkron_notifikasi()
+    jika sedang_kerja != "" dan
+            kerja_status() == "jalan" {
+        // Kerja lain (aliran sebelumnya, Beranda, Serupa)
+        // masih jalan; permintaan lagu ini menunggu dan
+        // diteruskan terima_kerja, ketukan Bos tidak
+        // hilang.
+        kembali benar
+    }
+    sedang_kerja = "putar"
+    jika kerja_mulai("putar", lagu[0] + "\t" +
+            atur_kualitas) != 1 {
+        sedang_kerja = ""
+        pesan = "Masih ada kerja berjalan. Tunggu " +
+            "sebentar lalu ketuk Putar lagi."
+        pustaka_pemutar_jeda(pemutar)
+        niat_putar = salah
+        kembali salah
+    }
+    kembali benar
+}
+
+fungsi mulai_aliran(url, posisi) {
+    isi lagu = lagu_sekarang()
+    jika suara_putar_url(url, posisi) == 1 {
+        id_termuat = lagu[0]
+        pustaka_pemutar_putar(pemutar)
+        jika atur_riwayat_putar {
+            pustaka_pemutar_catat_terakhir(pemutar,
+                                           lagu[0])
+        }
+        pesan = "Memutar: " + lagu[1] + ", oleh " +
+            lagu[2]
+        umumkan(pesan)
+    } kalau tidak {
+        pustaka_pemutar_jeda(pemutar)
+        niat_putar = salah
+        pesan = "Aliran gagal diputar di HP ini. " +
+            "Ketuk Putar untuk mencoba lagi."
+        umumkan(pesan)
+    }
+    sinkron_notifikasi()
+    simpan_semua()
+    kembali kosong
+}
+
+fungsi lagu_dari_baris(baris_teks) {
+    isi bagian = pisah_teks(baris_teks, "\t")
+    jika panjang(bagian) < 2 { kembali kosong }
+    isi channel = ""
+    isi durasi = 0
+    jika panjang(bagian) >= 3 { channel = bagian[2] }
+    jika panjang(bagian) >= 4 {
+        durasi = angka(bagian[3])
+    }
+    isi lagu = [bagian[0], bagian[1], channel,
+                lantai(durasi)]
+    catat_peta(lagu)
+    kembali lagu
+}
+
+// Sesudah kerja Beranda/Serupa selesai, jalankan
+// permintaan Bos yang tertunda (cari atau putar).
+fungsi teruskan_tunda() {
+    jika kata_tunda != "" {
+        isi kata = kata_tunda
+        kata_tunda = ""
+        cari_kata(kata)
+        kembali kosong
+    }
+    jika niat_putar dan id_diminta != "" dan
+            id_diminta == id_sekarang() dan
+            id_termuat != id_sekarang() {
+        minta_aliran(posisi_diminta)
+    }
+    kembali kosong
+}
+

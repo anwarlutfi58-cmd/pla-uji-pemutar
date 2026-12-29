@@ -1,0 +1,288 @@
+// Pasang/perbarui notifikasi dan layanan depan. Lagu
+// tetap bunyi saat aplikasi ditutup karena MediaPlayer
+// dan layanan hidup di proses yang sama.
+fungsi mentah_notifikasi_putar(judul, channel, sedang,
+        id_lagu) {
+    JB_NOTIF_JUDUL = judul
+    JB_NOTIF_CHANNEL = channel
+    JB_NOTIF_SEDANG = sedang != 0
+    JB_NOTIF_ID_LAGU = id_lagu
+    isi konteks = jb_konteks()
+    jika konteks == kosong { kembali 0 }
+    isi ok = 0
+    coba {
+        isi intent = jb_intent_kelas("LayananPutar")
+        jika intent != kosong {
+            jika jb_sdk() >= 26 {
+                dex_panggil(konteks,
+                    "Landroid/content/Context;",
+                    "startForegroundService",
+                    "Landroid/content/ComponentName;",
+                    ["Landroid/content/Intent;"], intent)
+            } kalau tidak {
+                dex_panggil(konteks,
+                    "Landroid/content/Context;",
+                    "startService",
+                    "Landroid/content/ComponentName;",
+                    ["Landroid/content/Intent;"], intent)
+            }
+            ok = 1
+        }
+        // Perbarui tampilan yang sudah tampil juga.
+        isi manajer = jb_layanan("notification")
+        isi notifikasi = jb_bangun_notifikasi()
+        jika manajer != kosong dan
+                notifikasi != kosong {
+            dex_panggil(manajer,
+                "Landroid/app/NotificationManager;",
+                "notify", "V",
+                ["I", "Landroid/app/Notification;"],
+                1001, notifikasi)
+            ok = 1
+        }
+    } tangkap galat {
+        ok = 0
+    }
+    kembali ok
+}
+
+fungsi mentah_notifikasi_hapus() {
+    JB_NOTIF_SEDANG = salah
+    isi konteks = jb_konteks()
+    coba {
+        isi intent = jb_intent_kelas("LayananPutar")
+        jika konteks != kosong dan intent != kosong {
+            dex_panggil(konteks,
+                "Landroid/content/Context;", "stopService",
+                "Z", ["Landroid/content/Intent;"], intent)
+        }
+        isi manajer = jb_layanan("notification")
+        jika manajer != kosong {
+            dex_panggil(manajer,
+                "Landroid/app/NotificationManager;",
+                "cancel", "V", ["I"], 1001)
+        }
+    } tangkap galat {
+        konteks = konteks
+    }
+    kembali 1
+}
+
+// Pintu LayananPutar: startForeground paling dulu dengan
+// tipe mediaPlayback (2) seperti PlaybackService asli.
+fungsi jb_layanan_mulai(layanan, intent) {
+    jb_kunci()
+    jb_siapkan(layanan)
+    JB_LAYANAN_JALAN = benar
+    coba {
+        isi notifikasi = jb_bangun_notifikasi()
+        jika notifikasi != kosong {
+            jika jb_sdk() >= 29 {
+                dex_panggil(layanan,
+                    "Landroid/app/Service;",
+                    "startForeground", "V",
+                    ["I", "Landroid/app/Notification;",
+                        "I"],
+                    1001, notifikasi, 2)
+            } kalau tidak {
+                dex_panggil(layanan,
+                    "Landroid/app/Service;",
+                    "startForeground", "V",
+                    ["I", "Landroid/app/Notification;"],
+                    1001, notifikasi)
+            }
+        }
+    } tangkap galat {
+        JB_LAYANAN_JALAN = salah
+    }
+    jb_lepas_kunci()
+    kembali 1
+}
+
+fungsi jb_layanan_hancur(layanan) {
+    jb_kunci()
+    JB_LAYANAN_JALAN = salah
+    jb_lepas_kunci()
+    kembali kosong
+}
+
+// Penerima aksi notifikasi: teruskan ke program tamu
+// aksi_notifikasi. Proses sama, keadaan lagu utuh.
+fungsi jb_penerima(penerima, konteks, intent) {
+    jb_kunci()
+    coba {
+        jb_siapkan(konteks)
+        isi aksi = ""
+        jika intent != kosong {
+            isi nilai = dex_panggil(intent,
+                "Landroid/content/Intent;",
+                "getStringExtra", "Ljava/lang/String;",
+                ["Ljava/lang/String;"],
+                dex_teks_java("aksi_putar"))
+            jika nilai != kosong {
+                aksi = dex_dari_java(nilai)
+            }
+        }
+        jika aksi != "" dan JB_VM_SIAP dan
+                JB_UTAMA_SUDAH dan
+                cari_fungsi("aksi_notifikasi") >= 0 {
+            panggil_vm("aksi_notifikasi",
+                [nilai_teks(aksi)])
+        }
+    } tangkap galat {
+        konteks = konteks
+    }
+    jb_lepas_kunci()
+    mentah_gambar_ulang()
+    kembali kosong
+}
+
+// Bagikan lagu seperti ShareHelper + chooser asli.
+fungsi mentah_bagikan(judul, id_lagu) {
+    isi konteks = jb_konteks()
+    jika konteks == kosong { kembali 0 }
+    isi ok = 0
+    coba {
+        isi intent = dex_baru("Landroid/content/Intent;",
+            ["Ljava/lang/String;"],
+            dex_teks_java("android.intent.action.SEND"))
+        dex_panggil(intent, "Landroid/content/Intent;",
+            "setType", "Landroid/content/Intent;",
+            ["Ljava/lang/String;"],
+            dex_teks_java("text/plain"))
+        dex_panggil(intent, "Landroid/content/Intent;",
+            "putExtra", "Landroid/content/Intent;",
+            ["Ljava/lang/String;", "Ljava/lang/String;"],
+            dex_teks_java("android.intent.extra.SUBJECT"),
+            dex_teks_java(judul))
+        dex_panggil(intent, "Landroid/content/Intent;",
+            "putExtra", "Landroid/content/Intent;",
+            ["Ljava/lang/String;", "Ljava/lang/String;"],
+            dex_teks_java("android.intent.extra.TEXT"),
+            dex_teks_java(judul +
+                "\nhttps://www.youtube.com/watch?v=" +
+                id_lagu))
+        isi pemilih = dex_statis(
+            "Landroid/content/Intent;", "createChooser",
+            "Landroid/content/Intent;",
+            ["Landroid/content/Intent;",
+                "Ljava/lang/CharSequence;"],
+            intent, dex_teks_java("Bagikan lagu"))
+        dex_panggil(pemilih, "Landroid/content/Intent;",
+            "addFlags", "Landroid/content/Intent;",
+            ["I"], 268435456)
+        dex_panggil(konteks, "Landroid/content/Context;",
+            "startActivity", "V",
+            ["Landroid/content/Intent;"], pemilih)
+        ok = 1
+    } tangkap galat {
+        ok = 0
+    }
+    kembali ok
+}
+
+// Equalizer sistem seperti openEqualizer asli: sesi
+// audio MediaPlayer kita, jujur bila tidak tersedia.
+// Kembali 1 terbuka, 0 tidak tersedia.
+fungsi mentah_equalizer() {
+    isi konteks = jb_konteks()
+    jika konteks == kosong atau
+            JB_SUARA_ALAT == kosong {
+        kembali 0
+    }
+    isi ok = 0
+    coba {
+        isi sesi = dex_panggil(JB_SUARA_ALAT,
+            "Landroid/media/MediaPlayer;",
+            "getAudioSessionId", "I", [])
+        jika sesi != 0 {
+            isi intent = dex_baru(
+                "Landroid/content/Intent;",
+                ["Ljava/lang/String;"],
+                dex_teks_java(
+                    "android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL"))
+            dex_panggil(intent,
+                "Landroid/content/Intent;", "putExtra",
+                "Landroid/content/Intent;",
+                ["Ljava/lang/String;", "I"],
+                dex_teks_java(
+                    "android.media.extra.AUDIO_SESSION"),
+                sesi)
+            dex_panggil(intent,
+                "Landroid/content/Intent;", "putExtra",
+                "Landroid/content/Intent;",
+                ["Ljava/lang/String;",
+                    "Ljava/lang/String;"],
+                dex_teks_java(
+                    "android.media.extra.PACKAGE_NAME"),
+                dex_teks_java(jb_paket_sendiri()))
+            dex_panggil(intent,
+                "Landroid/content/Intent;", "putExtra",
+                "Landroid/content/Intent;",
+                ["Ljava/lang/String;", "I"],
+                dex_teks_java(
+                    "android.media.extra.CONTENT_TYPE"),
+                2)
+            isi pm = jb_pm()
+            isi tujuan = kosong
+            jika pm != kosong {
+                tujuan = dex_panggil(intent,
+                    "Landroid/content/Intent;",
+                    "resolveActivity",
+                    "Landroid/content/ComponentName;",
+                    ["Landroid/content/pm/PackageManager;"],
+                    pm)
+            }
+            jika tujuan != kosong {
+                dex_panggil(intent,
+                    "Landroid/content/Intent;",
+                    "addFlags",
+                    "Landroid/content/Intent;", ["I"],
+                    268435456)
+                dex_panggil(konteks,
+                    "Landroid/content/Context;",
+                    "startActivity", "V",
+                    ["Landroid/content/Intent;"], intent)
+                ok = 1
+            }
+        }
+    } tangkap galat {
+        ok = 0
+    }
+    kembali ok
+}
+
+// Nama berkas aman + ekstensi dari mime, sama
+// AudioDownloader.safeFileName/extensionForMime asli.
+fungsi jb_ekstensi_mime(mime) {
+    jika mengandung(mime, "mp4") atau
+            mengandung(mime, "m4a") {
+        kembali "m4a"
+    }
+    jika mengandung(mime, "webm") { kembali "webm" }
+    jika mengandung(mime, "opus") { kembali "opus" }
+    jika mengandung(mime, "mpeg") { kembali "mp3" }
+    jika mengandung(mime, "ogg") { kembali "ogg" }
+    kembali "m4a"
+}
+
+fungsi jb_nama_berkas_aman(judul, mime) {
+    isi nama = ""
+    isi i = 0
+    selama i < panjang(judul) {
+        isi huruf = potong_teks(judul, i, i + 1)
+        jika mengandung("\\/:*?\"<>|", huruf) {
+            nama = nama + " "
+        } kalau tidak {
+            nama = nama + huruf
+        }
+        i = i + 1
+    }
+    nama = rapikan_teks(nama)
+    jika nama == "" { nama = "lagu" }
+    jika panjang(nama) > 80 {
+        nama = rapikan_teks(potong_teks(nama, 0, 80))
+    }
+    kembali nama + "." + jb_ekstensi_mime(mime)
+}
+

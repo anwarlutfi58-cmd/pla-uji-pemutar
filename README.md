@@ -3,6 +3,31 @@
 Aplikasi uji terpisah (paket `id.pla.ujipemutar`), BUKAN
 PLA Player resmi dan tidak masuk katalog PLA Store.
 
+uji-v0.12 memperbaiki keluhan Bos atas uji-v0.11:
+sapuan TalkBack mentok di lagu/menu terakhir terlihat
+harus mengusap layar sendiri, dan urutan tombol mini
+berantakan (mini, Beranda, Putar, Playlist, Berikutnya).
+Sebabnya dua: aksi gulir TalkBack datang sebagai
+Integer Java sehingga perbandingan aksi == 4096 di
+jembatan selalu salah dan aksi gulir tidak pernah
+jalan; dan baris di luar jendela gulir tidak dicatat
+sebagai tombol, jadi sapuan berhenti di baris terakhir
+terlihat. Sekarang semua baris dicatat (kolam tombol
+192, cukup 30 lagu x 3 plus kepala/mini/navigasi),
+batas baris luar dijepit ke tepi jendela, fokus
+TalkBack yang mendarat di baris luar menggulir jendela
+sendiri sampai baris itu terlihat
+(akses_fokus_slot, delegasi akses di tiap tombol),
+ketuk dua kali mengklik slot-nya sendiri (klik_slot),
+klik sentuh melewati baris luar, dan urutan jelajah
+TalkBack dikunci setAccessibilityTraversalAfter
+mengikuti urutan catat: mini player, Putar/Jeda,
+Berikutnya, baru Beranda, Riwayat, Playlist, Unduhan,
+Pengaturan. Berkas panjang (layar, aksi, sentuh,
+keadaan, fitur, youtube, kelas-android, dan lain-lain)
+dipecah menjadi berkas pendek sendiri-sendiri maks
+300 baris, urutan isi sama. Uji logika 228 pemeriksaan.
+
 uji-v0.11 memperbaiki layar hitam uji-v0.10 di HP
 Bos: jembatan memanggil Landroid/graphics/PathParser;
 yang tidak ada di Android (yang publik AndroidX, rangka
@@ -177,9 +202,9 @@ Berhenti. Menu titik tiga lagu: Bagikan dan Unduh
 Audio. Halaman Unduhan: ketuk lagu selesai memutar
 offline. Sedang Diputar: Equalizer dan gambar lagu.
 
-Uji komputer: `uji-logika-pemutar.nus` 212 pemeriksaan
+Uji komputer: `uji-logika-pemutar.nus` 228 pemeriksaan
 SEMUA LULUS dengan jaringan tiruan bentuk jawaban
 YouTube (termasuk cari channel dan browse karya
 channel). DEX diperiksa `uji-dex-program/verifikasi-dex.py`
 wajib 0 kesalahan. Build GitHub Actions dari sumber,
-artefak PlaUjiPemutar, prerelease uji-v0.11.
+artefak PlaUjiPemutar, prerelease uji-v0.12.

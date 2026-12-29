@@ -1,0 +1,48 @@
+fungsi mentah_gambar_lagu(x, y, l, t, id) {
+    jika JB_KANVAS == kosong atau id == "" {
+        kembali 0
+    }
+    isi bitmap = jb_gambar_cache(id)
+    jika bitmap == kosong {
+        isi sudah = salah
+        untuk antre dalam JB_GAMBAR_ANTRE {
+            jika antre == id { sudah = benar }
+        }
+        jika bukan sudah {
+            tambah(JB_GAMBAR_ANTRE, id)
+        }
+        jika bukan JB_GAMBAR_JALAN {
+            isi pendengar = jb_buat_objek(
+                "PendengarGambarLagu")
+            jika pendengar != kosong {
+                JB_GAMBAR_JALAN = benar
+                isi utas = jb_utas_baru(pendengar,
+                    "gambar-lagu")
+                jika utas == kosong {
+                    JB_GAMBAR_JALAN = salah
+                }
+            }
+        }
+        kembali 0
+    }
+    isi ok = 0
+    coba {
+        dex_panggil(JB_KOTAK_RECTF,
+            "Landroid/graphics/RectF;", "set", "V",
+            ["F", "F", "F", "F"], x, y, x + l, y + t)
+        dex_panggil(JB_CAT, "Landroid/graphics/Paint;",
+            "setFilterBitmap", "V", ["Z"], benar)
+        dex_panggil(JB_KANVAS,
+            "Landroid/graphics/Canvas;", "drawBitmap",
+            "V",
+            ["Landroid/graphics/Bitmap;",
+                "Landroid/graphics/Rect;",
+                "Landroid/graphics/RectF;",
+                "Landroid/graphics/Paint;"],
+            bitmap, kosong, JB_KOTAK_RECTF, JB_CAT)
+        ok = 1
+    } tangkap galat {
+        ok = 0
+    }
+    kembali ok
+}

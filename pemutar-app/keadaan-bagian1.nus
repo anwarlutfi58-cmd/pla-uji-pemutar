@@ -1,0 +1,281 @@
+// PlaUjiPemutar: pemutar YouTube Bahasa Nusantara,
+// paket id.pla.ujipemutar. BUKAN PLA Player resmi, tidak
+// masuk katalog. Isi pemutar lama adalah YouTube dan
+// tidak berubah: Beranda, Cari, Favorit, Terakhir
+// Didengar, lagu YouTube sungguhan dicari dan diputar
+// alirannya. Nada uji dibuang seluruhnya.
+// Logika antrian, acak, ulang, favorit, terakhir, dan
+// label TalkBack dari Pustaka Nusantara Bersama
+// (pemutar.nus, pemutar-lengkap.nus, menu.nus). Cari dan
+// alamat aliran di mesin-pemutar utas latar; suara lewat
+// MediaPlayer jembatan.
+//
+// Satu lagu: [id, judul, channel, durasi_detik].
+// Favorit dan terakhir di pustaka pemutar berisi id lagu;
+// rincian lagu di peta_lagu dan berkas simpanan.
+
+isi pesan = "PlaUjiPemutar siap"
+isi tombol = []
+// Sejajar tombol: [y_nyata, tinggi_nyata, di_luar] tiap
+// tombol. Semua baris dicatat walau di luar jendela gulir
+// supaya sapuan TalkBack yang mentok menggulir sendiri
+// seperti asli; batas tombol dijepit ke tepi jendela,
+// batas nyata dipakai akses_fokus_slot menghitung geseran
+// dan klik sentuh melewati baris di luar.
+isi tombol_nyata = []
+isi layar = "beranda"
+isi layar_daftar_terakhir = "beranda"
+isi pemutar = pustaka_pemutar_baru()
+pustaka_pemutar_siapkan_lengkap(pemutar)
+
+isi daftar_lagu = []
+isi daftar_tampil = []
+isi gulir_daftar = 0
+isi peta_lagu = kamus()
+isi kata_cari_terakhir = ""
+isi sedang_kerja = ""
+isi niat_putar = salah
+isi id_diminta = ""
+isi posisi_diminta = 0
+isi id_termuat = ""
+isi id_siap_url = ""
+isi url_siap = ""
+isi perlu_fokus_kolom = salah
+// Keadaan mengikuti PLA Player lama persis urutannya:
+// navigasi bawah Beranda, Riwayat, Playlist, Unduhan,
+// Pengaturan; mode lanjut Campur, Berdasarkan Channel,
+// Acak; filter pencarian Semua, Lagu, Channel.
+isi mode_lanjut = "Campur"
+isi filter_cari = "Semua"
+isi riwayat_cari = []
+isi tidak_disukai = []
+isi lagu_menu = kosong
+isi menu_dari = ""
+isi kategori_label = ""
+isi kecepatan_label = "1x"
+isi timer_label = "Timer Tidur"
+isi urutan_playlist = "Pertama ditambahkan"
+isi atur_riwayat_putar = benar
+isi atur_riwayat_cari = benar
+isi atur_posisi = benar
+isi atur_kualitas = "Menengah"
+isi atur_folder = "Folder Unduhan"
+isi atur_warna = "Merah"
+isi atur_ukuran_teks = "Sedang"
+// Semua isi panjang digulir seperti asli: daftar lagu
+// RecyclerView, Pengaturan dan Sedang Diputar ScrollView,
+// dialog Mood/menu daftar vertikal. Tanpa tombol Gulir
+// dan tanpa halaman Lagu Berikutnya/Sebelumnya. Geseran
+// dalam piksel; klip membatasi gambar ke jendela gulir,
+// tetapi SEMUA baris tetap dicatat sebagai tombol (batas
+// dijepit ke tepi jendela) supaya sapuan TalkBack yang
+// mentok di baris terakhir terlihat menggulir sendiri ke
+// baris berikutnya seperti RecyclerView/ScrollView asli,
+// tanpa Bos mengusap layar. Urutan catat adalah urutan
+// sapuan: mini player, Putar/Jeda, Berikutnya, navigasi.
+isi gulir_atur = 0
+isi gulir_putar = 0
+isi klip_aktif = salah
+isi klip_atas = 0
+isi klip_bawah = 0
+isi gulir_jenis = ""
+isi gulir_jendela_atas = 0
+isi gulir_jendela_bawah = 0
+isi gulir_maks = 0
+// Keadaan geser sentuh: ketuk biasa jalan saat jari
+// diangkat tanpa geser; geser layar menggulir isi.
+isi sentuh_aktif = salah
+isi sentuh_geser = salah
+isi sentuh_mulai_y = 0
+isi sentuh_awal_gulir = 0
+isi sentuh_jenis_gulir = ""
+// Beranda Cerdas seperti MainActivity.loadHomeFeed +
+// InterestFeed.kt asli: channel peringkat dari riwayat/
+// favorit/kata pencarian, lagu LAIN dari channel itu,
+// cache tampil seketika.
+isi saluran_beranda = []
+isi umpan_beranda = []
+isi umpan_waktu_ms = 0
+isi beranda_sedang_muat = salah
+isi kata_tunda = ""
+isi saluran_cari = ""
+isi hasil_cari = []
+// Lagu Serupa layar Sedang Diputar: karya lain channel
+// yang sama, dimuat di latar seperti asli.
+// Unduhan: [lagu, id_unduhan, nama_berkas, selesai,
+// uri_lokal]. lagu = [id, judul, channel, durasi].
+isi daftar_unduhan = []
+isi lagu_unduh_tunggu = kosong
+isi notif_kunci = ""
+isi daftar_serupa = []
+isi serupa_id = ""
+isi serupa_status = "Memuat lagu serupa..."
+
+fungsi jalur_simpan(nama) {
+    isi folder = folder_aplikasi()
+    jika folder == "" { kembali "" }
+    kembali pustaka_gabung_jalur(folder, nama)
+}
+
+fungsi lagu_sekarang() {
+    isi i = pemutar["indeks"]
+    jika i < 0 atau i >= panjang(daftar_lagu) {
+        kembali kosong
+    }
+    kembali daftar_lagu[i]
+}
+
+fungsi id_sekarang() {
+    isi lagu = lagu_sekarang()
+    jika lagu == kosong { kembali "" }
+    kembali lagu[0]
+}
+
+fungsi catat_peta(lagu) {
+    peta_lagu[lagu[0]] = lagu
+    kembali kosong
+}
+
+// Daftar lagu dari daftar id favorit/terakhir.
+fungsi lagu_dari_id(daftar_id) {
+    isi hasil = []
+    untuk id dalam daftar_id {
+        jika ada(peta_lagu, id) {
+            tambah(hasil, peta_lagu[id])
+        }
+    }
+    kembali hasil
+}
+
+fungsi baris_simpanan(daftar_id) {
+    isi baris = []
+    untuk lagu dalam lagu_dari_id(daftar_id) {
+        tambah(baris, lagu[0] + "\t" + lagu[1] + "\t" +
+            lagu[2] + "\t" + teks(lagu[3]))
+    }
+    jika panjang(baris) == 0 { kembali "\n" }
+    kembali gabung_teks(baris, "\n")
+}
+
+// Pengaturan aplikasi tersimpan seperti Store asli:
+// sakelar, kualitas, folder, warna, ukuran teks, mode
+// lanjut, filter, urutan playlist.
+fungsi simpan_pengaturan_app() {
+    isi jalur = jalur_simpan("pengaturan-app.txt")
+    jika jalur == "" { kembali kosong }
+    isi p = kamus()
+    p["riwayat_putar"] = teks(atur_riwayat_putar)
+    p["riwayat_cari"] = teks(atur_riwayat_cari)
+    p["posisi"] = teks(atur_posisi)
+    p["kualitas"] = atur_kualitas
+    p["folder"] = atur_folder
+    p["warna"] = atur_warna
+    p["ukuran_teks"] = atur_ukuran_teks
+    p["mode_lanjut"] = mode_lanjut
+    p["filter_cari"] = filter_cari
+    p["urutan_playlist"] = urutan_playlist
+    pustaka_simpan_aman(jalur, pustaka_teks_pengaturan(p))
+    kembali kosong
+}
+
+fungsi muat_pengaturan_app() {
+    isi jalur = jalur_simpan("pengaturan-app.txt")
+    jika jalur == "" { kembali kosong }
+    isi tersimpan = pustaka_baca_aman(jalur)
+    jika tersimpan == "" { kembali kosong }
+    isi p = pustaka_urai_pengaturan(tersimpan)
+    atur_riwayat_putar = pustaka_nilai_pengaturan(p,
+        "riwayat_putar", "benar") == "benar"
+    atur_riwayat_cari = pustaka_nilai_pengaturan(p,
+        "riwayat_cari", "benar") == "benar"
+    atur_posisi = pustaka_nilai_pengaturan(p,
+        "posisi", "benar") == "benar"
+    atur_kualitas = pustaka_nilai_pengaturan(p,
+        "kualitas", atur_kualitas)
+    atur_folder = pustaka_nilai_pengaturan(p,
+        "folder", atur_folder)
+    atur_warna = pustaka_nilai_pengaturan(p,
+        "warna", atur_warna)
+    atur_ukuran_teks = pustaka_nilai_pengaturan(p,
+        "ukuran_teks", atur_ukuran_teks)
+    mode_lanjut = pustaka_nilai_pengaturan(p,
+        "mode_lanjut", mode_lanjut)
+    filter_cari = pustaka_nilai_pengaturan(p,
+        "filter_cari", filter_cari)
+    urutan_playlist = pustaka_nilai_pengaturan(p,
+        "urutan_playlist", urutan_playlist)
+    kembali kosong
+}
+
+fungsi simpan_semua() {
+    isi jalur_fav = jalur_simpan("favorit.txt")
+    jika jalur_fav != "" {
+        pustaka_simpan_aman(jalur_fav,
+            baris_simpanan(pemutar["favorit"]))
+    }
+    isi jalur_terakhir = jalur_simpan("terakhir.txt")
+    jika jalur_terakhir != "" {
+        pustaka_simpan_aman(jalur_terakhir,
+            baris_simpanan(pemutar["terakhir"]))
+    }
+    isi jalur_posisi = jalur_simpan("posisi.txt")
+    jika jalur_posisi != "" dan id_sekarang() != "" dan
+            atur_posisi {
+        isi pengaturan = kamus()
+        pengaturan["id"] = id_sekarang()
+        pengaturan["posisi_detik"] =
+            teks(lantai(pustaka_pemutar_posisi(pemutar)))
+        pengaturan["mode_ulang"] = pemutar["mode_ulang"]
+        pustaka_simpan_aman(jalur_posisi,
+            pustaka_teks_pengaturan(pengaturan))
+    }
+    isi jalur_tolak = jalur_simpan("tidak-disukai.txt")
+    jika jalur_tolak != "" {
+        pustaka_simpan_aman(jalur_tolak,
+            baris_simpanan(tidak_disukai))
+    }
+    isi jalur_cari = jalur_simpan("riwayat-cari.txt")
+    jika jalur_cari != "" {
+        jika panjang(riwayat_cari) == 0 {
+            pustaka_simpan_aman(jalur_cari, "\n")
+        } kalau tidak {
+            pustaka_simpan_aman(jalur_cari,
+                gabung_teks(riwayat_cari, "\n"))
+        }
+    }
+    isi jalur_umpan = jalur_simpan("beranda.txt")
+    jika jalur_umpan != "" {
+        isi id_umpan = []
+        untuk lagu_umpan dalam umpan_beranda {
+            tambah(id_umpan, lagu_umpan[0])
+        }
+        pustaka_simpan_aman(jalur_umpan,
+            baris_simpanan(id_umpan))
+        isi jalur_waktu = jalur_simpan("beranda-waktu.txt")
+        jika jalur_waktu != "" {
+            pustaka_simpan_aman(jalur_waktu,
+                teks(lantai(umpan_waktu_ms)))
+        }
+    }
+    isi jalur_unduh = jalur_simpan("unduhan.txt")
+    jika jalur_unduh != "" {
+        isi baris_unduh = []
+        untuk catatan dalam daftar_unduhan {
+            isi lg = catatan[0]
+            tambah(baris_unduh, lg[0] + "\t" + lg[1] +
+                "\t" + lg[2] + "\t" + teks(lg[3]) +
+                "\t" + teks(lantai(catatan[1])) + "\t" +
+                catatan[2] + "\t" + teks(catatan[3]) +
+                "\t" + catatan[4])
+        }
+        jika panjang(baris_unduh) == 0 {
+            pustaka_simpan_aman(jalur_unduh, "\n")
+        } kalau tidak {
+            pustaka_simpan_aman(jalur_unduh,
+                gabung_teks(baris_unduh, "\n"))
+        }
+    }
+    simpan_pengaturan_app()
+    kembali kosong
+}
+

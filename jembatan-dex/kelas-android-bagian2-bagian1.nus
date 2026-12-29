@@ -1,0 +1,261 @@
+fungsi jb_kelas_android(paket) {
+    isi jalur = "L" + ganti_teks(paket, ".", "/") + "/"
+    isi desk_program = jalur + "Program;"
+    isi desk_main = jalur + "MainActivity;"
+    isi daftar = []
+
+    jb_kelas_bagian_utama(jalur, desk_program, desk_main, daftar)
+    jb_kelas_bagian_penerima(jalur, desk_program, desk_main, daftar)
+    jb_kelas_bagian_sentuh(jalur, desk_program, desk_main, daftar)
+    jb_kelas_bagian_permukaan(jalur, desk_program, desk_main, daftar)
+    jb_kelas_bagian_klik(jalur, desk_program, desk_main, daftar)
+    jb_kelas_bagian_delegasi(jalur, desk_program, desk_main, daftar)
+    jb_kelas_bagian_runnable(jalur, desk_program, desk_main, daftar)
+    jb_kelas_bagian_layanan(jalur, desk_program, desk_main, daftar)
+    jb_kelas_bagian_suara(jalur, desk_program, desk_main, daftar)
+    jb_kelas_bagian_kolom(jalur, desk_program, desk_main, daftar)
+    kembali daftar
+}
+fungsi jb_kelas_bagian_utama(jalur, desk_program, desk_main, daftar) {
+    isi utama = dex_kelas(desk_main, JB_DEX_ACTIVITY,
+        DEX_PUBLIK, "MainActivity.nus", [])
+    jb_dex_konstruktor(utama, JB_DEX_ACTIVITY)
+    // onCreate: penangkap menampilkan sebab gagal sebagai
+    // teks TextView terbaca TalkBack, bukan crash diam.
+    // Register: 0 pengecualian/hasil, 1 StringBuilder,
+    // 2 teks, 3 TextView, 4 this, 5 Bundle.
+    jb_dex_tambah_aman(utama, "onCreate", "V",
+        [JB_DEX_BUNDLE], DEX_TERLINDUNG, 6, 2, 2, [
+            jb_dex_awal(desk_program),
+            ["invoke-super",
+                [JB_DEX_ACTIVITY, "onCreate", "V",
+                    [JB_DEX_BUNDLE]], [4, 5]],
+            ["invoke-static",
+                jb_dex_ref_program(desk_program,
+                    "jb_aktivitas_mulai", 1), [4]],
+            ["move-result-object", 0],
+            ["return-void"]
+        ], [
+            ["new-instance", 1, "Ljava/lang/StringBuilder;"],
+            ["invoke-direct",
+                ["Ljava/lang/StringBuilder;", "<init>", "V",
+                    []], [1]],
+            ["const-string", 2,
+                "PlaUjiPemutar gagal dibuka. Sebab: "],
+            ["invoke-virtual",
+                ["Ljava/lang/StringBuilder;", "append",
+                    "Ljava/lang/StringBuilder;",
+                    [JB_DEX_STRING]], [1, 2]],
+            ["move-result-object", 1],
+            ["invoke-virtual",
+                ["Ljava/lang/Throwable;", "toString",
+                    JB_DEX_STRING, []], [0]],
+            ["move-result-object", 2],
+            ["invoke-virtual",
+                ["Ljava/lang/StringBuilder;", "append",
+                    "Ljava/lang/StringBuilder;",
+                    [JB_DEX_STRING]], [1, 2]],
+            ["move-result-object", 1],
+            ["invoke-virtual",
+                ["Ljava/lang/StringBuilder;", "toString",
+                    JB_DEX_STRING, []], [1]],
+            ["move-result-object", 2],
+            ["new-instance", 3, "Landroid/widget/TextView;"],
+            ["invoke-direct",
+                ["Landroid/widget/TextView;", "<init>", "V",
+                    [JB_DEX_CONTEXT]], [3, 4]],
+            ["invoke-virtual",
+                ["Landroid/widget/TextView;", "setText", "V",
+                    ["Ljava/lang/CharSequence;"]], [3, 2]],
+            ["invoke-virtual",
+                [JB_DEX_ACTIVITY, "setContentView", "V",
+                    [JB_DEX_VIEW]], [4, 3]],
+            ["return-void"]
+        ])
+    jb_dex_tambah_aman(utama, "onResume", "V", [],
+        DEX_TERLINDUNG, 2, 1, 1, [
+            jb_dex_awal(desk_program),
+            ["invoke-super",
+                [JB_DEX_ACTIVITY, "onResume", "V", []], [1]],
+            ["invoke-static",
+                jb_dex_ref_program(desk_program,
+                    "jb_aktivitas_lanjut", 1), [1]],
+            ["move-result-object", 0],
+            ["return-void"]
+        ], [["return-void"]])
+    jb_dex_tambah_aman(utama, "onRequestPermissionsResult",
+        "V", ["I", "[Ljava/lang/String;", "[I"], DEX_PUBLIK,
+        6, 4, 4, [
+            jb_dex_awal(desk_program),
+            ["invoke-super",
+                [JB_DEX_ACTIVITY,
+                    "onRequestPermissionsResult", "V",
+                    ["I", "[Ljava/lang/String;", "[I"]],
+                [2, 3, 4, 5]],
+            ["invoke-static",
+                [JB_DEX_INTEGER, "valueOf", JB_DEX_INTEGER,
+                    ["I"]], [3]],
+            ["move-result-object", 0],
+            ["invoke-static",
+                jb_dex_ref_program(desk_program,
+                    "jb_hasil_izin", 1), [0]],
+            ["move-result-object", 1],
+            ["return-void"]
+        ], [["return-void"]])
+    jb_dex_tambah_aman(utama, "onActivityResult", "V",
+        ["I", "I", JB_DEX_INTENT], DEX_TERLINDUNG,
+        5, 4, 4, [
+            jb_dex_awal(desk_program),
+            ["invoke-super",
+                [JB_DEX_ACTIVITY, "onActivityResult", "V",
+                    ["I", "I", JB_DEX_INTENT]], [1, 2, 3, 4]],
+            ["invoke-static",
+                jb_dex_ref_program(desk_program,
+                    "jb_hasil_aktivitas", 1), [4]],
+            ["move-result-object", 0],
+            ["return-void"]
+        ], [["return-void"]])
+    jb_dex_tambah_aman(utama, "onDestroy", "V", [],
+        DEX_TERLINDUNG, 2, 1, 1, [
+            jb_dex_awal(desk_program),
+            ["invoke-static",
+                jb_dex_ref_program(desk_program,
+                    "jb_aktivitas_hancur", 1), [1]],
+            ["move-result-object", 0],
+            ["invoke-super",
+                [JB_DEX_ACTIVITY, "onDestroy", "V", []], [1]],
+            ["return-void"]
+        ], [["return-void"]])
+    jb_dex_tambah_aman(utama, "onBackPressed", "V", [],
+        DEX_PUBLIK, 3, 1, 1, [
+            jb_dex_awal(desk_program),
+            ["invoke-static",
+                jb_dex_ref_program(desk_program, "jb_kembali",
+                    0), []],
+            ["move-result-object", 0],
+            ["check-cast", 0, JB_DEX_BOOLEAN],
+            ["invoke-virtual",
+                [JB_DEX_BOOLEAN, "booleanValue", "Z", []],
+                [0]],
+            ["move-result", 1],
+            ["if-nez", 1, "selesai"],
+            ["invoke-super",
+                [JB_DEX_ACTIVITY, "onBackPressed", "V", []],
+                [2]],
+            ["label", "selesai"],
+            ["return-void"]
+        ], [
+            ["invoke-super",
+                [JB_DEX_ACTIVITY, "onBackPressed", "V", []],
+                [2]],
+            ["return-void"]
+        ])
+    tambah(daftar, utama)
+
+    kembali kosong
+}
+
+fungsi jb_kelas_bagian_penerima(jalur, desk_program, desk_main, daftar) {
+    isi penerima = dex_kelas(jalur + "PenerimaAksi;",
+        JB_DEX_RECEIVER, DEX_PUBLIK, "PenerimaAksi.nus", [])
+    jb_dex_konstruktor(penerima, JB_DEX_RECEIVER)
+    jb_dex_tambah_aman(penerima, "onReceive", "V",
+        [JB_DEX_CONTEXT, JB_DEX_INTENT], DEX_PUBLIK,
+        4, 3, 3, [
+            jb_dex_awal(desk_program),
+            ["invoke-static",
+                jb_dex_ref_program(desk_program, "jb_penerima",
+                    3), [1, 2, 3]],
+            ["move-result-object", 0],
+            ["return-void"]
+        ], [["return-void"]])
+    tambah(daftar, penerima)
+
+    kembali kosong
+}
+
+fungsi jb_kelas_bagian_sentuh(jalur, desk_program, desk_main, daftar) {
+    isi sentuh = dex_kelas(jalur + "PendengarSentuh;",
+        JB_DEX_OBJECT, DEX_PUBLIK, "PendengarSentuh.nus",
+        ["Landroid/view/View$OnTouchListener;"])
+    jb_dex_konstruktor(sentuh, JB_DEX_OBJECT)
+    jb_dex_tambah_aman(sentuh, "onTouch", "Z",
+        [JB_DEX_VIEW, JB_DEX_MOTION], DEX_PUBLIK,
+        5, 3, 2, [
+            jb_dex_awal(desk_program),
+            ["invoke-static",
+                jb_dex_ref_program(desk_program, "jb_sentuh",
+                    2), [3, 4]],
+            ["move-result-object", 0],
+            ["check-cast", 0, JB_DEX_BOOLEAN],
+            ["invoke-virtual",
+                [JB_DEX_BOOLEAN, "booleanValue", "Z", []],
+                [0]],
+            ["move-result", 1],
+            ["return", 1]
+        ], [
+            ["const/4", 0, 1],
+            ["return", 0]
+        ])
+    tambah(daftar, sentuh)
+
+    kembali kosong
+}
+
+fungsi jb_kelas_bagian_permukaan(jalur, desk_program, desk_main, daftar) {
+    isi permukaan = dex_kelas(jalur + "PendengarPermukaan;",
+        JB_DEX_OBJECT, DEX_PUBLIK, "PendengarPermukaan.nus",
+        ["Landroid/view/SurfaceHolder$Callback;"])
+    jb_dex_konstruktor(permukaan, JB_DEX_OBJECT)
+    jb_dex_tambah_aman(permukaan, "surfaceCreated", "V",
+        [JB_DEX_HOLDER], DEX_PUBLIK, 3, 2, 1, [
+            jb_dex_awal(desk_program),
+            ["invoke-static",
+                jb_dex_ref_program(desk_program,
+                    "jb_permukaan_dibuat", 1), [2]],
+            ["move-result-object", 0],
+            ["return-void"]
+        ], [["return-void"]])
+    jb_dex_tambah_aman(permukaan, "surfaceChanged", "V",
+        [JB_DEX_HOLDER, "I", "I", "I"], DEX_PUBLIK,
+        6, 5, 1, [
+            jb_dex_awal(desk_program),
+            ["invoke-static",
+                jb_dex_ref_program(desk_program,
+                    "jb_permukaan_berubah", 1), [2]],
+            ["move-result-object", 0],
+            ["return-void"]
+        ], [["return-void"]])
+    jb_dex_tambah_aman(permukaan, "surfaceDestroyed", "V",
+        [JB_DEX_HOLDER], DEX_PUBLIK, 3, 2, 1, [
+            jb_dex_awal(desk_program),
+            ["invoke-static",
+                jb_dex_ref_program(desk_program,
+                    "jb_permukaan_hancur", 1), [2]],
+            ["move-result-object", 0],
+            ["return-void"]
+        ], [["return-void"]])
+    tambah(daftar, permukaan)
+
+    kembali kosong
+}
+
+fungsi jb_kelas_bagian_klik(jalur, desk_program, desk_main, daftar) {
+    isi klik = dex_kelas(jalur + "PendengarKlik;",
+        JB_DEX_OBJECT, DEX_PUBLIK, "PendengarKlik.nus",
+        ["Landroid/view/View$OnClickListener;"])
+    jb_dex_konstruktor(klik, JB_DEX_OBJECT)
+    jb_dex_tambah_aman(klik, "onClick", "V", [JB_DEX_VIEW],
+        DEX_PUBLIK, 3, 2, 1, [
+            jb_dex_awal(desk_program),
+            ["invoke-static",
+                jb_dex_ref_program(desk_program, "jb_klik", 1),
+                [2]],
+            ["move-result-object", 0],
+            ["return-void"]
+        ], [["return-void"]])
+    tambah(daftar, klik)
+
+    kembali kosong
+}
+

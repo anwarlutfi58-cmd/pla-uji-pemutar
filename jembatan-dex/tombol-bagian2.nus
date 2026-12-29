@@ -1,0 +1,246 @@
+// Umumkan ke TalkBack dari utas UI. Sasaran tombol
+// pertama yang penting akses; akar hanya cadangan.
+fungsi jb_umumkan_sekarang(teks_umum) {
+    jika panjang(teks_umum) == 0 { kembali kosong }
+    isi sasaran = kosong
+    jika panjang(JB_TOMBOL_VIEW) > 0 {
+        sasaran = JB_TOMBOL_VIEW[0]
+    }
+    jika sasaran == kosong { sasaran = JB_AKAR }
+    jika sasaran == kosong { sasaran = JB_PERMUKAAN }
+    jika sasaran == kosong { kembali kosong }
+    coba {
+        dex_panggil(sasaran, "Landroid/view/View;",
+            "announceForAccessibility", "V",
+            ["Ljava/lang/CharSequence;"],
+            dex_teks_java(teks_umum))
+    } tangkap galat {
+        teks_umum = teks_umum
+    }
+    kembali kosong
+}
+
+// Program tamu memberi tahu jendela sekarang bisa
+// digulir; delegasi akar hanya menawarkan aksi gulir
+// TalkBack saat itu, tanpa tombol Gulir terlihat.
+fungsi mentah_atur_gulir_akses(bisa) {
+    JB_GULIR_AKSES = bisa
+    kembali kosong
+}
+fungsi jb_akses_info(host, node) {
+    jika bukan JB_GULIR_AKSES atau node == kosong {
+        kembali kosong
+    }
+    // Delegasi yang sama juga terpasang di tiap Button;
+    // hanya akar (id bukan 1000+) yang wadah gulir,
+    // tombol tidak boleh ikut mengaku bisa digulir.
+    isi id_host = 0 - 1
+    coba {
+        id_host = dex_panggil(host, "Landroid/view/View;",
+            "getId", "I", [])
+    } tangkap galat {
+        id_host = 0 - 1
+    }
+    jika id_host >= 1000 { kembali kosong }
+    coba {
+        dex_panggil(node,
+            "Landroid/view/accessibility/AccessibilityNodeInfo;",
+            "setScrollable", "V", ["Z"], benar)
+        dex_panggil(node,
+            "Landroid/view/accessibility/AccessibilityNodeInfo;",
+            "addAction", "V", ["I"], 4096)
+        dex_panggil(node,
+            "Landroid/view/accessibility/AccessibilityNodeInfo;",
+            "addAction", "V", ["I"], 8192)
+        dex_panggil(node,
+            "Landroid/view/accessibility/AccessibilityNodeInfo;",
+            "setClassName", "V",
+            ["Ljava/lang/CharSequence;"],
+            dex_teks_java("android.widget.ScrollView"))
+    } tangkap galat {
+        host = host
+    }
+    kembali kosong
+}
+fungsi jb_akses_aksi(host, aksi, argumen) {
+    isi kode = aksi
+    coba {
+        kode = dex_panggil(aksi, "Ljava/lang/Integer;",
+            "intValue", "I", [])
+    } tangkap galat {
+        kode = aksi
+    }
+    jika bukan JB_VM_SIAP atau bukan JB_UTAMA_SUDAH {
+        kembali salah
+    }
+    isi slot = 0 - 1
+    coba {
+        slot = dex_panggil(host, "Landroid/view/View;",
+            "getId", "I", []) - 1000
+    } tangkap galat {
+        slot = 0 - 1
+    }
+    // Fokus TalkBack mendarat di baris yang masih di luar
+    // jendela gulir: program menggulir jendela sampai
+    // baris itu terlihat, seperti RecyclerView/ScrollView
+    // asli saat sapuan mentok. Kembali salah supaya fokus
+    // bawaan tetap mendarat di tombol yang sama sesudah
+    // gambar ulang (slot tidak bergeser karena semua
+    // baris dicatat dalam urutan yang sama).
+    jika kode == 64 dan slot >= 0 {
+        jb_kunci()
+        isi berubah = salah
+        jika cari_fungsi("akses_fokus_slot") >= 0 {
+            coba {
+                isi hasil = panggil_vm("akses_fokus_slot",
+                    [nilai_angka(slot)])
+                berubah = nilai_ke_angka(hasil) != 0
+            } tangkap galat {
+                VM_GAGAL = benar
+            }
+        }
+        jika berubah { jb_gambar_ulang_dalam() }
+        jb_lepas_kunci()
+        kembali salah
+    }
+    isi arah = 0
+    jika kode == 4096 { arah = 1 }
+    jika kode == 8192 { arah = 0 - 1 }
+    jika arah == 0 { kembali salah }
+    jb_kunci()
+    isi ditangani = salah
+    jika cari_fungsi("akses_gulir") >= 0 {
+        coba {
+            isi hasil = panggil_vm("akses_gulir",
+                [nilai_angka(arah)])
+            ditangani = nilai_ke_angka(hasil) != 0
+        } tangkap galat {
+            VM_GAGAL = benar
+        }
+    }
+    jika ditangani { jb_gambar_ulang_dalam() }
+    jb_lepas_kunci()
+    jika ditangani dan arah > 0 {
+        jb_umumkan_sekarang("Digulir ke bawah")
+    }
+    jika ditangani dan arah < 0 {
+        jb_umumkan_sekarang("Digulir ke atas")
+    }
+    kembali ditangani
+}
+
+// Runnable sinkron: sinkronkan Button lalu umumkan yang
+// tertunda, urutan sama seperti runtime C.
+fungsi jb_sinkron_jalan() {
+    jb_kunci()
+    coba {
+        jb_sinkronkan_view()
+    } tangkap galat {
+        JB_SINKRON_TERTUNDA = salah
+    }
+    isi umum = ""
+    jika JB_UMUM_TERTUNDA {
+        umum = JB_UMUM_TEKS
+        JB_UMUM_TERTUNDA = salah
+    }
+    jb_lepas_kunci()
+    jika panjang(umum) > 0 { jb_umumkan_sekarang(umum) }
+    kembali kosong
+}
+
+fungsi jb_di_utas_ui() {
+    isi hasil = salah
+    coba {
+        isi looper_utama = dex_statis("Landroid/os/Looper;",
+            "getMainLooper", "Landroid/os/Looper;", [])
+        isi looper_saya = dex_statis("Landroid/os/Looper;",
+            "myLooper", "Landroid/os/Looper;", [])
+        hasil = looper_saya != kosong dan
+            dex_panggil(looper_saya, "Ljava/lang/Object;",
+                "equals", "Z", ["Ljava/lang/Object;"],
+                looper_utama)
+    } tangkap galat {
+        hasil = salah
+    }
+    kembali hasil
+}
+
+// Jadwalkan sinkron: langsung di utas UI, diposkan lewat
+// View.post dari utas lain. Pos gagal tidak mengunci
+// sinkronisasi selamanya.
+fungsi jb_jadwalkan_sinkron() {
+    jika JB_AKAR == kosong { kembali kosong }
+    jika jb_di_utas_ui() {
+        jb_sinkron_jalan()
+        kembali kosong
+    }
+    jika JB_SINKRON_TERTUNDA atau
+            JB_PENDENGAR_SINKRON == kosong {
+        kembali kosong
+    }
+    JB_SINKRON_TERTUNDA = benar
+    isi terposting = salah
+    coba {
+        terposting = dex_panggil(JB_AKAR,
+            "Landroid/view/View;", "post", "Z",
+            ["Ljava/lang/Runnable;"], JB_PENDENGAR_SINKRON)
+    } tangkap galat {
+        terposting = salah
+    }
+    jika bukan terposting { JB_SINKRON_TERTUNDA = salah }
+    kembali kosong
+}
+
+fungsi mentah_sinkron() {
+    jb_jadwalkan_sinkron()
+    kembali kosong
+}
+
+// Pengumuman tertunda diposkan ke UI lewat sinkron.
+fungsi mentah_umumkan(teks_umum) {
+    JB_UMUM_TEKS = jb_potong_byte(teks_umum, 511)
+    JB_UMUM_TERTUNDA = benar
+    jb_jadwalkan_sinkron()
+    kembali kosong
+}
+
+fungsi jb_gambar_jalan() {
+    jb_kunci()
+    JB_GAMBAR_TERTUNDA = salah
+    coba {
+        jb_gambar_ulang_dalam()
+    } tangkap galat {
+        // Gambar gagal di tengah tidak boleh meninggalkan
+        // bendera sedang-menggambar menyala: gambar
+        // berikutnya akan selalu ditolak dan layar hitam.
+        JB_SEDANG_MENGGAMBAR = salah
+        JB_PERLU_GAMBAR = benar
+    }
+    jb_lepas_kunci()
+    kembali kosong
+}
+
+// Gambar ulang: langsung di utas UI, diposkan dari utas
+// latar unduhan dan penerima.
+fungsi mentah_gambar_ulang() {
+    JB_PERLU_GAMBAR = benar
+    jika jb_di_utas_ui() {
+        jb_gambar_jalan()
+        kembali kosong
+    }
+    jika JB_AKAR == kosong atau JB_GAMBAR_TERTUNDA atau
+            JB_PENDENGAR_GAMBAR == kosong {
+        kembali kosong
+    }
+    JB_GAMBAR_TERTUNDA = benar
+    isi terposting = salah
+    coba {
+        terposting = dex_panggil(JB_AKAR,
+            "Landroid/view/View;", "post", "Z",
+            ["Ljava/lang/Runnable;"], JB_PENDENGAR_GAMBAR)
+    } tangkap galat {
+        terposting = salah
+    }
+    jika bukan terposting { JB_GAMBAR_TERTUNDA = salah }
+    kembali kosong
+}
