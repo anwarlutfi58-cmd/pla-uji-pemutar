@@ -85,6 +85,15 @@ fungsi mulai_aliran(url, posisi) {
 // yang sedang bunyi.
 fungsi pra_muat_berikutnya() {
     jika suara_sedang() != 1 { kembali kosong }
+    // Tunda menyiapkan lagu berikutnya sesudah lagu
+    // aktif benar berbunyi, supaya sangga lagu aktif
+    // tidak berebut jaringan di awal loading.
+    jika mesin_sangga["bunyi_ms"] <= 0 atau
+            sekarang_ms() - mesin_sangga["bunyi_ms"] <
+                mesin_sangga["profil"]
+                    ["tunda_siapkan_ms"] {
+        kembali kosong
+    }
     jika sedang_kerja != "" atau
             kerja_status() == "jalan" {
         kembali kosong

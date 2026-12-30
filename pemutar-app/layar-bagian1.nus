@@ -274,8 +274,12 @@ fungsi dua_baris_teks(isi_teks, maks_huruf) {
     jika potong <= 1 { potong = maks_huruf }
     isi baris1 = rapikan_teks(
         potong_teks(isi_teks, 0, potong))
+    // Akhir potong dilebihkan: panjang menghitung
+    // huruf, potong_teks menghitung bita, tanda
+    // seperti — lebih dari satu bita dan ujung
+    // baris kedua tidak boleh terpotong karenanya.
     isi sisa = rapikan_teks(potong_teks(isi_teks,
-        potong, panjang(isi_teks)))
+        potong, panjang(isi_teks) * 4))
     kembali [baris1, potong_teks_muat(sisa, maks_huruf)]
 }
 // Baris polos seperti daftar asli: teks putih di kiri,

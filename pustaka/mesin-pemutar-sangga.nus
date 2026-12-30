@@ -26,7 +26,7 @@ fungsi pustaka_sangga_profil(ram_kecil) {
         profil["sangga_lanjut_ms"] = 5000
         profil["sangga_bita"] = 16777216
         profil["simpan_aliran_bita"] = 157286400
-        profil["tunda_siapkan_ms"] = 0
+        profil["tunda_siapkan_ms"] = 2000
     }
     profil["ram_kecil"] = ram_kecil
     kembali profil
@@ -74,6 +74,11 @@ fungsi pustaka_mesin_sangga_muat(mesin, id_lagu,
 fungsi pustaka_mesin_sangga_berbunyi(mesin, id_lagu,
         sekarang_ms) {
     jika id_lagu != mesin["aktif_id"] { kembali -1 }
+    jika mesin["aktif_berbunyi"] {
+        // Panggilan berbunyi berulang tidak
+        // menimpa ukuran waktu pindah terakhir.
+        kembali mesin["pindah_terakhir_ms"]
+    }
     mesin["aktif_berbunyi"] = benar
     mesin["bunyi_ms"] = sekarang_ms
     jika mesin["ketuk_ms"] > 0 dan
@@ -231,6 +236,9 @@ fungsi pustaka_sangga_cukup(profil, tersangga_ms,
     isi perlu = profil["sangga_mulai_ms"]
     jika sesudah_putus {
         perlu = profil["sangga_lanjut_ms"]
+    }
+    jika perlu > profil["sangga_maks_ms"] {
+        perlu = profil["sangga_maks_ms"]
     }
     kembali tersangga_ms >= perlu
 }

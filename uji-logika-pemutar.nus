@@ -1547,6 +1547,11 @@ fungsi utama() {
     id_pra_muat = ""
     sedang_kerja = ""
     niat_putar = benar
+    mesin_sangga["bunyi_ms"] = sekarang_ms()
+    pra_muat_berikutnya()
+    periksa("pra-muat ditunda sesudah bunyi",
+        id_pra_muat, "")
+    mesin_sangga["bunyi_ms"] = sekarang_ms() - 2000
     pra_muat_berikutnya()
     periksa("pra-muat lagu berikut siap",
         id_siap_url, "idpra000002")

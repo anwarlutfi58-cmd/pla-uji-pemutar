@@ -264,7 +264,12 @@ fungsi pustaka_pengambil_minta(alat, id_lagu, kualitas,
         hasil["generasi"] = alat["kerja_generasi"]
         kembali hasil
     }
+    // Lagu sama tetapi kualitasnya berganti:
+    // permintaan baru menggantikan yang lama,
+    // bukan menunggu kualitas yang berbeda.
     jika alat["kerja_id"] != "" dan
+            bukan (alat["kerja_id"] == id_lagu dan
+                alat["kerja_kualitas"] != kualitas) dan
             alat["kerja_prioritas"] >= prioritas {
         hasil["tindakan"] = "tunggu"
         hasil["generasi"] = alat["kerja_generasi"]
@@ -288,7 +293,11 @@ fungsi pustaka_pengambil_minta(alat, id_lagu, kualitas,
 fungsi pustaka_pengambil_selesai(alat, generasi, id_lagu,
         kualitas, hasil, sekarang_detik) {
     jika generasi != alat["kerja_generasi"] atau
-            id_lagu != alat["kerja_id"] {
+            id_lagu != alat["kerja_id"] atau
+            kualitas != alat["kerja_kualitas"] {
+        // Hasil kualitas lain tidak disimpan atas
+        // nama kualitas yang diminta; kerja yang
+        // benar masih ditunggu.
         kembali kosong
     }
     alat["kerja_id"] = ""
