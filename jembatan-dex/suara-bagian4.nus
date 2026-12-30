@@ -1,0 +1,72 @@
+// Pemutar kedua lagu berikutnya disiapkan.
+// Siapkan lagu berikutnya di pemutar kedua selagi lagu
+// aktif berbunyi. Tanpa pendengar: keadaan siap dibaca
+// dari durasi, supaya panggilan balik persiapan tidak
+// mengganggap lagu aktif yang sedang berbunyi.
+fungsi mentah_suara_siapkan_url(url) {
+    jika panjang(url) == 0 { kembali 0 }
+    jika JB_SUARA_SIAP_URL == url dan
+            JB_SUARA_SIAP_ALAT != kosong {
+        kembali 1
+    }
+    isi ok = 0
+    coba {
+        jika JB_SUARA_SIAP_ALAT == kosong {
+            JB_SUARA_SIAP_ALAT = jb_suara_buat_alat()
+        }
+        jika JB_SUARA_SIAP_ALAT != kosong {
+            dex_panggil(JB_SUARA_SIAP_ALAT,
+                "Landroid/media/MediaPlayer;",
+                "reset", "V", [])
+            JB_SUARA_SIAP_URL = url
+            JB_SUARA_SIAP_BERES = salah
+            jb_suara_atur_sumber(JB_SUARA_SIAP_ALAT, url)
+            dex_panggil(JB_SUARA_SIAP_ALAT,
+                "Landroid/media/MediaPlayer;",
+                "prepareAsync", "V", [])
+            ok = 1
+        }
+    } tangkap galat {
+        JB_SUARA_SIAP_URL = ""
+        JB_SUARA_SIAP_BERES = salah
+        ok = 0
+    }
+    kembali ok
+}
+
+fungsi mentah_suara_siapkan_status() {
+    jika JB_SUARA_SIAP_ALAT == kosong atau
+            JB_SUARA_SIAP_URL == "" {
+        kembali 0
+    }
+    jika JB_SUARA_SIAP_BERES { kembali 1 }
+    isi beres = 0
+    coba {
+        isi durasi = dex_panggil(JB_SUARA_SIAP_ALAT,
+            "Landroid/media/MediaPlayer;",
+            "getDuration", "I", [])
+        jika durasi > 0 {
+            JB_SUARA_SIAP_BERES = benar
+            beres = 1
+        }
+    } tangkap galat {
+        beres = 0
+    }
+    kembali beres
+}
+
+fungsi jb_suara_buang_siapkan() {
+    coba {
+        jika JB_SUARA_SIAP_ALAT != kosong {
+            dex_panggil(JB_SUARA_SIAP_ALAT,
+                "Landroid/media/MediaPlayer;",
+                "reset", "V", [])
+        }
+    } tangkap galat {
+        JB_SUARA_SIAP_BERES = salah
+    }
+    JB_SUARA_SIAP_URL = ""
+    JB_SUARA_SIAP_BERES = salah
+    kembali kosong
+}
+

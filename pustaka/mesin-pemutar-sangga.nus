@@ -1,0 +1,255 @@
+// Pustaka bersama Nusantara: mesin pemutar sangga
+// besar, sekelas peran ExoPlayer di PLA Player asli.
+// Dua tempat pemutar: yang berbunyi dan yang disiapkan.
+// Lagu berikutnya disiapkan selagi lagu sekarang
+// berbunyi; pindah ke lagu yang sudah siap berarti
+// menukar tempat, bukan mengambil alamat dan menunggu
+// persiapan lagi. Persiapan lama ditinggalkan bila Bos
+// memilih lagu lain. Jembatan aplikasi menyediakan dua
+// pemutar HP sungguhan, sangga jaringan, dan keluaran
+// suara; modul ini keputusan, urutan, dan ukurannya.
+
+fungsi pustaka_sangga_profil(ram_kecil) {
+    isi profil = kamus()
+    jika ram_kecil {
+        profil["sangga_min_ms"] = 12000
+        profil["sangga_maks_ms"] = 40000
+        profil["sangga_mulai_ms"] = 2500
+        profil["sangga_lanjut_ms"] = 3500
+        profil["sangga_bita"] = 3145728
+        profil["simpan_aliran_bita"] = 41943040
+        profil["tunda_siapkan_ms"] = 3000
+    } kalau tidak {
+        profil["sangga_min_ms"] = 30000
+        profil["sangga_maks_ms"] = 120000
+        profil["sangga_mulai_ms"] = 2500
+        profil["sangga_lanjut_ms"] = 5000
+        profil["sangga_bita"] = 16777216
+        profil["simpan_aliran_bita"] = 157286400
+        profil["tunda_siapkan_ms"] = 0
+    }
+    profil["ram_kecil"] = ram_kecil
+    kembali profil
+}
+
+fungsi pustaka_mesin_sangga_baru(ram_kecil) {
+    isi mesin = kamus()
+    mesin["profil"] = pustaka_sangga_profil(ram_kecil)
+    mesin["aktif_id"] = ""
+    mesin["aktif_alamat"] = ""
+    mesin["aktif_berbunyi"] = salah
+    mesin["siap_id"] = ""
+    mesin["siap_alamat"] = ""
+    mesin["siap_untuk_id"] = ""
+    mesin["menyiapkan_id"] = ""
+    mesin["menyiapkan_untuk_id"] = ""
+    mesin["generasi"] = 0
+    mesin["ketuk_ms"] = 0
+    mesin["bunyi_ms"] = 0
+    mesin["pindah_terakhir_ms"] = -1
+    kembali mesin
+}
+
+// Lagu pilihan Bos mulai dimuat di tempat aktif.
+// Persiapan lagu berikutnya yang lama tidak berlaku
+// lagi untuk lagu ini, jadi dibuang.
+fungsi pustaka_mesin_sangga_muat(mesin, id_lagu,
+        alamat, ketuk_ms) {
+    mesin["generasi"] = mesin["generasi"] + 1
+    mesin["aktif_id"] = id_lagu
+    mesin["aktif_alamat"] = alamat
+    mesin["aktif_berbunyi"] = salah
+    mesin["siap_id"] = ""
+    mesin["siap_alamat"] = ""
+    mesin["siap_untuk_id"] = ""
+    mesin["menyiapkan_id"] = ""
+    mesin["menyiapkan_untuk_id"] = ""
+    mesin["ketuk_ms"] = ketuk_ms
+    mesin["bunyi_ms"] = 0
+    kembali mesin["generasi"]
+}
+
+// Suara lagu aktif benar keluar. Di sinilah waktu
+// pindah diukur: ketuk atau lagu selesai sampai bunyi.
+fungsi pustaka_mesin_sangga_berbunyi(mesin, id_lagu,
+        sekarang_ms) {
+    jika id_lagu != mesin["aktif_id"] { kembali -1 }
+    mesin["aktif_berbunyi"] = benar
+    mesin["bunyi_ms"] = sekarang_ms
+    jika mesin["ketuk_ms"] > 0 dan
+            sekarang_ms >= mesin["ketuk_ms"] {
+        mesin["pindah_terakhir_ms"] =
+            sekarang_ms - mesin["ketuk_ms"]
+    }
+    kembali mesin["pindah_terakhir_ms"]
+}
+
+// Boleh menyiapkan lagu berikutnya hanya sesudah lagu
+// aktif berbunyi, lagu berikutnya bukan lagu aktif,
+// dan belum siap atau sedang disiapkan untuk lagu ini.
+fungsi pustaka_mesin_sangga_boleh_siapkan(mesin,
+        id_berikutnya) {
+    jika bukan mesin["aktif_berbunyi"] { kembali salah }
+    jika id_berikutnya == "" atau
+            id_berikutnya == mesin["aktif_id"] {
+        kembali salah
+    }
+    jika mesin["siap_id"] == id_berikutnya dan
+            mesin["siap_untuk_id"] == mesin["aktif_id"] {
+        kembali salah
+    }
+    jika mesin["menyiapkan_id"] == id_berikutnya dan
+            mesin["menyiapkan_untuk_id"] ==
+                mesin["aktif_id"] {
+        kembali salah
+    }
+    kembali benar
+}
+
+fungsi pustaka_mesin_sangga_mulai_siapkan(mesin,
+        id_berikutnya) {
+    jika bukan pustaka_mesin_sangga_boleh_siapkan(mesin,
+            id_berikutnya) {
+        kembali 0
+    }
+    mesin["generasi"] = mesin["generasi"] + 1
+    mesin["menyiapkan_id"] = id_berikutnya
+    mesin["menyiapkan_untuk_id"] = mesin["aktif_id"]
+    kembali mesin["generasi"]
+}
+
+// Persiapan selesai diterima hanya untuk lagu aktif
+// yang sama dan generasi yang sama. Hasil lama yang
+// terlambat dibuang.
+fungsi pustaka_mesin_sangga_siap(mesin, generasi,
+        id_berikutnya, alamat) {
+    jika generasi != mesin["generasi"] atau
+            id_berikutnya != mesin["menyiapkan_id"] atau
+            mesin["menyiapkan_untuk_id"] !=
+                mesin["aktif_id"] {
+        kembali salah
+    }
+    mesin["siap_id"] = id_berikutnya
+    mesin["siap_alamat"] = alamat
+    mesin["siap_untuk_id"] = mesin["aktif_id"]
+    mesin["menyiapkan_id"] = ""
+    mesin["menyiapkan_untuk_id"] = ""
+    kembali benar
+}
+
+fungsi pustaka_mesin_sangga_gagal_siapkan(mesin,
+        generasi, id_berikutnya) {
+    jika generasi != mesin["generasi"] atau
+            id_berikutnya != mesin["menyiapkan_id"] {
+        kembali salah
+    }
+    mesin["menyiapkan_id"] = ""
+    mesin["menyiapkan_untuk_id"] = ""
+    kembali benar
+}
+
+// Pindah ke lagu berikutnya. Kembali kamus tindakan:
+// tukar (sudah siap, jembatan menukar tempat pemutar
+// dan langsung membunyikan), muat (belum siap,
+// jembatan memuat alamat yang diberikan), ambil
+// (alamat belum ada, pengambil lagu bekerja dulu).
+fungsi pustaka_mesin_sangga_pindah(mesin, id_tujuan,
+        alamat_tujuan, ketuk_ms) {
+    isi hasil = kamus()
+    jika mesin["siap_id"] == id_tujuan dan
+            mesin["siap_untuk_id"] == mesin["aktif_id"] {
+        isi alamat_siap = mesin["siap_alamat"]
+        mesin["generasi"] = mesin["generasi"] + 1
+        mesin["aktif_id"] = id_tujuan
+        mesin["aktif_alamat"] = alamat_siap
+        mesin["aktif_berbunyi"] = salah
+        mesin["siap_id"] = ""
+        mesin["siap_alamat"] = ""
+        mesin["siap_untuk_id"] = ""
+        mesin["menyiapkan_id"] = ""
+        mesin["menyiapkan_untuk_id"] = ""
+        mesin["ketuk_ms"] = ketuk_ms
+        mesin["bunyi_ms"] = 0
+        hasil["tindakan"] = "tukar"
+        hasil["alamat"] = alamat_siap
+        hasil["generasi"] = mesin["generasi"]
+        kembali hasil
+    }
+    jika alamat_tujuan != "" {
+        hasil["generasi"] = pustaka_mesin_sangga_muat(
+            mesin, id_tujuan, alamat_tujuan, ketuk_ms)
+        hasil["tindakan"] = "muat"
+        hasil["alamat"] = alamat_tujuan
+        kembali hasil
+    }
+    mesin["generasi"] = mesin["generasi"] + 1
+    mesin["aktif_id"] = id_tujuan
+    mesin["aktif_alamat"] = ""
+    mesin["aktif_berbunyi"] = salah
+    mesin["siap_id"] = ""
+    mesin["siap_alamat"] = ""
+    mesin["siap_untuk_id"] = ""
+    mesin["menyiapkan_id"] = ""
+    mesin["menyiapkan_untuk_id"] = ""
+    mesin["ketuk_ms"] = ketuk_ms
+    mesin["bunyi_ms"] = 0
+    hasil["tindakan"] = "ambil"
+    hasil["alamat"] = ""
+    hasil["generasi"] = mesin["generasi"]
+    kembali hasil
+}
+
+// Antrean berubah: lagu siap lama tidak dipercaya
+// lagi, lagu aktif yang berbunyi tidak diganggu.
+fungsi pustaka_mesin_sangga_antrean_berubah(mesin) {
+    mesin["generasi"] = mesin["generasi"] + 1
+    mesin["siap_id"] = ""
+    mesin["siap_alamat"] = ""
+    mesin["siap_untuk_id"] = ""
+    mesin["menyiapkan_id"] = ""
+    mesin["menyiapkan_untuk_id"] = ""
+    kembali mesin["generasi"]
+}
+
+fungsi pustaka_mesin_sangga_berhenti(mesin) {
+    mesin["generasi"] = mesin["generasi"] + 1
+    mesin["aktif_id"] = ""
+    mesin["aktif_alamat"] = ""
+    mesin["aktif_berbunyi"] = salah
+    mesin["siap_id"] = ""
+    mesin["siap_alamat"] = ""
+    mesin["siap_untuk_id"] = ""
+    mesin["menyiapkan_id"] = ""
+    mesin["menyiapkan_untuk_id"] = ""
+    kembali kosong
+}
+
+// Sangga cukup untuk mulai atau lanjut sesudah putus:
+// yang diminta profil, tidak lebih dari sangga maks.
+fungsi pustaka_sangga_cukup(profil, tersangga_ms,
+        sesudah_putus) {
+    isi perlu = profil["sangga_mulai_ms"]
+    jika sesudah_putus {
+        perlu = profil["sangga_lanjut_ms"]
+    }
+    kembali tersangga_ms >= perlu
+}
+
+fungsi pustaka_label_mesin_sangga(mesin, judul) {
+    jika mesin["siap_id"] != "" {
+        kembali judul + ", lagu berikutnya siap"
+    }
+    jika mesin["aktif_berbunyi"] {
+        kembali "Memutar, " + judul
+    }
+    kembali "Menyiapkan lagu, " + judul
+}
+
+fungsi pustaka_label_waktu_pindah(mesin) {
+    jika mesin["pindah_terakhir_ms"] < 0 {
+        kembali "Waktu pindah lagu belum diukur"
+    }
+    kembali "Waktu pindah lagu " +
+        teks(mesin["pindah_terakhir_ms"]) +
+        " milidetik"
+}

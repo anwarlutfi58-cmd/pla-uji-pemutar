@@ -1,0 +1,323 @@
+// Pustaka bersama Nusantara: pengambil alamat lagu
+// langsung, sekelas peran NewPipe di PLA Player asli.
+// Modul ini keputusan dan ingatannya saja: memilih
+// format audio, urutan sumber cadangan, alamat tersimpan
+// sementara beserta kedaluwarsanya, satu pengambilan
+// berjalan, dan prioritas jaringan. Lagu yang dipilih
+// Bos selalu menang; menyiapkan lagu berikutnya hanya
+// sesudah lagu sekarang benar berbunyi, dan persiapan
+// lama ditinggalkan bila Bos sudah pindah lagu.
+// Jembatan aplikasi yang benar-benar mengambil halaman
+// dan alamat aliran; modul ini tidak mengarang alamat.
+
+fungsi pustaka_pengambil_lagu_baru(ram_kecil) {
+    isi alat = kamus()
+    alat["ram_kecil"] = ram_kecil
+    alat["kunci_simpan"] = []
+    alat["nilai_simpan"] = []
+    alat["batas_simpan"] = 60
+    alat["kerja_id"] = ""
+    alat["kerja_kualitas"] = ""
+    alat["kerja_prioritas"] = 0
+    alat["kerja_generasi"] = 0
+    alat["generasi"] = 0
+    kembali alat
+}
+
+fungsi pustaka_pengambil_target_bitrate(kualitas) {
+    jika kualitas == "Rendah" { kembali 64000 }
+    jika kualitas == "Tinggi" { kembali 256000 }
+    kembali 112000
+}
+
+// Urutan sumber mengikuti PLA Player asli: HP RAM kecil
+// jalur ringan dulu supaya halaman tonton utuh tidak
+// membebani memori; HP normal pengambil penuh dulu.
+fungsi pustaka_pengambil_urutan_sumber(alat,
+        pengambil_penuh_tersedia) {
+    jika alat["ram_kecil"] atau
+            bukan pengambil_penuh_tersedia {
+        jika pengambil_penuh_tersedia {
+            kembali ["ringan", "cadangan", "penuh"]
+        }
+        kembali ["ringan", "cadangan"]
+    }
+    kembali ["penuh", "cadangan", "ringan"]
+}
+
+// Format satu entri: [alamat, mime, bitrate].
+// Rendah: bitrate terbesar yang tidak melewati 80 kbps,
+// bila tidak ada ambil terkecil. Menengah: terdekat
+// 112 kbps. Tinggi: terbesar. Bila utamakan_mp4 benar
+// dan ada audio/mp4, webm dilewati karena jembatan
+// pemutar HP paling pasti memutar mp4.
+fungsi pustaka_pengambil_pilih_format(daftar_format,
+        kualitas, utamakan_mp4) {
+    isi ada_mp4 = salah
+    untuk format_satu dalam daftar_format {
+        jika mulai_dengan(format_satu[1], "audio") dan
+                mengandung(format_satu[1], "mp4") dan
+                format_satu[0] != "" {
+            ada_mp4 = benar
+        }
+    }
+    isi pilihan = kosong
+    isi nilai_pilihan = 0
+    untuk format_satu dalam daftar_format {
+        jika mulai_dengan(format_satu[1], "audio") dan
+                format_satu[0] != "" dan
+                bukan (utamakan_mp4 dan ada_mp4 dan
+                    bukan mengandung(format_satu[1],
+                        "mp4")) {
+            isi bitrate = lantai(format_satu[2])
+            jika kualitas == "Tinggi" {
+                jika pilihan == kosong atau
+                        bitrate > nilai_pilihan {
+                    pilihan = format_satu
+                    nilai_pilihan = bitrate
+                }
+            } kalau tidak jika kualitas == "Rendah" {
+                jika bitrate <= 80000 {
+                    jika pilihan == kosong atau
+                            nilai_pilihan > 80000 atau
+                            bitrate > nilai_pilihan {
+                        pilihan = format_satu
+                        nilai_pilihan = bitrate
+                    }
+                } kalau tidak jika pilihan == kosong atau
+                        (nilai_pilihan > 80000 dan
+                            bitrate < nilai_pilihan) {
+                    pilihan = format_satu
+                    nilai_pilihan = bitrate
+                }
+            } kalau tidak {
+                isi selisih = bitrate - 112000
+                jika selisih < 0 { selisih = 0 - selisih }
+                jika pilihan == kosong atau
+                        selisih < nilai_pilihan {
+                    pilihan = format_satu
+                    nilai_pilihan = selisih
+                }
+            }
+        }
+    }
+    kembali pilihan
+}
+
+// Kedaluwarsa alamat googlevideo ada pada expire=detik.
+// Kembali 0 bila tidak tertulis; pemanggil memakai
+// batas simpan bawaannya, tidak mengarang.
+fungsi pustaka_pengambil_kedaluwarsa_alamat(alamat) {
+    isi tanda = "expire="
+    isi i = 0
+    selama i + panjang(tanda) <= panjang(alamat) {
+        jika potong_teks(alamat, i,
+                i + panjang(tanda)) == tanda {
+            isi mulai = i + panjang(tanda)
+            isi akhir = mulai
+            isi selesai = salah
+            selama akhir < panjang(alamat) dan
+                    bukan selesai {
+                isi huruf = potong_teks(alamat, akhir,
+                    akhir + 1)
+                jika huruf >= "0" dan huruf <= "9" {
+                    akhir = akhir + 1
+                } kalau tidak {
+                    selesai = benar
+                }
+            }
+            jika akhir > mulai {
+                kembali lantai(angka(potong_teks(alamat,
+                    mulai, akhir)))
+            }
+            kembali 0
+        }
+        i = i + 1
+    }
+    kembali 0
+}
+
+fungsi pustaka_pengambil_kunci(id_lagu, kualitas) {
+    kembali id_lagu + "|" + kualitas
+}
+
+// Simpan alamat: [alamat, mime, bitrate, sumber,
+// kedaluwarsa_detik]. Kedaluwarsa 0 berarti enam jam
+// sejak sekarang_detik. Paling banyak 60; yang paling
+// lama tidak dipakai dibuang lebih dulu.
+fungsi pustaka_pengambil_simpan(alat, id_lagu, kualitas,
+        hasil, sekarang_detik) {
+    isi kunci = pustaka_pengambil_kunci(id_lagu, kualitas)
+    isi kedaluwarsa = hasil[4]
+    jika kedaluwarsa <= 0 {
+        kedaluwarsa = sekarang_detik + 21600
+    }
+    isi nilai = [hasil[0], hasil[1], hasil[2], hasil[3],
+        kedaluwarsa]
+    isi kunci_sisa = []
+    isi nilai_sisa = []
+    isi i = 0
+    selama i < panjang(alat["kunci_simpan"]) {
+        jika alat["kunci_simpan"][i] != kunci {
+            tambah(kunci_sisa, alat["kunci_simpan"][i])
+            tambah(nilai_sisa, alat["nilai_simpan"][i])
+        }
+        i = i + 1
+    }
+    tambah(kunci_sisa, kunci)
+    tambah(nilai_sisa, nilai)
+    selama panjang(kunci_sisa) > alat["batas_simpan"] {
+        isi kunci_baru = []
+        isi nilai_baru = []
+        isi j = 1
+        selama j < panjang(kunci_sisa) {
+            tambah(kunci_baru, kunci_sisa[j])
+            tambah(nilai_baru, nilai_sisa[j])
+            j = j + 1
+        }
+        kunci_sisa = kunci_baru
+        nilai_sisa = nilai_baru
+    }
+    alat["kunci_simpan"] = kunci_sisa
+    alat["nilai_simpan"] = nilai_sisa
+    kembali nilai
+}
+
+// Ambil alamat tersimpan. Lima menit sebelum
+// kedaluwarsa sudah dianggap habis supaya pindah lagu
+// tidak memakai alamat yang mati di tengah jalan.
+// Yang terpakai dipindah ke urutan paling baru.
+fungsi pustaka_pengambil_alamat_tersimpan(alat, id_lagu,
+        kualitas, sekarang_detik) {
+    isi kunci = pustaka_pengambil_kunci(id_lagu, kualitas)
+    isi ketemu = kosong
+    isi kunci_sisa = []
+    isi nilai_sisa = []
+    isi i = 0
+    selama i < panjang(alat["kunci_simpan"]) {
+        jika alat["kunci_simpan"][i] == kunci {
+            jika alat["nilai_simpan"][i][4] >
+                    sekarang_detik + 300 {
+                ketemu = alat["nilai_simpan"][i]
+            }
+        } kalau tidak {
+            tambah(kunci_sisa, alat["kunci_simpan"][i])
+            tambah(nilai_sisa, alat["nilai_simpan"][i])
+        }
+        i = i + 1
+    }
+    jika ketemu != kosong {
+        tambah(kunci_sisa, kunci)
+        tambah(nilai_sisa, ketemu)
+    }
+    alat["kunci_simpan"] = kunci_sisa
+    alat["nilai_simpan"] = nilai_sisa
+    kembali ketemu
+}
+
+// Alamat gagal diputar dibuang semua kualitasnya,
+// supaya percobaan berikut mengambil alamat segar.
+fungsi pustaka_pengambil_lupakan(alat, id_lagu) {
+    isi kunci_sisa = []
+    isi nilai_sisa = []
+    isi i = 0
+    selama i < panjang(alat["kunci_simpan"]) {
+        jika bukan mulai_dengan(alat["kunci_simpan"][i],
+                id_lagu + "|") {
+            tambah(kunci_sisa, alat["kunci_simpan"][i])
+            tambah(nilai_sisa, alat["nilai_simpan"][i])
+        }
+        i = i + 1
+    }
+    alat["kunci_simpan"] = kunci_sisa
+    alat["nilai_simpan"] = nilai_sisa
+    kembali panjang(kunci_sisa)
+}
+
+fungsi pustaka_pengambil_prioritas(peran) {
+    jika peran == "sekarang" { kembali 3 }
+    jika peran == "berikutnya" { kembali 2 }
+    jika peran == "sebelumnya" { kembali 1 }
+    kembali 0
+}
+
+// Minta pengambilan. Kembali kamus tindakan:
+// siap (alamat tersimpan ada), ambil (jembatan mulai),
+// tunggu (kerja sama atau lebih penting berjalan),
+// ganti (kerja lama ditinggalkan, jembatan mulai yang
+// ini). Generasi membedakan hasil lama yang terlambat.
+fungsi pustaka_pengambil_minta(alat, id_lagu, kualitas,
+        peran, sekarang_detik) {
+    isi hasil = kamus()
+    isi tersimpan = pustaka_pengambil_alamat_tersimpan(
+        alat, id_lagu, kualitas, sekarang_detik)
+    jika tersimpan != kosong {
+        hasil["tindakan"] = "siap"
+        hasil["alamat"] = tersimpan
+        hasil["generasi"] = alat["generasi"]
+        kembali hasil
+    }
+    isi prioritas = pustaka_pengambil_prioritas(peran)
+    jika alat["kerja_id"] == id_lagu dan
+            alat["kerja_kualitas"] == kualitas {
+        hasil["tindakan"] = "tunggu"
+        hasil["generasi"] = alat["kerja_generasi"]
+        kembali hasil
+    }
+    jika alat["kerja_id"] != "" dan
+            alat["kerja_prioritas"] >= prioritas {
+        hasil["tindakan"] = "tunggu"
+        hasil["generasi"] = alat["kerja_generasi"]
+        kembali hasil
+    }
+    isi tindakan = "ambil"
+    jika alat["kerja_id"] != "" { tindakan = "ganti" }
+    alat["generasi"] = alat["generasi"] + 1
+    alat["kerja_id"] = id_lagu
+    alat["kerja_kualitas"] = kualitas
+    alat["kerja_prioritas"] = prioritas
+    alat["kerja_generasi"] = alat["generasi"]
+    hasil["tindakan"] = tindakan
+    hasil["generasi"] = alat["generasi"]
+    kembali hasil
+}
+
+// Hasil pengambilan diterima hanya bila generasinya
+// masih yang berjalan. Hasil lama yang terlambat
+// dibuang, tidak menimpa pilihan Bos yang lebih baru.
+fungsi pustaka_pengambil_selesai(alat, generasi, id_lagu,
+        kualitas, hasil, sekarang_detik) {
+    jika generasi != alat["kerja_generasi"] atau
+            id_lagu != alat["kerja_id"] {
+        kembali kosong
+    }
+    alat["kerja_id"] = ""
+    alat["kerja_kualitas"] = ""
+    alat["kerja_prioritas"] = 0
+    jika hasil == kosong { kembali kosong }
+    kembali pustaka_pengambil_simpan(alat, id_lagu,
+        kualitas, hasil, sekarang_detik)
+}
+
+// Menyiapkan lagu berikutnya hanya sesudah lagu
+// sekarang berbunyi dan tidak ada pengambilan lagu
+// pilihan Bos yang berjalan.
+fungsi pustaka_pengambil_boleh_siapkan(alat,
+        lagu_sekarang_berbunyi) {
+    jika bukan lagu_sekarang_berbunyi { kembali salah }
+    jika alat["kerja_prioritas"] >= 3 { kembali salah }
+    kembali benar
+}
+
+fungsi pustaka_label_pengambil_lagu(keadaan, judul) {
+    jika keadaan == "siap" {
+        kembali "Lagu berikutnya siap, " + judul
+    }
+    jika keadaan == "mengambil" {
+        kembali "Mengambil alamat lagu, " + judul
+    }
+    jika keadaan == "gagal" {
+        kembali "Alamat lagu belum bisa diambil, " + judul
+    }
+    kembali judul
+}

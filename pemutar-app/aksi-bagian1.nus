@@ -16,6 +16,8 @@ fungsi minta_aliran(posisi) {
     // jeda: langsung putar tanpa mengambil lagi.
     jika id_siap_url == lagu[0] dan url_siap != "" {
         isi url = url_siap
+        pustaka_mesin_sangga_pindah(mesin_sangga,
+            lagu[0], url, sekarang_ms())
         url_siap = ""
         id_siap_url = ""
         mulai_aliran(url, posisi)
@@ -48,6 +50,10 @@ fungsi minta_aliran(posisi) {
 
 fungsi mulai_aliran(url, posisi) {
     isi lagu = lagu_sekarang()
+    jika mesin_sangga["aktif_id"] != lagu[0] {
+        pustaka_mesin_sangga_muat(mesin_sangga, lagu[0],
+            url, sekarang_ms())
+    }
     jika suara_putar_url(url, posisi) == 1 {
         id_termuat = lagu[0]
         waktu_mulai_aliran = sekarang_ms()
@@ -78,6 +84,7 @@ fungsi mulai_aliran(url, posisi) {
 // masuk id_siap_url, gagal diam tidak mengganggu lagu
 // yang sedang bunyi.
 fungsi pra_muat_berikutnya() {
+    jika suara_sedang() != 1 { kembali kosong }
     jika sedang_kerja != "" atau
             kerja_status() == "jalan" {
         kembali kosong

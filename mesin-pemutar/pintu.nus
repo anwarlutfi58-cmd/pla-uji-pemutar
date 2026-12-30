@@ -153,6 +153,13 @@ fungsi panggil_mesin(nama, args) {
         kembali nilai_angka(mentah_suara_putar_url(
             arg_teks(args, 0), arg_angka(args, 1)))
     }
+    jika nama == "suara_siapkan_url" {
+        kembali nilai_angka(mentah_suara_siapkan_url(
+            arg_teks(args, 0)))
+    }
+    jika nama == "suara_siapkan_status" {
+        kembali nilai_angka(mentah_suara_siapkan_status())
+    }
     jika nama == "suara_lanjut" {
         kembali nilai_angka(mentah_suara_lanjut())
     }

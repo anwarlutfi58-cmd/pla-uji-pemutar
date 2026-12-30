@@ -11,6 +11,8 @@ masukkan "pustaka/waktu.nus"
 masukkan "pustaka/menu.nus"
 masukkan "pustaka/pemutar.nus"
 masukkan "pustaka/pemutar-lengkap.nus"
+masukkan "pustaka/pengambil-lagu.nus"
+masukkan "pustaka/mesin-pemutar-sangga.nus"
 
 isi catatan_label = []
 isi catatan_batas_akses = []
@@ -93,6 +95,15 @@ fungsi kolom_atur_teks(teks_baru) {
 }
 fungsi kolom_fokus() { kembali kosong }
 fungsi sekarang_ms() { kembali 1000000000000 }
+isi suara_siapkan_url_tiruan = ""
+fungsi suara_siapkan_url(url) {
+    suara_siapkan_url_tiruan = url
+    kembali 1
+}
+fungsi suara_siapkan_status() {
+    jika suara_siapkan_url_tiruan != "" { kembali 1 }
+    kembali 0
+}
 fungsi suara_putar_url(url, posisi) {
     suara_url = url
     suara_pos = posisi
@@ -1541,6 +1552,22 @@ fungsi utama() {
         id_siap_url, "idpra000002")
     periksa("pra-muat url siap ada",
         panjang(url_siap) > 0, benar)
+    periksa("lagu berikut disiapkan di pemutar kedua",
+        suara_siapkan_url_tiruan, url_siap)
+    isi mesin_uji = pustaka_mesin_sangga_baru(salah)
+    pustaka_mesin_sangga_muat(mesin_uji, "lagu1",
+        "https://a/1", 1000)
+    pustaka_mesin_sangga_berbunyi(mesin_uji, "lagu1",
+        1800)
+    isi generasi_uji = pustaka_mesin_sangga_mulai_siapkan(
+        mesin_uji, "lagu2")
+    pustaka_mesin_sangga_siap(mesin_uji, generasi_uji,
+        "lagu2", "https://a/2")
+    periksa("mesin sangga pindah tukar",
+        pustaka_mesin_sangga_pindah(mesin_uji, "lagu2",
+            "", 5000)["tindakan"], "tukar")
+    periksa("pengambil pilihan bos prioritas",
+        pustaka_pengambil_prioritas("sekarang"), 3)
     // uji-v0.13: tidak ada satu pun pemberhentian
     // TalkBack berlabel kosong di semua layar yang
     // dilewati skenario ini; label kosong = tidak

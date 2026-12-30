@@ -46,6 +46,16 @@ fungsi samakan_posisi() {
         }
         kembali kosong
     }
+    jika suara_siap() == 1 dan suara_sedang() == 1 {
+        pustaka_mesin_sangga_berbunyi(mesin_sangga,
+            id_sekarang(), sekarang_ms())
+        jika id_siap_url != "" dan
+                suara_siapkan_status() == 1 {
+            pustaka_mesin_sangga_siap(mesin_sangga,
+                generasi_siapkan_sangga, id_siap_url,
+                url_siap)
+        }
+    }
     jika suara_siap() == 1 {
         percobaan_aliran = 0
         waktu_mulai_aliran = 0

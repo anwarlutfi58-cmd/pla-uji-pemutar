@@ -44,6 +44,9 @@ isi url_siap = ""
 // ketuk Berikutnya/headset tidak menunggu ambil aliran
 // dari nol, dan aliran macet tidak menggantung lama.
 isi id_pra_muat = ""
+isi pengambil_lagu = pustaka_pengambil_lagu_baru(salah)
+isi mesin_sangga = pustaka_mesin_sangga_baru(salah)
+isi generasi_siapkan_sangga = 0
 isi waktu_mulai_aliran = 0
 isi percobaan_aliran = 0
 isi perlu_fokus_kolom = salah

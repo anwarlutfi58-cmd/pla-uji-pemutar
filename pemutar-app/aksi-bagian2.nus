@@ -238,6 +238,10 @@ fungsi terima_kerja() {
             id_siap_url = id_hasil
             url_siap = url
             id_pra_muat = ""
+            generasi_siapkan_sangga =
+                pustaka_mesin_sangga_mulai_siapkan(
+                    mesin_sangga, id_hasil)
+            suara_siapkan_url(url)
             teruskan_tunda()
             kembali kosong
         }

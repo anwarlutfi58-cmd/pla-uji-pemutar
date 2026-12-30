@@ -14,6 +14,11 @@ isi JB_SUARA_SELESAI = salah
 isi JB_SUARA_GALAT = salah
 isi JB_SUARA_POSISI_AWAL_MS = 0
 isi JB_SUARA_URL = ""
+// Pemutar kedua: lagu berikutnya disiapkan selagi lagu
+// aktif berbunyi, lalu ditukar seketika saat pindah.
+isi JB_SUARA_SIAP_ALAT = kosong
+isi JB_SUARA_SIAP_URL = ""
+isi JB_SUARA_SIAP_BERES = salah
 
 fungsi mentah_sekarang_ms() {
     isi hasil = 0
@@ -87,3 +92,89 @@ fungsi jb_suara_buat() {
     kembali JB_SUARA_ALAT
 }
 
+
+fungsi jb_suara_buat_alat() {
+    isi alat = kosong
+    coba {
+        alat = dex_baru("Landroid/media/MediaPlayer;", [])
+        coba {
+            isi pembangun_atribut = dex_baru(
+                "Landroid/media/AudioAttributes$Builder;",
+                [])
+            dex_panggil(pembangun_atribut,
+                "Landroid/media/AudioAttributes$Builder;",
+                "setUsage",
+                "Landroid/media/AudioAttributes$Builder;",
+                ["I"], 1)
+            dex_panggil(pembangun_atribut,
+                "Landroid/media/AudioAttributes$Builder;",
+                "setContentType",
+                "Landroid/media/AudioAttributes$Builder;",
+                ["I"], 2)
+            isi atribut = dex_panggil(pembangun_atribut,
+                "Landroid/media/AudioAttributes$Builder;",
+                "build", "Landroid/media/AudioAttributes;",
+                [])
+            dex_panggil(alat,
+                "Landroid/media/MediaPlayer;",
+                "setAudioAttributes", "V",
+                ["Landroid/media/AudioAttributes;"],
+                atribut)
+        } tangkap galat {
+            dex_panggil(alat,
+                "Landroid/media/MediaPlayer;",
+                "setAudioStreamType", "V", ["I"], 3)
+        }
+    } tangkap galat {
+        alat = kosong
+    }
+    kembali alat
+}
+
+fungsi jb_suara_pasang_pendengar(alat) {
+    jika JB_PENDENGAR_SUARA == kosong {
+        JB_PENDENGAR_SUARA = jb_buat_objek("PendengarSuara")
+    }
+    jika JB_PENDENGAR_SUARA != kosong {
+        dex_panggil(alat, "Landroid/media/MediaPlayer;",
+            "setOnPreparedListener", "V",
+            ["Landroid/media/MediaPlayer$OnPreparedListener;"],
+            JB_PENDENGAR_SUARA)
+        dex_panggil(alat, "Landroid/media/MediaPlayer;",
+            "setOnCompletionListener", "V",
+            ["Landroid/media/MediaPlayer$OnCompletionListener;"],
+            JB_PENDENGAR_SUARA)
+        dex_panggil(alat, "Landroid/media/MediaPlayer;",
+            "setOnErrorListener", "V",
+            ["Landroid/media/MediaPlayer$OnErrorListener;"],
+            JB_PENDENGAR_SUARA)
+    }
+    kembali kosong
+}
+
+fungsi jb_suara_atur_sumber(alat, url) {
+    isi konteks = jb_konteks()
+    isi uri = dex_statis("Landroid/net/Uri;", "parse",
+        "Landroid/net/Uri;", ["Ljava/lang/String;"],
+        dex_teks_java(url))
+    isi kepala = dex_baru("Ljava/util/HashMap;", [])
+    dex_panggil(kepala, "Ljava/util/HashMap;", "put",
+        "Ljava/lang/Object;",
+        ["Ljava/lang/Object;", "Ljava/lang/Object;"],
+        dex_teks_java("User-Agent"),
+        dex_teks_java(jb_ua_aliran(url)))
+    dex_panggil(alat, "Landroid/media/MediaPlayer;",
+        "setDataSource", "V",
+        ["Landroid/content/Context;",
+            "Landroid/net/Uri;", "Ljava/util/Map;"],
+        konteks, uri, kepala)
+    coba {
+        dex_panggil(alat, "Landroid/media/MediaPlayer;",
+            "setWakeMode", "V",
+            ["Landroid/content/Context;", "I"],
+            konteks, 1)
+    } tangkap galat {
+        url = url
+    }
+    kembali kosong
+}
